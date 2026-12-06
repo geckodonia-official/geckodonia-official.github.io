@@ -30,7 +30,8 @@
     q: "",
     filter: "all",
     loaded: false,
-    loading: false
+    loading: false,
+    show: 40
   };
 
   function $(id) { return document.getElementById(id); }
@@ -220,7 +221,8 @@
       $("lbList").innerHTML = '<div class="empty"><b>조건에 맞는 개체가 없습니다</b>검색어나 필터를 바꿔 보세요.</div>';
       return;
     }
-    $("lbList").innerHTML = rows.slice(0, 300).map(function (it) {
+    var shown = rows.slice(0, L.show);
+    $("lbList").innerHTML = shown.map(function (it) {
       var on = !!L.picked[it.name];
       var cp = L.copies[it.name] || 1;
       return '<div class="lbl-row' + (on ? " on" : "") + '" data-name="' + esc(it.name) + '">' +
@@ -229,7 +231,9 @@
         '<span>' + esc([it.morph, it.color, it.sex === "male" ? "♂" : it.sex === "female" ? "♀" : "", it.borned].filter(Boolean).join(" · ") || "—") + "</span></div>" +
         '<label class="lbl-cp">매수 <input type="number" min="1" max="20" value="' + cp + '" data-copy="' + esc(it.name) + '"></label>' +
         "</div>";
-    }).join("");
+    }).join("") + (rows.length > L.show
+      ? '<button class="btn btn-ghost btn-sm" id="lbMore" type="button" style="margin-top:8px">더 보기 (' + (rows.length - L.show) + ')</button>'
+      : "");
   }
 
   function renderPreview() {
@@ -409,9 +413,11 @@
       return;
     }
 
+    if (e.target.closest("#lbMore")) { L.show += 60; renderList(); return; }
+
     var f = e.target.closest("[data-f]");
     if (f && f.parentNode && f.parentNode.id === "lbFilter") {
-      L.filter = f.getAttribute("data-f");
+      L.filter = f.getAttribute("data-f"); L.show = 40;
       Array.prototype.forEach.call(f.parentNode.children, function (b) { b.classList.toggle("on", b === f); });
       renderList();
       return;
@@ -419,7 +425,7 @@
   });
 
   document.addEventListener("input", function (e) {
-    if (e.target.id === "lbQ") { L.q = e.target.value.trim(); renderList(); return; }
+    if (e.target.id === "lbQ") { L.q = e.target.value.trim(); L.show = 40; renderList(); return; }
     if (e.target.id === "lbW") { L.cw = Math.max(20, Math.min(210, Number(e.target.value) || 76)); return; }
     if (e.target.id === "lbH") { L.ch = Math.max(10, Math.min(297, Number(e.target.value) || 50)); return; }
     var cp = e.target.getAttribute && e.target.getAttribute("data-copy");
