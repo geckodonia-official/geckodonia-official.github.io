@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스토어 · 비바리움 · 사육용품 · 클래스 · 케어 | GECKODONIA</title>
+<meta name="description" content="게코도니아 온라인 스토어. 비바리움 제작·세팅, 사육용품, 클래스·아카데미, 케어·호텔링 위탁. 생물은 판매하지 않으며 분양은 1:1 상담으로 진행합니다. 방문 결제·계좌이체 접수.">
+<meta name="theme-color" content="#0B0B0B">
+<meta property="og:title" content="게코도니아 스토어 — 비바리움 · 용품 · 클래스 · 위탁">
+<meta property="og:description" content="생물은 상담으로, 장비와 케어는 스토어로. 방문 결제·계좌이체 접수, 토스페이먼츠 카드결제 준비 중.">
+<meta property="og:type" content="website">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게코도니아 스토어">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/collab.css">
+<style>
+  /* ---------- store hero ---------- */
+  .store-hero{position:relative;background:var(--black);color:#fff;overflow:hidden;padding:clamp(40px,6vw,72px) 0 clamp(34px,5vw,54px)}
+  .store-hero::before{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(100% 100% at 90% 0%,#000 0%,transparent 68%);
+    -webkit-mask-image:radial-gradient(100% 100% at 90% 0%,#000 0%,transparent 68%)}
+  .store-hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(22px,4vw,48px);align-items:end}
+  .store-hero .big{font-family:var(--font-display);font-size:clamp(44px,9vw,92px);font-weight:900;letter-spacing:-.05em;line-height:.92}
+  .store-hero .big span{color:var(--lime)}
+  .store-hero h1{margin-top:14px;font-size:clamp(20px,3vw,27px);line-height:1.4}
+  .store-hero .lead{margin-top:12px;max-width:560px;font-size:13.5px;font-weight:300;line-height:1.85;color:rgba(255,255,255,.72);word-break:keep-all}
+  .store-hero .lead b{color:#fff;font-weight:700}
+  .hero-ticket{background:var(--lime);color:var(--black);border-radius:12px;padding:20px 20px 18px;transform:rotate(-1.2deg);box-shadow:8px 8px 0 rgba(255,255,255,.12)}
+  .hero-ticket .t{font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.2em}
+  .hero-ticket .m{font-size:clamp(16px,2.4vw,20px);font-weight:900;letter-spacing:-.03em;line-height:1.35;margin-top:8px}
+  .hero-ticket .s{margin-top:8px;font-size:11.5px;font-weight:500;line-height:1.6;color:rgba(11,11,11,.7)}
+  .hero-ticket .dash{margin:12px 0 0;border-top:1.5px dashed rgba(11,11,11,.3);padding-top:10px;display:flex;justify-content:space-between;gap:8px;font-family:var(--font-display);font-size:9px;font-weight:800;letter-spacing:.14em}
+  .store-strip{border-top:1px solid #262626;margin-top:26px;padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:11px;color:rgba(255,255,255,.58)}
+  .store-strip span{display:inline-flex;align-items:center;gap:7px}
+  .store-strip span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);flex:none}
+
+  /* ---------- notice ---------- */
+  .notice{background:var(--paper);border-bottom:1px solid var(--line)}
+  .notice .wrap{display:flex;align-items:center;gap:14px;padding:16px 24px;flex-wrap:wrap}
+  .notice .tag{background:var(--black);color:var(--lime);font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.16em;padding:5px 10px;border-radius:999px;flex:none}
+  .notice p{font-size:12.5px;color:var(--gray-700);line-height:1.65;word-break:keep-all}
+  .notice p b{color:var(--ink);font-weight:800}
+  .notice a{margin-left:auto;font-size:12px;font-weight:800;border-bottom:1px solid var(--black);padding-bottom:1px;white-space:nowrap}
+
+  /* ---------- shop ---------- */
+  .shop{padding:clamp(30px,4vw,46px) 0 clamp(50px,7vw,80px)}
+  .shop-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .shop-top h2{font-size:clamp(23px,3.2vw,31px)}
+  .shop-top .sub{margin-top:8px;font-size:12.5px;color:var(--gray-600);line-height:1.7;word-break:keep-all}
+  .cart-open{position:relative;display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border-radius:999px;
+    border:1.5px solid var(--black);background:var(--paper);font-size:13px;font-weight:800;cursor:pointer;
+    transition:background .16s ease,color .16s ease}
+  .cart-open:hover{background:var(--black);color:#fff}
+  .cart-open svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9}
+  .cart-open .n{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--lime);color:var(--black);font-family:var(--font-display);font-size:10px;font-weight:900}
+  .cart-open .n[data-zero="true"]{background:var(--line);color:var(--gray-700)}
+
+  .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 20px;padding-bottom:2px}
+  .tab{appearance:none;border:1.5px solid var(--line);background:var(--paper);color:var(--gray-700);
+    padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;
+    transition:border-color .16s ease,background .16s ease,color .16s ease}
+  .tab:hover{border-color:var(--black);color:var(--black)}
+  .tab[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:#fff}
+  .tab .c{font-family:var(--font-display);font-size:9px;font-weight:800;margin-left:6px;opacity:.55}
+
+  .prod-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .prod{display:flex;flex-direction:column;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;
+    padding:18px 18px 16px;min-width:0;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+  .prod:hover{border-color:var(--black);transform:translateY(-2px);box-shadow:var(--shadow-hard)}
+  .prod-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .prod .cat{font-family:var(--font-display);font-size:8.5px;font-weight:900;letter-spacing:.16em;color:var(--lime-ink);
+    background:#F4FFEE;border:1px solid #CDEDBF;border-radius:999px;padding:4px 8px}
+  .prod .code{font-family:var(--font-display);font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--gray-400)}
+  .prod h3{font-size:16.5px;line-height:1.4;margin-top:10px}
+  .prod .en{font-family:var(--font-display);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:var(--gray-400);text-transform:uppercase;margin-top:3px}
+  .prod .desc{margin-top:9px;font-size:12px;font-weight:300;line-height:1.75;color:var(--gray-600);word-break:keep-all}
+  .prod .specs{display:flex;flex-wrap:wrap;gap:4px;margin-top:11px}
+  .prod .specs li{font-size:10.5px;font-weight:600;color:var(--gray-700);background:var(--paper-soft);
+    border:1px solid var(--line);border-radius:6px;padding:3px 7px;line-height:1.35}
+  .prod-foot{margin-top:auto;padding-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-top:1px solid var(--line-soft)}
+  .prod .price{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+  .prod .price em{font-style:normal;font-family:var(--font-display);font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--gray-400)}
+  .prod .add{appearance:none;border:1.5px solid var(--black);background:var(--black);color:#fff;border-radius:999px;
+    padding:9px 13px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+    transition:background .16s ease,color .16s ease,transform .12s ease}
+  .prod .add:hover{background:var(--lime);color:var(--black)}
+  .prod .add.done{background:var(--lime);color:var(--black);border-color:var(--black)}
+  .prod .add:active{transform:scale(.97)}
+
+  /* ---------- cart drawer ---------- */
+  .cart-backdrop{position:fixed;inset:0;background:rgba(11,11,11,.5);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s ease}
+  .cart-backdrop.on{opacity:1;pointer-events:auto}
+  .cart-drawer{position:fixed;right:0;top:0;bottom:0;width:min(430px,100%);background:var(--paper);z-index:81;
+    display:flex;flex-direction:column;transform:translateX(102%);transition:transform .24s cubic-bezier(.2,.7,.2,1);
+    box-shadow:-10px 0 34px rgba(11,11,11,.18)}
+  .cart-drawer.on{transform:translateX(0)}
+  .cart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .cart-head h2{font-size:17px;display:flex;align-items:center;gap:8px}
+  .cart-head h2 .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--lime);font-family:var(--font-display);font-size:10px;font-weight:900}
+  .cart-x{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .cart-x:hover{border-color:var(--black)}
+  .cart-body{flex:1;overflow-y:auto;padding:6px 20px 14px}
+  .cart-empty{padding:40px 0;text-align:center;color:var(--gray-600)}
+  .cart-empty b{display:block;font-size:14px;color:var(--ink);margin-bottom:6px}
+  .cart-empty p{font-size:12px;line-height:1.7}
+  .ci{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+  .ci:last-child{border-bottom:0}
+  .ci .tx{flex:1;min-width:0}
+  .ci .cat{font-family:var(--font-display);font-size:8px;font-weight:900;letter-spacing:.14em;color:var(--lime-ink)}
+  .ci b{display:block;font-size:13px;line-height:1.4;margin-top:3px;letter-spacing:-.02em}
+  .ci .p{display:block;margin-top:3px;font-size:10.5px;color:var(--gray-400)}
+  .ci .qty{display:inline-flex;align-items:center;gap:0;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .ci .qty button{width:28px;height:28px;border:0;background:var(--paper);font-size:14px;font-weight:800;cursor:pointer;color:var(--gray-700)}
+  .ci .qty button:hover{background:var(--paper-soft);color:var(--black)}
+  .ci .qty span{min-width:30px;text-align:center;font-family:var(--font-display);font-size:12px;font-weight:800}
+  .ci .del{align-self:flex-start;border:0;background:none;font-size:10.5px;color:var(--gray-400);text-decoration:underline;cursor:pointer;padding:4px 0}
+  .ci .del:hover{color:var(--red)}
+  .cart-foot{padding:16px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper-soft)}
+  .cart-foot .total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--gray-600)}
+  .cart-foot .total b{font-size:13px;font-weight:800;color:var(--ink)}
+  .cart-foot .total strong{font-family:var(--font-display);font-size:19px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+  .cart-note{margin-top:6px;font-size:10.5px;line-height:1.6;color:var(--gray-600)}
+  .cart-foot .btn{width:100%;margin-top:12px}
+  .cart-foot .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+  /* ---------- mobile cart bar ---------- */
+  .cart-bar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;
+    background:var(--black);color:#fff;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+    align-items:center;gap:12px;box-shadow:0 -6px 20px rgba(11,11,11,.18)}
+  .cart-bar .tx{flex:1;min-width:0;font-size:11.5px;color:rgba(255,255,255,.7)}
+  .cart-bar .tx b{display:block;font-size:13px;color:#fff}
+  .cart-bar .btn{padding:11px 16px;font-size:12.5px}
+  .cart-bar .n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;border-radius:999px;background:var(--lime);color:var(--black);font-family:var(--font-display);font-size:10px;font-weight:900}
+
+  /* ---------- steps ---------- */
+  .steps{background:var(--paper);border-top:1px solid var(--line);padding:clamp(34px,5vw,54px) 0}
+  .steps ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+  .steps li{background:var(--cream);border:1px solid var(--line-soft);border-radius:12px;padding:18px 18px 16px}
+  .steps .no{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--lime-ink)}
+  .steps h3{font-size:14.5px;margin-top:7px}
+  .steps p{margin-top:6px;font-size:11.5px;font-weight:300;line-height:1.7;color:var(--gray-600);word-break:keep-all}
+
+  /* ---------- order form ---------- */
+  .order{padding:clamp(44px,6vw,76px) 0;background:var(--cream)}
+  .order-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px;margin-top:26px;align-items:start}
+  .order-card{background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:clamp(20px,3.2vw,30px);box-shadow:var(--shadow-hard)}
+  .order-card h3{font-size:18px}
+  .order-card .sub{margin-top:6px;font-size:11.5px;color:var(--gray-600);line-height:1.7}
+  .field{margin-top:16px}
+  .field label,.field .lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--gray-900);margin-bottom:6px}
+  .field .req{color:var(--red);font-weight:900}
+  .field .opt{font-size:10.5px;font-weight:600;color:var(--gray-400);margin-left:auto}
+  .field input[type="text"],.field input[type="tel"],.field textarea{
+    width:100%;border:1.5px solid var(--line);border-radius:9px;background:var(--paper);
+    padding:12px 13px;font:inherit;font-size:14px;color:var(--ink);transition:border-color .16s ease,box-shadow .16s ease;
+  }
+  .field textarea{resize:vertical;min-height:128px;line-height:1.7;font-size:13px}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--black);box-shadow:0 0 0 3px rgba(119,240,82,.35)}
+  .field .hint{margin-top:5px;font-size:10.5px;color:var(--gray-400);line-height:1.55}
+  .field.invalid input,.field.invalid textarea{border-color:var(--red);background:#FFF7F6}
+  .err{display:none;margin-top:5px;font-size:10.5px;font-weight:700;color:var(--red)}
+  .field.invalid .err{display:block}
+  .pay-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pay{position:relative}
+  .pay input{position:absolute;opacity:0;width:1px;height:1px}
+  .pay label{display:flex;flex-direction:column;gap:2px;padding:12px 13px;border:1.5px solid var(--line);border-radius:9px;
+    font-size:12.5px;font-weight:800;cursor:pointer;margin:0;transition:border-color .16s ease,background .16s ease}
+  .pay label span{font-size:10px;font-weight:500;color:var(--gray-600)}
+  .pay input:checked + label{border-color:var(--black);background:#F7FFF4;box-shadow:inset 0 0 0 1px var(--black)}
+  .pay input:focus-visible + label{outline:3px solid rgba(119,240,82,.55);outline-offset:2px}
+  .consent{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:9px;padding:12px 13px;margin-top:16px}
+  .consent input{margin-top:3px;width:16px;height:16px;accent-color:#2F7A1D;flex:none}
+  .consent label{font-size:11px;font-weight:500;line-height:1.65;color:var(--gray-700);cursor:pointer;margin:0}
+  .consent.invalid{border-color:var(--red);background:#FFF7F6}
+  .submit-row{margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .submit-row .btn{flex:1;min-width:180px}
+  .submit-row .btn:disabled{opacity:.6;cursor:progress;transform:none}
+  .submit-note{font-size:10.5px;color:var(--gray-400);line-height:1.6;max-width:230px}
+
+  .summary{background:var(--black);color:#fff;border-radius:14px;padding:clamp(20px,3.2vw,26px);position:sticky;top:110px}
+  .summary h3{font-size:14px;font-family:var(--font-display);letter-spacing:.14em;color:var(--lime);font-weight:900}
+  .sum-list{margin-top:12px;border-top:1px solid #2A2A2A}
+  .sum-list li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #222;font-size:12px}
+  .sum-list li .q{color:rgba(255,255,255,.55);font-family:var(--font-display);font-weight:700;font-size:10.5px;white-space:nowrap}
+  .sum-list li b{font-weight:700;color:#fff}
+  .sum-empty{padding:18px 0;font-size:11.5px;color:rgba(255,255,255,.55);line-height:1.7}
+  .sum-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:14px;font-size:12px;color:rgba(255,255,255,.6)}
+  .sum-total strong{font-family:var(--font-display);font-size:17px;font-weight:900;color:#fff}
+  .sum-note{margin-top:10px;font-size:10.5px;line-height:1.7;color:rgba(255,255,255,.45)}
+  .pg-badge{margin-top:16px;display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #2A2A2A;border-radius:9px}
+  .pg-badge .b{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.12em;background:var(--lime);color:var(--black);border-radius:4px;padding:3px 6px;flex:none}
+  .pg-badge p{font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.62)}
+  .pg-badge p b{color:#fff}
+
+  /* ---------- success ---------- */
+  .success-card{display:none;background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:clamp(26px,4vw,40px);box-shadow:8px 8px 0 var(--black);text-align:center}
+  .success-card.on{display:block}
+  .success-ico{width:58px;height:58px;margin:0 auto 18px;border-radius:50%;background:var(--lime);border:1.5px solid var(--black);display:grid;place-items:center}
+  .success-ico svg{width:26px;height:26px;stroke:var(--black);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .success-card h3{font-size:clamp(20px,3vw,25px)}
+  .success-card p{margin-top:10px;font-size:12.5px;font-weight:300;line-height:1.8;color:var(--gray-600);word-break:keep-all}
+  .success-card .sum{margin:18px auto 0;max-width:420px;text-align:left;background:var(--paper-soft);border:1px solid var(--line);border-radius:9px;padding:14px 16px;font-size:11.5px;line-height:1.75;color:var(--gray-700);white-space:pre-line}
+  .success-card .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+  /* ---------- info ---------- */
+  .shop-info{padding:clamp(40px,6vw,70px) 0;background:var(--paper)}
+  .info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+  .info-box{border:1.5px solid var(--line);border-radius:12px;padding:20px 20px 18px}
+  .info-box h3{font-size:14px;display:flex;align-items:center;gap:8px}
+  .info-box h3 .k{font-family:var(--font-display);font-size:8.5px;font-weight:900;letter-spacing:.14em;background:var(--black);color:var(--lime);border-radius:999px;padding:3px 7px}
+  .info-box p{margin-top:8px;font-size:11.5px;font-weight:300;line-height:1.8;color:var(--gray-600);word-break:keep-all}
+  .info-box p b{font-weight:700;color:var(--ink)}
+  .info-box a{font-weight:700;border-bottom:1px solid var(--line)}
+  .info-box a:hover{border-color:var(--black)}
+
+  @media (max-width:980px){
+    .prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .store-hero .wrap{grid-template-columns:1fr}
+    .hero-ticket{transform:none;max-width:360px}
+    .order-grid{grid-template-columns:1fr}
+    .summary{position:static}
+  }
+  @media (max-width:760px){
+    .cart-open{display:none}
+    .cart-bar{display:flex}
+    body{padding-bottom:74px}
+    .steps ul{grid-template-columns:1fr}
+    .info-grid{grid-template-columns:1fr}
+    .submit-row .btn{width:100%}
+    .submit-note{max-width:none}
+  }
+  @media (max-width:600px){
+    .prod-grid{grid-template-columns:1fr}
+    .prod h3{font-size:16px}
+  }
+  @media (max-width:420px){
+    .pay-row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../" aria-label="게코도니아 GECKODONIA in 펫코도니아 파충류센터">
+      <img class="gk" src="../assets/gk_black_t.png" alt="GECKODONIA 게코도니아" width="76">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="pt">
+        <img class="pk" src="../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아" width="86">
+        <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <a href="../#brand">브랜드</a>
+      <a href="../#lineup">라인업</a>
+      <a href="../#hatching">해칭소식</a>
+      <a href="../breeders/">브리더특집</a>
+      <a href="./" aria-current="page">스토어</a>
+      <a class="nav-consult" href="../consult/">상담하기</a>
+      <a class="nav-crew" href="../crew/">크루<span class="tag">CREW</span></a>
+    </nav>
+    <a class="head-tel" href="tel:01081036240">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" stroke-linejoin="round"/></svg>
+      010-8103-6240
+    </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="메뉴 열기"><span aria-hidden="true"></span></button>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <div class="wrap">
+      <a href="../#brand">브랜드 <span class="ar">→</span></a>
+      <a href="../#lineup">라인업 <span class="ar">→</span></a>
+      <a href="../#hatching">해칭소식 <span class="ar">→</span></a>
+      <a href="../breeders/">브리더특집 <span class="ar">→</span></a>
+      <a href="./" aria-current="page">스토어 <span class="ar">→</span></a>
+      <a href="../consult/">상담하기 <span class="ar">→</span></a>
+      <a href="../crew/">크루 포털 <span class="ar">→</span></a>
+      <a href="tel:01081036240">전화 010-8103-6240 <span class="ar">☎</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="store-hero">
+    <div class="wrap">
+      <div>
+        <p class="kicker kicker--lime">Geckodonia Store</p>
+        <p class="big">STORE<span>.</span></p>
+        <h1>비바리움 · 사육용품 · 클래스 · 케어</h1>
+        <p class="lead">
+          사육장을 만들고, 환경을 세팅하고, 맡길 수 있는 곳. 게코도니아 스토어는 <b>생물을 판매하지 않습니다.</b>
+          개체 분양은 1:1 상담으로, 장비와 케어는 이곳에서 주문·예약합니다.
+        </p>
+        <div class="store-strip">
+          <span>방문 결제 · 계좌이체 접수</span>
+          <span>6F 센터 수령 / 방문 상담</span>
+          <span>카드 결제(PG) 준비 중</span>
+        </div>
+      </div>
+      <aside class="hero-ticket" aria-label="스토어 이용 안내">
+        <p class="t">NO LIVESTOCK · 생물 미판매</p>
+        <p class="m">개체는 소개와 상담으로만.<br>스토어는 장비와 케어 전용.</p>
+        <p class="s">분양 문의는 상담 페이지에서 개체 상태와 사육 환경을 함께 확인합니다.</p>
+        <p class="dash"><span>ORDER · RESERVE</span><span>6F</span></p>
+      </aside>
+    </div>
+  </section>
+
+  <div class="notice">
+    <div class="wrap">
+      <span class="tag">NOTICE</span>
+      <p>표시 금액이 없는 항목은 <b>상담·실측 후 금액을 확정</b>합니다. 주문·예약 접수 후 담당자가 재고와 일정을 확인해 연락드립니다.</p>
+      <a href="#order">주문·예약 접수 →</a>
+    </div>
+  </div>
+
+  <section class="shop" id="catalog">
+    <div class="wrap">
+      <div class="shop-top">
+        <div>
+          <p class="kicker">Catalog</p>
+          <h2>스토어 카탈로그</h2>
+          <p class="sub">4개 카테고리 · 16개 항목. 담아 두고 한 번에 주문·예약하세요.</p>
+        </div>
+        <button class="cart-open" id="cartOpenTop" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+          장바구니 <span class="n" id="cartCountTop" data-zero="true">0</span>
+        </button>
+      </div>
+
+      <div class="tabs" role="group" aria-label="카테고리 필터">
+        <button class="tab" type="button" data-filter="all" aria-pressed="true">전체 <span class="c">16</span></button>
+        <button class="tab" type="button" data-filter="vivarium" aria-pressed="false">비바리움 <span class="c">4</span></button>
+        <button class="tab" type="button" data-filter="supplies" aria-pressed="false">사육용품 <span class="c">6</span></button>
+        <button class="tab" type="button" data-filter="class" aria-pressed="false">클래스·아카데미 <span class="c">4</span></button>
+        <button class="tab" type="button" data-filter="care" aria-pressed="false">케어·위탁 <span class="c">2</span></button>
+      </div>
+
+      <div class="prod-grid" id="prodGrid"><!-- JS renders --></div>
+      <noscript>
+        <p style="margin-top:18px;font-size:13px;color:#6B6B6B">장바구니를 사용하려면 JavaScript를 켜 주세요. 주문·예약은 전화 010-8103-6240으로도 받습니다.</p>
+      </noscript>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="wrap">
+      <p class="kicker">How It Works</p>
+      <h2 style="font-size:clamp(21px,3vw,28px);margin-top:8px">담고, 접수하고, 확인합니다</h2>
+      <ul>
+        <li><span class="no">STEP 01</span><h3>장바구니에 담기</h3><p>원하는 항목과 수량을 담습니다. 금액이 없는 항목은 견적 대상으로 접수됩니다.</p></li>
+        <li><span class="no">STEP 02</span><h3>주문·예약 접수</h3><p>성함·연락처와 결제 방법(방문 결제 / 계좌이체)을 남깁니다. 접수 후 담당자가 확인합니다.</p></li>
+        <li><span class="no">STEP 03</span><h3>일정·금액 확정</h3><p>재고·실측·기간을 확인해 최종 금액과 방문 일정을 안내드립니다. 카드 결제는 PG 연동 후 지원합니다.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="order" id="order">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Order · Reservation</p>
+          <h2>주문·예약 접수</h2>
+        </div>
+        <span class="idx">Visit Pay · Bank Transfer</span>
+      </div>
+      <p class="sec-lead">장바구니 내용이 자동으로 채워집니다. 직접 적으셔도 됩니다. 접수 후 담당자가 확인해 연락드립니다.</p>
+
+      <div class="order-grid">
+        <div class="order-card" id="formCard">
+          <h3>접수 정보</h3>
+          <p class="sub"><span style="color:#D6402F;font-weight:900">*</span> 필수 항목 · 주문·예약은 방문 결제 또는 계좌이체로 진행합니다.</p>
+
+          <form id="orderForm"
+                action="https://docs.google.com/forms/d/e/1FAIpQLSePdCG06m-5fgVRY2E393TGx4c8z_v57lMMw6uGEQDFcAcS9w/formResponse"
+                method="POST" target="gform_target" novalidate>
+            <div class="field" id="f-name">
+              <label for="oName">성함 <span class="req">*</span></label>
+              <input type="text" id="oName" name="entry.1555047943" autocomplete="name" placeholder="성함을 입력해 주세요" maxlength="50">
+              <p class="err" role="alert">성함을 입력해 주세요.</p>
+            </div>
+
+            <div class="field" id="f-phone">
+              <label for="oPhone">연락처 <span class="req">*</span></label>
+              <input type="tel" id="oPhone" name="entry.1032477000" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" maxlength="20">
+              <p class="err" role="alert">연락 가능한 전화번호를 입력해 주세요.</p>
+            </div>
+
+            <div class="field" id="f-order">
+              <label for="oOrder">주문·예약 내역 <span class="req">*</span></label>
+              <textarea id="oOrder" name="entry.216562646" rows="6" placeholder="장바구니에서 자동으로 채워집니다. 직접 적으셔도 됩니다." maxlength="2000"></textarea>
+              <p class="hint">예) 비바리움 커스텀 제작 1건 · 유리 사육장 45×45×60 2개</p>
+              <p class="err" role="alert">주문·예약할 항목을 적어 주세요.</p>
+            </div>
+
+            <div class="field" id="f-pay">
+              <span class="lbl">결제 방법 <span class="req">*</span></span>
+              <div class="pay-row">
+                <div class="pay">
+                  <input type="radio" id="payVisit" name="entry.1259190938" value="방문 결제">
+                  <label for="payVisit">방문 결제 <span>센터 방문 시 결제</span></label>
+                </div>
+                <div class="pay">
+                  <input type="radio" id="payBank" name="entry.1259190938" value="계좌이체">
+                  <label for="payBank">계좌이체 <span>안내 계좌로 이체</span></label>
+                </div>
+              </div>
+              <p class="err" role="alert">결제 방법을 선택해 주세요.</p>
+            </div>
+
+            <div class="field" id="f-date">
+              <label for="oDate">희망 방문·수령일 <span class="opt">선택</span></label>
+              <input type="text" id="oDate" name="entry.329290943" placeholder="예) 12/14 오후, 상담 후 조정" maxlength="80">
+              <p class="hint">정해지지 않았다면 비워 두셔도 됩니다.</p>
+            </div>
+
+            <div class="field">
+              <label for="oReq">요청사항 <span class="opt">선택</span></label>
+              <textarea id="oReq" name="entry.947419434" rows="3" placeholder="사육 중인 개체, 공간 크기, 원하는 일정 등 편하게 적어 주세요." maxlength="1000" style="min-height:88px"></textarea>
+            </div>
+
+            <div class="consent" id="f-agree">
+              <input type="checkbox" id="oAgree" name="entry.1429225866" value="주문·예약 접수 및 안내를 위한 성함·연락처·주문 내역 수집·이용에 동의합니다.">
+              <label for="oAgree"><span style="color:#D6402F;font-weight:900">*</span> 주문·예약 접수 및 안내를 위한 성함·연락처·주문 내역 수집·이용에 동의합니다.</label>
+            </div>
+            <p class="err" id="err-agree" style="display:none" role="alert">개인정보 수집·이용에 동의해 주세요.</p>
+
+            <div class="submit-row">
+              <button type="submit" class="btn btn--lime" id="submitBtn">
+                <span id="submitLabel">주문·예약 접수하기</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <p class="submit-note">접수 후 담당자가 확인해 연락드립니다. 금액은 상담에서 확정됩니다.</p>
+            </div>
+            <p style="margin-top:14px;font-size:10.5px;color:#9A9A9A;line-height:1.7">입력하신 성함·연락처·주문 내역은 주문·예약 접수와 안내를 위해서만 사용하며, 목적을 달성한 뒤 안전하게 파기합니다.</p>
+          </form>
+        </div>
+
+        <aside class="summary" aria-label="장바구니 요약">
+          <h3>ORDER SUMMARY</h3>
+          <ul class="sum-list" id="sumList"></ul>
+          <div class="sum-empty" id="sumEmpty">장바구니가 비어 있습니다.<br>카탈로그에서 항목을 담거나, 접수 내용에 직접 적어 주세요.</div>
+          <div class="sum-total"><b>합계</b><strong id="sumTotal">가격 문의</strong></div>
+          <p class="sum-note">금액이 표시되지 않은 항목은 실측·기간·옵션에 따라 상담에서 확정됩니다. 생물은 판매하지 않습니다.</p>
+          <div class="pg-badge">
+            <span class="b">PG</span>
+            <p><b>토스페이먼츠 카드결제 연동 준비 중</b><br>현재는 방문 결제와 계좌이체로 접수합니다. 카드·간편결제는 연동 후 안내드립니다.</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="success-card" id="successCard" role="status" aria-live="polite">
+        <div class="success-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </div>
+        <h3>주문·예약이 접수되었습니다</h3>
+        <p>담당자가 재고와 일정을 확인한 뒤 연락드립니다. 아래 내용을 그대로 전달했습니다.</p>
+        <div class="sum" id="successSummary"></div>
+        <div class="acts">
+          <a class="btn btn--dark btn--sm" href="../">홈으로</a>
+          <button class="btn btn--ghost btn--sm" type="button" id="againBtn">추가 주문하기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="shop-info">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Good To Know</p>
+          <h2>주문 전에 확인하세요</h2>
+        </div>
+        <span class="idx">Visit · Pickup · Care</span>
+      </div>
+      <div class="info-grid">
+        <div class="info-box">
+          <h3><span class="k">PAY</span>결제와 금액</h3>
+          <p>접수 단계에서는 결제가 이뤄지지 않습니다. 재고·실측·기간을 확인한 뒤 <b>방문 결제 또는 계좌이체</b>로 진행합니다. 금액이 표시되지 않은 항목은 상담에서 확정됩니다.</p>
+        </div>
+        <div class="info-box">
+          <h3><span class="k">VISIT</span>수령과 방문</h3>
+          <p>6F 펫코도니아 파충류센터에서 수령·상담합니다. 방문 전 <a href="tel:01081036240">010-8103-6240</a>으로 일정을 확인해 주세요. 제작·세팅 항목은 일정에 따라 기간이 달라집니다.</p>
+        </div>
+        <div class="info-box">
+          <h3><span class="k">CARE</span>케어·호텔링 위탁</h3>
+          <p>위탁 기간과 개체 상태를 확인한 뒤 접수합니다. 장기 위탁은 사육 환경과 급여 기록을 함께 남기며, 픽드롭은 별도 비용이 발생할 수 있습니다.</p>
+        </div>
+        <div class="info-box">
+          <h3><span class="k">LIVESTOCK</span>생물은 판매하지 않습니다</h3>
+          <p>게코도니아 스토어에는 <b>생물 항목이 없습니다.</b> 개체 분양은 <a href="../consult/">1:1 상담</a>에서 상태·혈통·사육 환경을 확인하고 진행합니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- cart -->
+<div class="cart-backdrop" id="cartBackdrop"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-label="장바구니" aria-hidden="true">
+  <div class="cart-head">
+    <h2>장바구니 <span class="n" id="cartCount">0</span></h2>
+    <button class="cart-x" id="cartClose" type="button" aria-label="장바구니 닫기">×</button>
+  </div>
+  <div class="cart-body">
+    <ul id="cartItems"></ul>
+    <div class="cart-empty" id="cartEmpty">
+      <b>아직 담긴 항목이 없습니다</b>
+      <p>카탈로그에서 비바리움·용품·클래스·위탁을 담아 보세요.</p>
+    </div>
+  </div>
+  <div class="cart-foot">
+    <div class="total"><b>합계</b><strong id="cartTotal">가격 문의</strong></div>
+    <p class="cart-note">금액이 없는 항목은 상담에서 확정됩니다. 결제는 방문 결제 또는 계좌이체로 진행합니다.</p>
+    <a class="btn btn--lime" id="goOrder" href="#order" aria-disabled="true">주문·예약 접수 <span class="ar">→</span></a>
+  </div>
+</aside>
+
+<div class="cart-bar" id="cartBar">
+  <div class="tx"><b>장바구니 <span class="n" id="cartCountBar">0</span></b>담아 둔 항목으로 주문·예약</div>
+  <button class="btn btn--lime" type="button" id="cartOpenBar">장바구니 열기</button>
+</div>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="lock">
+          <img class="gk" src="../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+          <span class="div" aria-hidden="true"></span>
+          <img class="pk" src="../assets/petko_logo_white.png" alt="PETKODONIA 펫코도니아">
+        </div>
+        <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
+        <div class="foot-slogan">Geckodonia · Store</div>
+        <p class="foot-note">비바리움 · 사육용품 · 클래스 · 케어/호텔링. 생물은 판매하지 않습니다.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <b>Shop</b>
+          <a href="#catalog">카탈로그</a>
+          <a href="#order">주문·예약</a>
+          <a href="#catalog">비바리움 · 용품</a>
+        </div>
+        <div class="foot-col">
+          <b>Geckodonia</b>
+          <a href="../">홈</a>
+          <a href="../#lineup">라인업</a>
+          <a href="../breeders/">브리더특집</a>
+          <a href="../consult/">상담</a>
+        </div>
+        <div class="foot-col">
+          <b>Contact</b>
+          <a href="tel:01081036240">010-8103-6240</a>
+          <a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">Instagram <span class="ext" aria-hidden="true">↗</span></a>
+          <a href="https://www.youtube.com/@GECKODONIA" target="_blank" rel="noopener">YouTube <span class="ext" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
+      <span>Store · 비바리움 · 용품 · 클래스 · 위탁</span>
+    </div>
+  </div>
+</footer>
+
+<iframe name="gform_target" id="gform_target" title="주문·예약 전송" tabindex="-1" aria-hidden="true"
+        style="position:absolute;width:0;height:0;border:0;opacity:0;pointer-events:none;left:-9999px;"></iframe>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- data ---------- */
+  var CATS = {
+    vivarium: { label: "비바리움", en: "Vivarium" },
+    supplies: { label: "사육용품", en: "Supplies" },
+    "class": { label: "클래스·아카데미", en: "Class" },
+    care:     { label: "케어·위탁", en: "Care" }
+  };
+
+  /* price: null이면 "가격 문의". 숫자를 넣으면 합계에 자동 반영됩니다. */
+  var PRODUCTS = [
+    { id:"v-custom", cat:"vivarium", code:"V-01", name:"비바리움 커스텀 제작", en:"Custom Vivarium",
+      desc:"공간과 사육 종에 맞춰 유리장·백그라운드·조명·환기까지 설계해 제작합니다.",
+      specs:["공간 실측","유리·백그라운드 시공","제작 2~3주"], price:null },
+    { id:"v-setup", cat:"vivarium", code:"V-02", name:"비바리움 세팅 패키지", en:"Setup Package",
+      desc:"사육장과 바닥재, 은신처, 급여대, 온습도계를 기본 구성으로 세팅합니다. 입문용.",
+      specs:["입문 구성","당일 세팅","개체 상태 확인"], price:null },
+    { id:"v-reset", cat:"vivarium", code:"V-03", name:"비바리움 리셋 · 리모델링", en:"Reset & Remodel",
+      desc:"기존 사육장의 바닥재를 교체하고 백그라운드·배수·환기를 다시 정비합니다.",
+      specs:["바닥재 교체","백그라운드 보수","환기 정비"], price:null },
+    { id:"v-bg", cat:"vivarium", code:"V-04", name:"백그라운드 · 바닥재 시공", en:"Background & Substrate",
+      desc:"코르크·발포 백그라운드와 배수층 시공. 사육장 규격에 맞춰 작업합니다.",
+      specs:["코르크·발포","배수층","규격별 시공"], price:null },
+
+    { id:"s-tank", cat:"supplies", code:"S-01", name:"유리 사육장", en:"Glass Terrarium",
+      desc:"크레스티드게코 기준 45×45×60, 60×45×60 규격을 기본으로 안내합니다.",
+      specs:["45×45×60","60×45×60","환기 상단"], price:null },
+    { id:"s-light", cat:"supplies", code:"S-02", name:"조명 · UVB 세팅", en:"Lighting & UVB",
+      desc:"T5·LED 조명과 타이머 세팅. 사육장 높이와 개체에 맞춰 구성합니다.",
+      specs:["T5·LED","타이머","높이별 구성"], price:null },
+    { id:"s-heat", cat:"supplies", code:"S-03", name:"온열 · 온습도 관리", en:"Heat & Humidity",
+      desc:"온열매트, 서모스탯, 온습도계. 계절별 온도 구배를 함께 안내합니다.",
+      specs:["온열매트","서모스탯","온습도계"], price:null },
+    { id:"s-acc", cat:"supplies", code:"S-04", name:"사육 액세서리", en:"Husbandry Tools",
+      desc:"은신처, 급여접시, 분무기, 핀셋 등 기본 사육 도구를 모았습니다.",
+      specs:["은신처","급여접시","분무기·핀셋"], price:null },
+    { id:"s-feed", cat:"supplies", code:"S-05", name:"급여 · 영양", en:"Diet & Supplements",
+      desc:"칼슘·영양제와 게코푸드. 급여 주기와 용량은 상담에서 안내합니다.",
+      specs:["칼슘·영양제","게코푸드","급여 안내"], price:null },
+    { id:"s-sub", cat:"supplies", code:"S-06", name:"바닥재 · 클리닝", en:"Substrate & Cleaning",
+      desc:"코코피트, 이끼, 소독제. 습도 유지와 위생 관리를 위한 소모품입니다.",
+      specs:["코코피트·이끼","소독제","정기 소모품"], price:null },
+
+    { id:"c-one", cat:"class", code:"C-01", name:"비바리움 클래스 (원데이)", en:"One-day Vivarium Class",
+      desc:"2~3시간 동안 직접 비바리움을 만드는 원데이 클래스. 재료와 장비를 제공합니다.",
+      specs:["2~3시간","1인 1비바리움","재료 제공"], price:null },
+    { id:"c-academy", cat:"class", code:"C-02", name:"게코 사육 아카데미 (4주)", en:"Husbandry Academy",
+      desc:"주 1회, 4주 과정. 사육 환경·급여·건강·탈피까지 기본기를 다집니다.",
+      specs:["주 1회 × 4주","환경·급여·건강","소수 정예"], price:null },
+    { id:"c-breed", cat:"class", code:"C-03", name:"브리딩 심화 클래스", en:"Breeding Intensive",
+      desc:"혈통 설계, 페어링, 산란·인큐베이션까지. 실제 기록을 함께 봅니다.",
+      specs:["혈통 설계","페어링·인큐","기록 리뷰"], price:null },
+    { id:"c-consult", cat:"class", code:"C-04", name:"1:1 사육 컨설팅", en:"1:1 Consulting",
+      desc:"60분 동안 사육 환경과 개체 상태를 점검하고 개선안을 정리합니다. 방문·온라인.",
+      specs:["60분","방문·온라인","개선안 정리"], price:null },
+
+    { id:"k-short", cat:"care", code:"K-01", name:"단기 위탁 (1주)", en:"Short Stay",
+      desc:"여행·이사 등 짧은 기간 개체를 맡기는 위탁. 사육 환경과 급여를 기록합니다.",
+      specs:["1주 단위","급여 기록","방문 수령"], price:null },
+    { id:"k-long", cat:"care", code:"K-02", name:"장기 위탁 (1개월)", en:"Long Stay",
+      desc:"한 달 단위 장기 위탁. 컨디션 체크와 사육 기록을 함께 관리합니다.",
+      specs:["1개월 단위","컨디션 체크","기록 관리"], price:null }
+  ];
+
+  var KEY = "gkd_cart_v1";
+  var byId = {};
+  PRODUCTS.forEach(function (p) { byId[p.id] = p; });
+
+  var cart = {};
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved && typeof saved === "object") {
+      Object.keys(saved).forEach(function (id) {
+        var q = parseInt(saved[id], 10);
+        if (byId[id] && q > 0) cart[id] = Math.min(q, 99);
+      });
+    }
+  } catch (e) { cart = {}; }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function won(n) { return "₩" + Number(n).toLocaleString("ko-KR"); }
+
+  /* ---------- render catalog ---------- */
+  var grid = document.getElementById("prodGrid");
+  grid.innerHTML = PRODUCTS.map(function (p) {
+    return '<article class="prod" data-cat="' + p.cat + '" id="p-' + p.id + '">' +
+      '<div class="prod-top"><span class="cat">' + CATS[p.cat].label + '</span><span class="code">' + p.code + '</span></div>' +
+      '<h3>' + esc(p.name) + '</h3>' +
+      '<p class="en">' + esc(p.en) + '</p>' +
+      '<p class="desc">' + esc(p.desc) + '</p>' +
+      '<ul class="specs">' + p.specs.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ul>' +
+      '<div class="prod-foot">' +
+        '<span class="price">' + (p.price ? won(p.price) : "가격 문의") + '<em>' + (p.price ? "VAT 별도" : "상담 후 확정") + '</em></span>' +
+        '<button class="add" type="button" data-add="' + p.id + '">장바구니 담기</button>' +
+      '</div>' +
+    '</article>';
+  }).join("");
+
+  /* ---------- cart state ---------- */
+  var drawer = document.getElementById("cartDrawer");
+  var backdrop = document.getElementById("cartBackdrop");
+  var cartItems = document.getElementById("cartItems");
+  var cartEmpty = document.getElementById("cartEmpty");
+  var cartTotal = document.getElementById("cartTotal");
+  var sumList = document.getElementById("sumList");
+  var sumEmpty = document.getElementById("sumEmpty");
+  var sumTotal = document.getElementById("sumTotal");
+  var goOrder = document.getElementById("goOrder");
+  var oOrder = document.getElementById("oOrder");
+  var orderDirty = false;
+
+  function items() {
+    return Object.keys(cart).map(function (id) {
+      return { p: byId[id], qty: cart[id] };
+    }).filter(function (x) { return x.p; });
+  }
+  function count() {
+    return items().reduce(function (n, x) { return n + x.qty; }, 0);
+  }
+  function total() {
+    var list = items();
+    if (!list.length) return null;
+    var sum = 0, unknown = false;
+    list.forEach(function (x) {
+      if (typeof x.p.price === "number") sum += x.p.price * x.qty;
+      else unknown = true;
+    });
+    return unknown ? null : sum;
+  }
+  function orderText() {
+    var list = items();
+    if (!list.length) return "";
+    return list.map(function (x) {
+      return "· [" + CATS[x.p.cat].label + "] " + x.p.name + " × " + x.qty + " (" + x.p.code + ")";
+    }).join("\n") + "\n\n합계: " + (total() === null ? "상담 후 확정" : won(total()));
+  }
+
+  function renderCart() {
+    var list = items();
+    var n = count();
+
+    ["cartCountTop", "cartCount", "cartCountBar"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.textContent = String(n); }
+    });
+    var top = document.getElementById("cartCountTop");
+    if (top) top.setAttribute("data-zero", n ? "false" : "true");
+
+    cartItems.innerHTML = list.map(function (x) {
+      return '<li class="ci" data-id="' + x.p.id + '">' +
+        '<div class="tx">' +
+          '<span class="cat">' + CATS[x.p.cat].label + '</span>' +
+          '<b>' + esc(x.p.name) + '</b>' +
+          '<span class="p">' + (x.p.price ? won(x.p.price) : "가격 문의 · 상담 후 확정") + '</span>' +
+          '<span class="qty">' +
+            '<button type="button" data-dec="' + x.p.id + '" aria-label="' + esc(x.p.name) + ' 수량 줄이기">−</button>' +
+            '<span aria-live="polite">' + x.qty + '</span>' +
+            '<button type="button" data-inc="' + x.p.id + '" aria-label="' + esc(x.p.name) + ' 수량 늘리기">+</button>' +
+          '</span>' +
+        '</div>' +
+        '<button class="del" type="button" data-del="' + x.p.id + '">삭제</button>' +
+      '</li>';
+    }).join("");
+
+    cartEmpty.hidden = list.length > 0;
+    cartTotal.textContent = total() === null ? "가격 문의" : won(total());
+    goOrder.setAttribute("aria-disabled", list.length ? "false" : "true");
+
+    sumList.innerHTML = list.map(function (x) {
+      return '<li><b>' + esc(x.p.name) + '</b><span class="q">' + x.qty + '개</span></li>';
+    }).join("");
+    sumEmpty.hidden = list.length > 0;
+    sumTotal.textContent = total() === null ? (list.length ? "상담 후 확정" : "가격 문의") : won(total());
+
+    if (!orderDirty) oOrder.value = orderText();
+  }
+
+  function setQty(id, q) {
+    if (!byId[id]) return;
+    if (q <= 0) delete cart[id];
+    else cart[id] = Math.min(q, 99);
+    save(); renderCart();
+  }
+
+  grid.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-add]");
+    if (!b) return;
+    var id = b.getAttribute("data-add");
+    if (!byId[id]) return;
+    setQty(id, (cart[id] || 0) + 1);
+    var old = b.textContent;
+    b.textContent = "담김 ✓";
+    b.classList.add("done");
+    setTimeout(function () { b.textContent = old; b.classList.remove("done"); }, 1100);
+  });
+
+  cartItems.addEventListener("click", function (e) {
+    var inc = e.target.closest("[data-inc]");
+    var dec = e.target.closest("[data-dec]");
+    var del = e.target.closest("[data-del]");
+    if (inc) setQty(inc.getAttribute("data-inc"), (cart[inc.getAttribute("data-inc")] || 0) + 1);
+    else if (dec) { var id = dec.getAttribute("data-dec"); setQty(id, (cart[id] || 0) - 1); }
+    else if (del) setQty(del.getAttribute("data-del"), 0);
+  });
+
+  /* ---------- drawer ---------- */
+  function openCart() {
+    drawer.classList.add("on");
+    backdrop.classList.add("on");
+    drawer.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    var first = drawer.querySelector("[data-inc], .cart-x");
+    if (first) first.focus();
+  }
+  function closeCart() {
+    drawer.classList.remove("on");
+    backdrop.classList.remove("on");
+    drawer.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+  document.getElementById("cartOpenTop").addEventListener("click", openCart);
+  document.getElementById("cartOpenBar").addEventListener("click", openCart);
+  document.getElementById("cartClose").addEventListener("click", closeCart);
+  backdrop.addEventListener("click", closeCart);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && drawer.classList.contains("on")) closeCart();
+  });
+
+  goOrder.addEventListener("click", function (e) {
+    if (!items().length) { e.preventDefault(); return; }
+    closeCart();
+    orderDirty = false;
+    renderCart();
+  });
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      var f = t.getAttribute("data-filter");
+      tabs.forEach(function (x) { x.setAttribute("aria-pressed", x === t ? "true" : "false"); });
+      Array.prototype.forEach.call(grid.children, function (card) {
+        card.hidden = !(f === "all" || card.getAttribute("data-cat") === f);
+      });
+    });
+  });
+
+  /* ---------- order text ---------- */
+  oOrder.addEventListener("input", function () { orderDirty = oOrder.value.trim().length > 0; });
+
+  /* ---------- form ---------- */
+  var form = document.getElementById("orderForm");
+  var formCard = document.getElementById("formCard");
+  var successCard = document.getElementById("successCard");
+  var successSummary = document.getElementById("successSummary");
+  var submitBtn = document.getElementById("submitBtn");
+  var submitLabel = document.getElementById("submitLabel");
+
+  function setInvalid(id, bad) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle("invalid", !!bad);
+  }
+
+  function validate() {
+    var ok = true;
+    var name = document.getElementById("oName").value.trim();
+    var phone = document.getElementById("oPhone").value.trim();
+    var digits = phone.replace(/[^0-9]/g, "");
+    var order = oOrder.value.trim();
+    var pay = form.querySelector('input[name="entry.1259190938"]:checked');
+    var agree = document.getElementById("oAgree").checked;
+
+    setInvalid("f-name", !name); if (!name) ok = false;
+    setInvalid("f-phone", digits.length < 9); if (digits.length < 9) ok = false;
+    setInvalid("f-order", order.length < 2); if (order.length < 2) ok = false;
+    setInvalid("f-pay", !pay); if (!pay) ok = false;
+    var agreeBox = document.getElementById("f-agree");
+    var agreeErr = document.getElementById("err-agree");
+    agreeBox.classList.toggle("invalid", !agree);
+    agreeErr.style.display = agree ? "none" : "block";
+    if (!agree) ok = false;
+
+    if (!ok) {
+      var firstBad = form.querySelector(".invalid, .field.invalid");
+      if (firstBad) {
+        var focusable = firstBad.querySelector("input, textarea");
+        if (focusable) focusable.focus();
+        firstBad.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+    return ok;
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!validate()) return;
+
+    if (!oOrder.value.trim()) oOrder.value = orderText();
+
+    var snapshot = oOrder.value.trim();
+    var pay = form.querySelector('input[name="entry.1259190938"]:checked');
+    var payText = pay ? pay.value : "";
+    var who = document.getElementById("oName").value.trim();
+    var contact = document.getElementById("oPhone").value.trim();
+
+    submitBtn.disabled = true;
+    submitLabel.textContent = "접수 중…";
+
+    try { form.submit(); } catch (err) {}
+
+    setTimeout(function () {
+      successSummary.textContent =
+        "성함: " + who + "\n연락처: " + contact + "\n결제 방법: " + payText + "\n\n" + snapshot;
+      formCard.style.display = "none";
+      successCard.classList.add("on");
+      successCard.scrollIntoView({ block: "center", behavior: "smooth" });
+
+      cart = {};
+      save();
+      renderCart();
+      form.reset();
+      orderDirty = false;
+      submitBtn.disabled = false;
+      submitLabel.textContent = "주문·예약 접수하기";
+    }, 900);
+  });
+
+  document.getElementById("againBtn").addEventListener("click", function () {
+    successCard.classList.remove("on");
+    formCard.style.display = "";
+    formCard.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+
+  /* ---------- menu ---------- */
+  var mBtn = document.getElementById("menuBtn");
+  var mNav = document.getElementById("mobileNav");
+  if (mBtn && mNav) {
+    mBtn.addEventListener("click", function () {
+      var open = mNav.classList.toggle("open");
+      mBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      mBtn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    });
+    mNav.addEventListener("click", function (e) {
+      if (e.target.closest("a")) {
+        mNav.classList.remove("open");
+        mBtn.setAttribute("aria-expanded", "false");
+        mBtn.setAttribute("aria-label", "메뉴 열기");
+      }
+    });
+  }
+
+  var y = document.getElementById("year");
+  if (y) y.textContent = String(new Date().getFullYear());
+
+  renderCart();
+})();
+</script>
+</body>
+</html>

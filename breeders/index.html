@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연관 혈통 브리더 특집 | GECKODONIA</title>
+<meta name="description" content="게코도니아 슈퍼달마시안의 혈통이 지나온 브리더들. 잉크레스티드·레인달·스팟이즘·아토리·쿠마렙타일, Crimson Cresties·Altitude Exotics·Lilly Exotics까지. 공개 기록으로 읽는 슈퍼달마시안 계보.">
+<meta name="theme-color" content="#0B0B0B">
+<meta property="og:title" content="연관 혈통 브리더 특집 | GECKODONIA">
+<meta property="og:description" content="점의 계보를 읽다 — 게코도니아 슈퍼달마시안이 지나온 국내외 브리더 특집.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="../assets/gecko-athur.jpg">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게코도니아 브리더특집">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/collab.css">
+<style>
+  body{background:var(--paper)}
+  .site-head{background:rgba(255,255,255,.95)}
+  .mobile-nav{background:rgba(255,255,255,.99)}
+
+  /* ---------- cover ---------- */
+  .cover{position:relative;background:var(--black);color:#fff;overflow:hidden;padding:clamp(46px,7vw,88px) 0 clamp(38px,5vw,60px)}
+  .cover::before{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(110% 90% at 82% 0%,#000 0%,transparent 70%);
+    -webkit-mask-image:radial-gradient(110% 90% at 82% 0%,#000 0%,transparent 70%);
+  }
+  .cover .wrap{position:relative;z-index:1}
+  .cover .mag{display:flex;align-items:center;gap:12px;font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.24em;color:var(--lime);text-transform:uppercase}
+  .cover .mag .line{width:38px;height:1px;background:var(--lime)}
+  .cover h1{font-family:var(--font-display);font-size:clamp(36px,7vw,72px);line-height:1.05;margin-top:20px;letter-spacing:-.04em}
+  .cover h1 em{font-style:normal;color:var(--lime)}
+  .cover .standfirst{margin-top:20px;max-width:620px;font-size:clamp(14px,2vw,16.5px);font-weight:300;line-height:1.9;color:rgba(255,255,255,.76);word-break:keep-all}
+  .cover .standfirst b{font-weight:700;color:#fff}
+  .cover-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;padding-top:20px;border-top:1px solid #262626;
+    font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.04em}
+  .cover-meta b{color:#fff;font-weight:700}
+  .cover .issue{position:absolute;right:24px;top:26px;font-family:var(--font-display);font-size:clamp(50px,10vw,110px);font-weight:900;
+    letter-spacing:-.06em;color:rgba(255,255,255,.05);line-height:1;pointer-events:none}
+
+  /* ---------- intro ---------- */
+  .intro{padding:clamp(46px,6vw,80px) 0}
+  .intro-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+  .intro h2{font-size:clamp(24px,3.6vw,36px);line-height:1.28}
+  .intro h2 span{color:var(--lime-ink)}
+  .intro .lead{margin-top:16px;font-size:14px;font-weight:300;line-height:1.9;color:var(--gray-600);word-break:keep-all}
+  .intro .lead + .lead{margin-top:12px}
+  .intro .lead b{font-weight:700;color:var(--ink)}
+  .pull{border-left:3px solid var(--lime);padding:4px 0 4px 18px;margin-top:24px;font-size:clamp(15px,2vw,18px);font-weight:700;line-height:1.7;letter-spacing:-.02em;word-break:keep-all}
+  .pull span{display:block;margin-top:8px;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.2em;color:var(--gray-400)}
+
+  /* ---------- lineage map ---------- */
+  .map{background:var(--paper-soft);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:clamp(44px,6vw,76px) 0}
+  .map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
+  .lane{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:18px 16px}
+  .lane .lb{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.18em;color:var(--lime-ink)}
+  .lane h3{font-size:15px;margin-top:5px}
+  .lane .chain{margin-top:12px;display:flex;flex-direction:column;gap:0}
+  .lane .step{position:relative;padding:7px 0 7px 16px;font-size:11.5px;font-weight:600;color:var(--gray-700);line-height:1.45}
+  .lane .step::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;border-radius:50%;background:var(--line)}
+  .lane .step::after{content:"";position:absolute;left:2.5px;top:19px;bottom:-7px;width:1px;background:var(--line)}
+  .lane .step:last-child::after{display:none}
+  .lane .step b{color:var(--black);font-weight:800}
+  .lane .step.me b{color:var(--lime-ink)}
+  .lane .note{margin-top:8px;font-size:10px;color:var(--gray-400);line-height:1.5}
+
+  /* ---------- articles ---------- */
+  .arts{padding:clamp(20px,3vw,30px) 0 clamp(50px,7vw,90px)}
+  .art{display:grid;grid-template-columns:minmax(0,188px) minmax(0,1fr);gap:clamp(20px,4vw,52px);
+    padding:clamp(38px,5vw,58px) 0;border-bottom:1px solid var(--line-soft)}
+  .art:last-of-type{border-bottom:0}
+  .art .rail{position:relative}
+  .art .rail .num{font-family:var(--font-display);font-size:64px;font-weight:900;letter-spacing:-.05em;line-height:.9;color:var(--line)}
+  .art .rail .flag{display:inline-block;margin-top:12px;font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.18em;
+    background:var(--black);color:var(--lime);border-radius:999px;padding:5px 10px}
+  .art .rail .who{margin-top:12px;font-size:11.5px;color:var(--gray-600);line-height:1.65;word-break:keep-all}
+  .art .rail .who b{display:block;color:var(--ink);font-weight:800;font-size:12px}
+  .art h2{font-size:clamp(23px,3.4vw,32px);line-height:1.3;margin-top:2px}
+  .art h2 .en{display:block;font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.2em;color:var(--gray-400);margin-bottom:8px}
+  .art .stand{margin-top:12px;font-size:14px;font-weight:500;line-height:1.8;color:var(--gray-700);word-break:keep-all}
+  .art .body{margin-top:16px;font-size:13.5px;font-weight:300;line-height:1.95;color:var(--gray-600);word-break:keep-all}
+  .art .body p + p{margin-top:12px}
+  .art .body b{font-weight:700;color:var(--ink)}
+  .art .body .note{display:block;margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--paper-soft);
+    font-size:11.5px;line-height:1.75;color:var(--gray-600);border-left:3px solid var(--line)}
+  .art .body .note b{font-weight:800}
+  .art .linkbox{margin-top:18px;border:1.5px solid var(--black);border-radius:10px;padding:15px 17px;background:#FBFFF8}
+  .art .linkbox .t{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.18em;color:var(--lime-ink)}
+  .art .linkbox ul{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .art .linkbox li{font-size:12px;color:var(--gray-700);line-height:1.6}
+  .art .linkbox li b{color:var(--black);font-weight:800}
+  .art .linkbox a{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;font-weight:800;color:var(--black);border-bottom:1px solid var(--black);padding-bottom:1px}
+  .art .q{margin-top:18px;font-size:15px;font-weight:700;line-height:1.7;letter-spacing:-.02em;color:var(--ink);border-left:3px solid var(--lime);padding-left:14px;word-break:keep-all}
+
+  /* ---------- glossary ---------- */
+  .gloss{background:var(--black);color:#fff;padding:clamp(44px,6vw,76px) 0}
+  .gloss-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin-top:24px}
+  .gloss dl{margin:0}
+  .gloss .g{padding:14px 0;border-top:1px solid #262626}
+  .gloss dt{font-size:13px;font-weight:800;color:var(--lime)}
+  .gloss dd{margin:5px 0 0;font-size:11.5px;font-weight:300;line-height:1.7;color:rgba(255,255,255,.7);word-break:keep-all}
+  .gloss .fine{margin-top:26px;padding-top:16px;border-top:1px solid #262626;font-size:11px;line-height:1.8;color:rgba(255,255,255,.45);max-width:760px}
+  .gloss .fine b{color:rgba(255,255,255,.8);font-weight:700}
+
+  /* ---------- cta ---------- */
+  .mag-cta{padding:clamp(44px,6vw,76px) 0;background:var(--cream)}
+  .mag-cta .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .mag-cta h2{font-size:clamp(22px,3.2vw,30px)}
+  .mag-cta p{margin-top:8px;font-size:13px;font-weight:300;color:var(--gray-600);line-height:1.75;word-break:keep-all}
+  .mag-cta .acts{display:flex;gap:10px;flex-wrap:wrap}
+
+  @media (max-width:900px){
+    .intro-grid{grid-template-columns:1fr}
+    .map-grid{grid-template-columns:1fr 1fr}
+    .art{grid-template-columns:1fr;gap:14px}
+    .art .rail{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .art .rail .num{font-size:40px;line-height:1}
+    .art .rail .flag{margin-top:0}
+    .art .rail .who{margin-top:0;border-left:1px solid var(--line);padding-left:12px}
+    .art .rail .who b{display:inline}
+    .gloss-grid{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:600px){
+    .map-grid{grid-template-columns:1fr}
+    .gloss-grid{grid-template-columns:1fr}
+    .mag-cta .acts .btn{flex:1 1 auto}
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../" aria-label="게코도니아 GECKODONIA in 펫코도니아 파충류센터">
+      <img class="gk" src="../assets/gk_black_t.png" alt="GECKODONIA 게코도니아" width="76">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="pt">
+        <img class="pk" src="../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아" width="86">
+        <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <a href="../#brand">브랜드</a>
+      <a href="../#lineup">라인업</a>
+      <a href="../#hatching">해칭소식</a>
+      <a href="./" aria-current="page">브리더특집</a>
+      <a href="../store/">스토어</a>
+      <a class="nav-consult" href="../consult/">상담하기</a>
+      <a class="nav-crew" href="../crew/">크루<span class="tag">CREW</span></a>
+    </nav>
+    <a class="head-tel" href="tel:01081036240">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" stroke-linejoin="round"/></svg>
+      010-8103-6240
+    </a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="메뉴 열기"><span aria-hidden="true"></span></button>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <div class="wrap">
+      <a href="../#brand">브랜드 <span class="ar">→</span></a>
+      <a href="../#lineup">라인업 <span class="ar">→</span></a>
+      <a href="../#hatching">해칭소식 <span class="ar">→</span></a>
+      <a href="./" aria-current="page">브리더특집 <span class="ar">→</span></a>
+      <a href="../store/">스토어 <span class="ar">→</span></a>
+      <a href="../consult/">상담하기 <span class="ar">→</span></a>
+      <a href="../crew/">크루 포털 <span class="ar">→</span></a>
+      <a href="tel:01081036240">전화 010-8103-6240 <span class="ar">☎</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="cover">
+    <span class="issue" aria-hidden="true">01</span>
+    <div class="wrap">
+      <p class="mag"><span class="line" aria-hidden="true"></span>Lineage Feature · Vol. 01</p>
+      <h1>점의 계보를<br><em>읽다.</em></h1>
+      <p class="standfirst">
+        슈퍼달마시안의 점은 어느 날 갑자기 완성되지 않습니다. <b>누가 만들고, 누가 이어 왔는지</b>의 결과입니다.
+        게코도니아의 개체가 지나온 국내외 브리더 7곳의 라인을, 공개된 기록과 계보로 따라갑니다.
+      </p>
+      <div class="cover-meta">
+        <span><b>2026. 12</b> 발행</span>
+        <span>Geckodonia Lineage Archive</span>
+        <span>Super Dalmatian only</span>
+        <span>확인·추정 구분 표기</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro">
+    <div class="wrap intro-grid">
+      <div>
+        <p class="kicker">Why Lineage</p>
+        <h2>점의 크기보다,<br><span>계보가 먼저</span>입니다.</h2>
+        <div class="pull">
+          “같은 부모에서 태어난 두 마리도, 조상이 다르면 다음 세대에서 다른 결과를 냅니다.”
+          <span>GECKODONIA BREEDING NOTE</span>
+        </div>
+      </div>
+      <div>
+        <p class="lead">
+          슈퍼달마시안은 점의 밀도와 크기, 베이스 색으로 먼저 눈에 들어옵니다. 하지만 그 표현형이 다음 세대에 다시 나올지를 결정하는 것은
+          <b>어떤 라인의 어떤 개체를 붙였는지</b>입니다. 그래서 게코도니아는 개체를 소개할 때 모프보다 부·모와 원산을 먼저 적습니다.
+        </p>
+        <p class="lead">
+          이번 특집은 우리가 직접 인터뷰한 내용이 아니라, 브리더가 공개한 게시물·가계도·해치 기록과 우리 개체리스트를 대조해 정리한
+          <b>아카이브</b>입니다. 확인된 사실과 추정을 구분해 표시했고, 확인되지 않은 조상은 이름을 채우지 않았습니다.
+        </p>
+        <p class="lead">
+          국내 슈퍼달마시안은 소수의 브리더가 만든 라인이 몇 번의 입양과 교배를 거치며 이어져 왔습니다. 우리 개체의 부계와 모계도
+          <b>잉크레스티드·레인달·스팟이즘·아토리·쿠마렙타일</b>을 지나고, 그 위에는 영국과 미국의 라인이 있습니다.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="map" aria-labelledby="map-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Lineage Map</p>
+          <h2 id="map-title">우리 개체까지 이어진 여섯 갈래</h2>
+        </div>
+        <span class="idx">Founder → Breeder → Geckodonia</span>
+      </div>
+      <div class="map-grid">
+        <div class="lane">
+          <span class="lb">01 · PALE / INK SPOT</span>
+          <h3>Lilly Exotics → InkCresties</h3>
+          <div class="chain">
+            <span class="step"><b>Lilly Exotics</b> — Mr Spotty 생산</span>
+            <span class="step"><b>Max Gatt</b> — 국내 반입</span>
+            <span class="step"><b>김범선 @inkcresties</b> — Mr.Spotty · Venus · Oreo · Xia</span>
+            <span class="step me"><b>Zeus</b> · <b>헤이젤</b> · <b>Cuma</b> · <b>Doublering</b></span>
+          </div>
+        </div>
+        <div class="lane">
+          <span class="lb">02 · KOREA</span>
+          <h3>레인달</h3>
+          <div class="chain">
+            <span class="step"><b>@raindalmatian</b> — 국내 슈달 브리더</span>
+            <span class="step"><b>N.34 · N.35</b> — 레인달 모계</span>
+            <span class="step me"><b>Zeus</b> 입양 · <b>헤이젤</b> 모계</span>
+          </div>
+        </div>
+        <div class="lane">
+          <span class="lb">03 · KOREA</span>
+          <h3>스팟이즘 @spotted_cre</h3>
+          <div class="chain">
+            <span class="step"><b>Buster</b> — Mr.Spotty × Xia · 메인 수컷</span>
+            <span class="step"><b>키메라</b> — 2024-11-23 공개</span>
+            <span class="step me"><b>Doublering</b> 자체 해칭 · <b>헤이젤</b> 부계</span>
+          </div>
+        </div>
+        <div class="lane">
+          <span class="lb">04 · KOREA</span>
+          <h3>아토리 · 쿠마렙타일</h3>
+          <div class="chain">
+            <span class="step"><b>GeckoRs</b> — Laciaty (유럽)</span>
+            <span class="step"><b>삼백이</b> — 2020 유럽 수입 · 아토리</span>
+            <span class="step"><b>쿠마</b> — 아토리 해칭</span>
+            <span class="step me"><b>Cuma</b> — 쿠마렙타일 입양</span>
+          </div>
+        </div>
+        <div class="lane">
+          <span class="lb">05 · UK</span>
+          <h3>Crimson Cresties</h3>
+          <div class="chain">
+            <span class="step"><b>Bedlam · Gambit · Duma · Inky</b></span>
+            <span class="step"><b>Logan · Prestige · Dottir</b></span>
+            <span class="step me"><b>ATHUR</b> · <b>Superdot</b></span>
+          </div>
+        </div>
+        <div class="lane">
+          <span class="lb">06 · US</span>
+          <h3>Altitude Exotics</h3>
+          <div class="chain">
+            <span class="step"><b>CHUNKYMONKEY</b> — 부계</span>
+            <span class="step"><b>모계 미기록</b> — 그룹 사육</span>
+            <span class="step me"><b>Kusama</b> — 2023 입양</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="arts">
+    <div class="wrap">
+
+      <article class="art" id="inkcresties">
+        <div class="rail">
+          <span class="num">01</span>
+          <span class="flag">KOREA</span>
+          <p class="who"><b>잉크레스티드</b>@inkcresties · 김범선<br>순혈 페일 · 잉크스팟 라인</p>
+        </div>
+        <div>
+          <h2><span class="en">The Origin of Pale &amp; Ink</span>Mr.Spotty와 Venus가 남긴 것</h2>
+          <p class="stand">우리 Zeus의 부와 모, 헤이젤의 아비, Cuma의 외조부. 게코도니아 슈퍼달마시안의 부계는 대부분 이 한 사람의 라인에서 출발합니다.</p>
+          <div class="body">
+            <p>
+              잉크레스티드(@inkcresties, 김범선)는 국내에서 <b>순혈 페일과 잉크스팟</b> 라인을 이어 온 브리더입니다.
+              이 라인의 중심에는 수컷 <b>Mr.Spotty</b>가 있습니다. Lilly Exotics가 생산하고 Max Gatt를 거쳐 김범선에게 온 개체로,
+              2020년 11월 22일 게시물에서 “Mr.Spotty! He's waiting for cleaning to finish”라는 문장과 함께 모습을 드러냅니다.
+            </p>
+            <p>
+              페일 암컷 <b>Venus</b>는 2020년 11월 9일 “Venus, my pale color superdal breeder”로 소개됩니다.
+              2021년 2월 9일 Mr.Spotty와 페어링했고, 2022년 2월 9일 “Mr.Spotty x Venus (Female) / Sold out”이라는 자손 게시가 이어집니다.
+              그 직후인 2022년 2월 13일, 레인달(@raindalmatian)이 “Mr.spotty &amp; Venus White cookie”를 올립니다.
+              우리 <b>Zeus</b>(2022-01-01생 · 레인달 입양)와 시기와 조합이 겹치는 지점입니다.
+            </p>
+            <p>
+              같은 라인의 <b>Oreo</b>(2022-01-27 게시)와 <b>Xia</b>(2021-04-09 게시)는 Mr.Spotty와 페어링해 2022년 11월 12일 자손을 남겼습니다.
+              이 조합의 수컷이 <b>Buster</b> — 훗날 스팟이즘(@spotted_cre)의 메인 수컷이 되어 헤이젤과 Doublering의 아비가 됩니다.
+              Cuma의 부 <b>백숙</b> 역시 Oreo × Xia 조합입니다.
+            </p>
+            <p>
+              이 브리더는 2020년 9월 27일, 아토리가 유럽에서 <b>삼백이</b>를 수입할 때 주선을 맡기도 했습니다.
+              국내 슈퍼달마시안의 페일 라인이 한 곳에서 시작되지 않고 서로 얽혀 있는 이유입니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — Zeus와 “Mr.Spotty × Venus” 클러치의 동일성은 생년·조합·입양 시기로 본 추정이며, 클러치 문서로 확정되지는 않았습니다. Mr.Spotty와 ATHUR의 외증조부 Mr Spotty는 같은 계보로 보이나 개체 동일성은 미확인입니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>Zeus</b> — 부 Mr.Spotty × 모 Venus</li>
+              <li><b>헤이젤 (DAL23-0001)</b> — 부 Buster(Mr.Spotty × Xia)</li>
+              <li><b>Cuma</b> — 부 백숙(Oreo × Xia)</li>
+              <li><b>Doublering</b> — 부 Buster</li>
+            </ul>
+            <a href="../#lineup">라인업에서 개체 보기 →</a>
+          </div>
+          <p class="q">“이름이 남아 있는 조상이, 다음 세대의 값을 만듭니다.”</p>
+        </div>
+      </article>
+
+      <article class="art" id="raindalmatian">
+        <div class="rail">
+          <span class="num">02</span>
+          <span class="flag">KOREA</span>
+          <p class="who"><b>레인달</b>@raindalmatian<br>Zeus 입양처 · N.34 / N.35</p>
+        </div>
+        <div>
+          <h2><span class="en">The Korean Super Dalmatian</span>Zeus를 키운 곳, 모계를 남긴 곳</h2>
+          <p class="stand">우리 메인 수컷 Zeus가 자란 국내 브리더. 헤이젤의 모계 N.35도 이 라인에서 왔습니다.</p>
+          <div class="body">
+            <p>
+              레인달(@raindalmatian)은 국내 슈퍼달마시안 브리더로, 우리 <b>Zeus</b>(DAL22-0032)의 입양처입니다.
+              2022년 2월 13일 “Mr.spotty &amp; Venus White cookie” 게시물은 잉크레스티드 라인의 자손이 국내로 이어지는 장면을 남겼습니다.
+              인스타그램 계정은 2022년 6월 17일에 시작해, 그 이전 기록은 사진과 게시 시점으로만 대조할 수 있습니다.
+            </p>
+            <p>
+              모계 라인도 남아 있습니다. <b>N.34</b>와 <b>N.35</b>는 레인달에서 온 슈퍼달마시안 암컷으로, 개체리스트에는 2021년생 ·
+              페일 옐로 / 옐로 베이스에 big·ink·oil 스팟으로 기록되어 있습니다. <b>N.35</b>는 헤이젤(DAL23-0001)의 모개체입니다.
+            </p>
+            <p>
+              국내 슈퍼달마시안의 계보를 이야기할 때 레인달을 빼고 말하기 어렵습니다. 우리 쪽에서는 Zeus의 성장과 첫 자손,
+              그리고 헤이젤의 모계가 이 브리더를 거쳐 있습니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — N.34·N.35의 개별 부모는 개체리스트에 기록되어 있지 않습니다. 레인달 내부 계보는 공개 게시물 범위에서만 확인했습니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>Zeus</b> — 2022-01-01생 · 레인달 입양</li>
+              <li><b>헤이젤</b> — 모 N.35 (레인달)</li>
+            </ul>
+            <a href="../#lineup">라인업에서 개체 보기 →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="art" id="spottedcre">
+        <div class="rail">
+          <span class="num">03</span>
+          <span class="flag">KOREA</span>
+          <p class="who"><b>스팟이즘</b>@spotted_cre · 이환<br>Buster · 키메라 · Doublering</p>
+        </div>
+        <div>
+          <h2><span class="en">Buster's Second Chapter</span>같은 수컷, 다른 라인</h2>
+          <p class="stand">잉크레스티드에서 자란 Buster가 스팟이즘의 메인 수컷이 되면서, 우리 라인은 한 번 더 갈라집니다.</p>
+          <div class="body">
+            <p>
+              스팟이즘(@spotted_cre, 이환)은 국내 슈퍼달마시안 브리더로, 대표 수컷 <b>키메라</b>를 2024년 11월 23일 공개했습니다.
+              이곳의 메인 수컷 자리에는 잉크레스티드 라인의 <b>Buster</b>(Mr.Spotty × Xia)가 있습니다.
+              Buster는 우리 <b>헤이젤</b>과 <b>Doublering</b>의 아비입니다.
+            </p>
+            <p>
+              <b>Doublering</b>은 스팟이즘에서 자체 해칭한 암컷으로, 개체리스트에 2024-11-23생 · superdalmatian / yellow · oil 스팟으로 기록되어 있습니다.
+              같은 아비 Buster를 둔 헤이젤(2023)과 Doublering(2024)은 서로 다른 모계로 태어났습니다.
+              두 개체를 나란히 두면 같은 수컷이 다른 모계에서 어떤 표현형을 남기는지 비교할 수 있습니다.
+            </p>
+            <p>
+              2026년 11월 20일, Doublering은 우리 ATHUR와 페어링해 인큐에 들어갔습니다.
+              잉크레스티드 → 스팟이즘으로 이어진 부계에, 영국 크림슨 라인의 수컷을 붙인 조합입니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — Doublering의 해치일은 개체리스트에 2024-11-23으로 기록되어 있으나, 공개 게시물 속 개체와의 동일성은 별도로 확인되지 않았습니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>헤이젤</b> — 부 Buster</li>
+              <li><b>Doublering</b> — 스팟이즘 자체 해칭 · 부 Buster</li>
+              <li><b>2026 인큐</b> — ATHUR × Doublering (11/20)</li>
+            </ul>
+            <a href="../#hatching">해칭 기록 보기 →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="art" id="atory">
+        <div class="rail">
+          <span class="num">04</span>
+          <span class="flag">KOREA</span>
+          <p class="who"><b>아토리</b>@atory_reptile · 이예찬<br><b>쿠마렙타일</b>@cuma_reptile</p>
+        </div>
+        <div>
+          <h2><span class="en">Sam-baek-i and Kuma</span>유럽에서 온 수컷, 국내에서 태어난 암컷</h2>
+          <p class="stand">Cuma의 모계는 아토리의 사육실에서 시작해 쿠마렙타일을 거쳐 우리 센터에 닿았습니다.</p>
+          <div class="body">
+            <p>
+              아토리(@atory_reptile, 이예찬)는 2020년 9월 27일, 유럽에서 수컷 <b>삼백이</b>를 들여왔습니다.
+              수입을 주선한 것은 잉크레스티드의 김범선입니다. 삼백이는 유럽 브리더 <b>GeckoRs</b>의 <b>Laciaty</b> 아들로 기록되어 있습니다.
+            </p>
+            <p>
+              아토리의 사육실에서 태어난 암컷 <b>쿠마</b>는 2021년 이전부터 아토리가 키우던 첫 개체로, 2022년 7월 30일 첫 베이비가 해칭했습니다.
+              부모 이름은 아토리 블로그의 공백기(2021-06 ~ 2022-12)와 겹쳐 공개되어 있지 않고, 2021 시즌 메인 수컷 <b>크로(Cro)</b>가
+              부 1순위 후보로 남아 있습니다. <b>추정</b>입니다.
+            </p>
+            <p>
+              쿠마렙타일(@cuma_reptile)은 쿠마의 자손 <b>Cuma</b>를 우리 센터에 입양한 곳입니다.
+              Cuma의 부 <b>백숙</b>은 Oreo × Xia — 잉크레스티드의 순혈 페일 라인입니다.
+              즉 Cuma 한 마리에 <b>잉크레스티드(부계) · GeckoRs(외조부) · 아토리(모계) · 쿠마렙타일(입양)</b>이 모두 겹칩니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — 쿠마의 부개체는 공개 기록으로 확정되지 않았습니다. 개체리스트에는 Cuma의 부를 백숙으로, 외조부를 삼백이로 기록하고 있습니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>Cuma</b> — 부 백숙 × 모 쿠마 · 외조부 삼백이</li>
+              <li><b>2026</b> — Zeus × Cuma 클러치 진행</li>
+            </ul>
+            <a href="../#lineup">Cuma 소개 보기 →</a>
+          </div>
+          <p class="q">“한 마리 안에 네 곳의 브리더가 겹쳐 있는 것이, 이 라인의 지도입니다.”</p>
+        </div>
+      </article>
+
+      <article class="art" id="crimson">
+        <div class="rail">
+          <span class="num">05</span>
+          <span class="flag">UNITED KINGDOM</span>
+          <p class="who"><b>Crimson Cresties</b>@crimsoncresties<br>ATHUR · Superdot 수입처</p>
+        </div>
+        <div>
+          <h2><span class="en">Bedlam, Gambit, Prestige</span>영국에서 온 두 수컷</h2>
+          <p class="stand">ATHUR와 Superdot. 우리 2026 시즌의 수컷 라인은 영국 크림슨 크레스티즈에서 왔습니다.</p>
+          <div class="body">
+            <p>
+              영국 <b>Crimson Cresties</b>에서 수입한 <b>ATHUR</b>는 부 <b>Creamfields</b>(Logan × Prestige), 모 <b>Elixir</b>입니다.
+              Logan은 <b>Bedlam</b>(Sue Elson · Gecko Diet) × <b>Gambit</b>(Duma × Inky), Prestige는 <b>Mr Spotty</b>(Lilly Exotics · 현 김범선) × <b>Dottir</b>(Zora Black)으로 이어집니다.
+              크림슨이 공개한 가계도 7장으로 이 조상들을 확인했습니다.
+            </p>
+            <p>
+              같은 브리더의 <b>Superdot</b>은 부 Bedlam × 모 <b>Cecilia Heart</b>입니다.
+              Cecilia Heart는 캐나다 <b>Spot on Geckos</b>의 Berlin(SCG Francesca's son) × Mouse(Sophie's Cresties / Lilly Exotics) 출신입니다.
+              ATHUR의 증조부 Logan의 부가 Bedlam이므로, ATHUR와 Superdot은 <b>Bedlam 혈통을 공유</b>합니다.
+              두 수컷을 같은 암컷에 붙이는 교배는 혈연 중복을 먼저 확인해야 합니다.
+            </p>
+            <p>
+              ATHUR는 2026 시즌 우리 클러치의 중심 수컷입니다. 헤이젤·Doublering·DAL24-0026·Kusama와 페어링해
+              해칭과 인큐 기록을 남기고 있습니다. 2026년 12월 5일 헤이젤과의 두 번째 클러치에서 두 마리가 해칭했습니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — ATHUR와 Superdot의 조상 계보는 Crimson Cresties가 공개한 가계도 이미지로 확인했습니다. 개체별 형질 평가는 우리 사육 기록 기준입니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>ATHUR</b> — Creamfields × Elixir · 2025</li>
+              <li><b>Superdot</b> — Bedlam × Cecilia Heart · 2025</li>
+              <li><b>2026 해칭</b> — ATHUR × 헤이젤 → DAL26-011·012</li>
+            </ul>
+            <a href="../#hatching">해칭 기록 보기 →</a>
+          </div>
+          <p class="q">“혈통이 겹치는 곳은, 교배에서 가장 먼저 확인해야 할 곳입니다.”</p>
+        </div>
+      </article>
+
+      <article class="art" id="altitude">
+        <div class="rail">
+          <span class="num">06</span>
+          <span class="flag">UNITED STATES</span>
+          <p class="who"><b>Altitude Exotics</b><br>Kusama 수입처</p>
+        </div>
+        <div>
+          <h2><span class="en">Chunkymonkey's Daughter</span>해치ID로 읽는 미국 라인</h2>
+          <p class="stand">Kusama의 부계는 CHUNKYMONKEY. 모계는 기록되지 않았고, 그 공란이 이 개체의 이야기입니다.</p>
+          <div class="body">
+            <p>
+              <b>Kusama</b>는 미국 <b>Altitude Exotics</b>에서 수입해 2023년 25g에 입양한 암컷입니다.
+              개체리스트에는 부 <b>CHUNKYMONKEY</b>, 모 공란으로 기록되어 있습니다.
+              2022년 3월 6일 Altitude의 유튜브에서 Brian이 청키멍키에게 어린 암컷 다섯 마리를 그룹으로 붙였다고 말한 장면이,
+              모계가 비어 있는 이유를 설명합니다. 그룹 사육에서는 개별 모개체를 특정하기 어렵습니다.
+            </p>
+            <p>
+              Altitude는 해치ID를 <b>YY-부계코드-모계코드-M-D</b> 형식으로 남깁니다. 2014년 웨이백 아카이브의
+              <b>13-DU-OT-5-1</b>(Duma × Othello) 표기로 이 형식을 확인했습니다. Kusama의 수입 컵과 라벨, 인보이스는
+              지금까지 확인된 자료에 남아 있지 않습니다.
+            </p>
+            <p>
+              2026년 10월 20일 Kusama는 ATHUR와 페어링해 인큐에 들어갔습니다. 미국 라인의 암컷에 영국 라인의 수컷을 붙인 조합입니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — Kusama의 모계는 수입처 기록 공란입니다. 부계 CHUNKYMONKEY 표기는 개체리스트 기준이며, Altitude 원장과의 대조는 아직 되지 않았습니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>Kusama</b> — 2022 · Altitude Exotics 수입</li>
+              <li><b>2026 인큐</b> — ATHUR × Kusama (10/20)</li>
+            </ul>
+            <a href="../#lineup">Kusama 소개 보기 →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="art" id="lilly">
+        <div class="rail">
+          <span class="num">07</span>
+          <span class="flag">UNITED STATES</span>
+          <p class="who"><b>Lilly Exotics</b><br>Mr Spotty · Mouse 라인</p>
+        </div>
+        <div>
+          <h2><span class="en">The Same Root, Twice</span>미국 라인이 두 번 들어온 자리</h2>
+          <p class="stand">한국에 온 Mr.Spotty와, 영국을 거쳐 캐나다에서 온 Mouse. 같은 뿌리가 우리 계보의 양쪽에 있습니다.</p>
+          <div class="body">
+            <p>
+              Lilly Exotics는 우리 계보에 두 번 등장합니다. 한 번은 잉크레스티드의 <b>Mr.Spotty</b> — Lilly Exotics 생산, Max Gatt를 거쳐
+              김범선에게 온 수컷입니다. 다른 한 번은 <b>Mouse</b> — Sophie's Cresties / Lilly Exotics 라인으로, 캐나다 Spot on Geckos의
+              <b>Cecilia Heart</b> 모계가 됩니다. Cecilia Heart는 Superdot의 모개체입니다.
+            </p>
+            <p>
+              잉크레스티드의 페일 라인에는 <b>Jack</b>(White &amp; InkSpot 라인 기원) × <b>Cruella</b> 조합도 기록되어 있습니다.
+              Jack은 Altitude Exotics의 Marilyn 부로도 이름이 나옵니다. 국내 라인과 미국 라인이 같은 조상에서 갈라졌을 가능성을 보여주는 지점입니다.
+            </p>
+            <p>
+              이렇게 먼 곳의 라인이 두 번 겹치기 때문에, 우리는 수입 개체를 소개할 때 원산 브리더와 라인을 함께 적습니다.
+              같은 뿌리를 가진 개체끼리 교배하지 않으려면, 이름이 아니라 계보를 봐야 합니다.
+            </p>
+            <span class="note"><b>확인 노트</b> — Mr.Spotty(한국)와 Mr Spotty(ATHUR 외증조부)는 같은 라인으로 보이나 동일 개체인지 확인되지 않았습니다. Jack과 Altitude Marilyn의 관계도 공개 기록 기준입니다.</span>
+          </div>
+          <div class="linkbox">
+            <span class="t">GECKODONIA CONNECTION</span>
+            <ul>
+              <li><b>Zeus</b> — 부 Mr.Spotty (Lilly Exotics → Max Gatt → 김범선)</li>
+              <li><b>Superdot</b> — 모 Cecilia Heart (Mouse 라인)</li>
+              <li><b>Cuma</b> — 부 백숙의 Oreo · Xia가 같은 페일 라인</li>
+            </ul>
+            <a href="../#lineup">라인업에서 개체 보기 →</a>
+          </div>
+          <p class="q">“먼 곳의 라인이 두 번 겹칠 때, 교배 설계가 시작됩니다.”</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="gloss">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="kicker">Glossary</p>
+          <h2>이 특집에서 쓰는 말</h2>
+        </div>
+        <span class="idx">Read Me</span>
+      </div>
+      <div class="gloss-grid">
+        <dl>
+          <div class="g"><dt>슈퍼달마시안 (Super Dalmatian)</dt><dd>달마시안 스팟이 몸 전체에 많고 크게 퍼진 개체를 가리키는 셀렉션 표현. 단일 유전자 모프가 아니라 스팟 형질의 집적입니다.</dd></div>
+          <div class="g"><dt>잉크스팟 (Ink spot)</dt><dd>경계가 선명하고 진한 흑색 스팟. 번진 느낌의 오일스팟과 구분해 기록합니다.</dd></div>
+        </dl>
+        <dl>
+          <div class="g"><dt>오일스팟 (Oil spot)</dt><dd>잉크처럼 또렷하지 않고 기름이 번진 듯 퍼진 스팟.</dd></div>
+          <div class="g"><dt>페일 (Pale)</dt><dd>베이스의 멜라닌이 적어 밝게 보이는 표현. 순혈 페일 라인은 국내 슈퍼달마시안 계보의 한 축입니다.</dd></div>
+        </dl>
+        <dl>
+          <div class="g"><dt>라인브리딩 / 아웃크로스</dt><dd>같은 라인 안에서 형질을 모으는 교배와, 혈연이 먼 개체를 붙이는 교배. 어느 쪽이든 겹치는 조상이 있는지 먼저 확인합니다.</dd></div>
+          <div class="g"><dt>해치ID</dt><dd>브리더가 부화 개체에 붙이는 코드. Altitude Exotics는 YY-부-모-M-D 형식을 사용합니다.</dd></div>
+        </dl>
+      </div>
+      <p class="fine">
+        <b>자료와 표기</b> — 이 특집은 브리더가 공개한 인스타그램 게시물·가계도 이미지·유튜브 발언과, 게코도니아 개체리스트(2026-12 기준)를 대조해 정리했습니다.
+        확인된 사실과 추정을 구분해 적었고, 확인되지 않은 항목은 비워 두었습니다. 공개되지 않은 시세·내부 메모·개인 연락처는 싣지 않았습니다.
+        정정할 내용이 있으면 게코도니아로 알려 주세요.
+      </p>
+    </div>
+  </section>
+
+  <section class="mag-cta">
+    <div class="wrap">
+      <div>
+        <h2>계보를 읽었으면, 개체를 봅니다.</h2>
+        <p>라인업에서 우리 개체를 보고, 1:1 상담에서 분양 가능한 개체와 사육 환경을 함께 확인하세요.</p>
+      </div>
+      <div class="acts">
+        <a class="btn btn--lime" href="../#lineup">라인업 보기 <span class="ar">→</span></a>
+        <a class="btn btn--ghost" href="../consult/">상담 문의 <span class="ar">→</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="lock">
+          <img class="gk" src="../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+          <span class="div" aria-hidden="true"></span>
+          <img class="pk" src="../assets/petko_logo_white.png" alt="PETKODONIA 펫코도니아">
+        </div>
+        <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
+        <div class="foot-slogan">Geckodonia · Lineage Archive</div>
+        <p class="foot-note">공개 기록으로 읽는 슈퍼달마시안 계보. 확인과 추정을 구분해 기록합니다.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <b>Feature</b>
+          <a href="#inkcresties">잉크레스티드</a>
+          <a href="#raindalmatian">레인달</a>
+          <a href="#spottedcre">스팟이즘</a>
+          <a href="#atory">아토리 · 쿠마렙타일</a>
+        </div>
+        <div class="foot-col">
+          <b>World</b>
+          <a href="#crimson">Crimson Cresties</a>
+          <a href="#altitude">Altitude Exotics</a>
+          <a href="#lilly">Lilly Exotics</a>
+        </div>
+        <div class="foot-col">
+          <b>Geckodonia</b>
+          <a href="../">홈</a>
+          <a href="../#lineup">라인업</a>
+          <a href="../store/">스토어</a>
+          <a href="../consult/">상담</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
+      <span>Lineage Feature Vol.01 · Super Dalmatian</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var y = document.getElementById("year");
+  if (y) y.textContent = String(new Date().getFullYear());
+  var btn = document.getElementById("menuBtn");
+  var nav = document.getElementById("mobileNav");
+  if (btn && nav) {
+    btn.addEventListener("click", function () {
+      var open = nav.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.closest("a")) {
+        nav.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-label", "메뉴 열기");
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
