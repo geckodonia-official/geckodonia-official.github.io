@@ -1552,6 +1552,11 @@ $('apiSave').addEventListener('click', () => {
   });
   window.addEventListener("appinstalled", dismiss);
 
+  /* 설치형 웹앱 등록(캐시 없음) — 홈 화면 추가/앱 설치가 확실히 뜨도록 */
+  if ("serviceWorker" in navigator) {
+    try { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); } catch (e) {}
+  }
+
   if (iOS) {
     show("Safari 하단 공유 버튼 → ‘홈 화면에 추가’를 눌러 주세요.", false);
   } else {
