@@ -232,7 +232,7 @@
     }
     /* 미리보기는 화면 폭에 맞춰 축소 */
     var maxW = Math.min(360, ($("lbPreview").clientWidth || 340) - 8);
-    var scale = Math.min(1, maxW / p.w);
+    var scale = Math.min(3.4, maxW / p.w);
     var first = picked[0];
     $("lbPreview").innerHTML = '<div class="lbl-prev-wrap" style="width:' + (p.w * scale) + 'px">' +
       labelSVG(first, p) + "</div>" +
