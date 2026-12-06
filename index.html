@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GECKODONIA IN 펫코도니아 파충류센터 — 슈퍼달마시안 하이엔드 브리딩</title>
-<meta name="description" content="게코도니아 IN 펫코도니아 파충류센터. 슈퍼달마시안 하이엔드 브리딩 스튜디오. 개체·혈통 라인업, 2026 해칭 소식, 연관 혈통 브리더 특집, 비바리움·용품·클래스·위탁 스토어.">
+<title>GECKODONIA IN 펫코도니아 파충류센터</title>
+<meta name="description" content="GECKODONIA IN 펫코도니아 파충류센터 — 슈퍼달마시안 하이엔드 브리딩. 상담·개체 추천, 크루 포털.">
 <meta name="theme-color" content="#0B0B0B">
 <meta property="og:title" content="GECKODONIA IN 펫코도니아 파충류센터">
-<meta property="og:description" content="슈퍼달마시안, 혈통으로 증명합니다. 게코도니아 브리딩 라인업 · 해칭 소식 · 브리더 특집 · 스토어.">
+<meta property="og:description" content="CREATE NEW PET — 슈퍼달마시안 하이엔드 브리딩, 게코도니아. 펫코도니아 파충류센터 6F.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/gecko-athur.jpg">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
@@ -21,228 +20,55 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/collab.css">
 <style>
-  /* ---------- hero ---------- */
-  .hero{position:relative;overflow:hidden;padding:clamp(40px,6vw,72px) 0 clamp(34px,5vw,56px)}
-  .hero::before{
+  .gate{position:relative;overflow:hidden;padding:clamp(48px,8vw,104px) 0 clamp(56px,9vw,110px)}
+  .gate::before{
     content:"";position:absolute;inset:0;pointer-events:none;
-    background-image:linear-gradient(rgba(11,11,11,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(11,11,11,.04) 1px,transparent 1px);
+    background-image:linear-gradient(rgba(11,11,11,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(11,11,11,.045) 1px,transparent 1px);
     background-size:72px 72px;
-    mask-image:radial-gradient(100% 80% at 92% 0%,#000 0%,transparent 64%);
-    -webkit-mask-image:radial-gradient(100% 80% at 92% 0%,#000 0%,transparent 64%);
+    mask-image:radial-gradient(100% 80% at 88% 0%,#000 0%,transparent 66%);
+    -webkit-mask-image:radial-gradient(100% 80% at 88% 0%,#000 0%,transparent 66%);
   }
-  .hero .wrap{position:relative;z-index:1}
-  .hero-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:clamp(24px,4vw,52px);align-items:center}
-  .hero h1{font-family:var(--font-display);font-size:clamp(34px,6vw,62px);font-weight:900;letter-spacing:-.035em;margin-top:16px}
-  .hero h1 .lime{color:var(--lime-ink)}
-  .hero-sub{margin-top:16px;font-size:clamp(13px,1.8vw,15px);font-weight:700;color:var(--gray-900);letter-spacing:.01em}
-  .hero-sub span{color:var(--gray-600);font-weight:500}
-  .hero .lead{margin-top:14px;max-width:540px;font-size:clamp(14px,1.9vw,15.5px);font-weight:300;line-height:1.85;color:var(--gray-700);word-break:keep-all}
-  .hero .lead b{font-weight:700;color:var(--ink)}
-  .hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-  .hero-facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:24px;font-size:12px;color:var(--gray-600)}
-  .hero-facts li{display:inline-flex;align-items:center;gap:6px}
-  .hero-facts li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);flex:none}
-  .hero-media{position:relative;margin:0;border:1.5px solid var(--black);border-radius:14px;overflow:hidden;background:var(--black);box-shadow:10px 10px 0 rgba(11,11,11,.12)}
-  .hero-media img{width:100%;height:clamp(270px,42vw,470px);object-fit:cover}
-  .hero-media figcaption{
-    position:absolute;left:14px;bottom:14px;right:14px;
-    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-    padding:9px 13px;border-radius:8px;background:rgba(11,11,11,.78);color:#fff;
-    font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.16em;
+  .gate .wrap{position:relative;z-index:1}
+  .gate h1{font-family:var(--font-display);font-size:clamp(38px,7vw,68px);font-weight:900;letter-spacing:-.04em;line-height:1.02;margin-top:18px}
+  .gate h1 .lime{color:var(--lime-ink)}
+  .gate .sub{margin-top:16px;font-size:clamp(13px,1.9vw,15px);font-weight:700;color:var(--gray-900);letter-spacing:.01em}
+  .gate .sub span{color:var(--gray-600);font-weight:500}
+  .gate .lead{margin-top:12px;max-width:540px;font-size:clamp(14px,1.9vw,15.5px);font-weight:300;line-height:1.85;color:var(--gray-700);word-break:keep-all}
+  .gate .lead b{font-weight:700;color:var(--ink)}
+  .gate-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:clamp(30px,5vw,48px);max-width:900px}
+  .gate-card{
+    position:relative;display:flex;flex-direction:column;gap:10px;min-height:210px;
+    padding:26px 26px 22px;border-radius:14px;border:1.5px solid var(--black);
+    transition:transform .18s ease,box-shadow .18s ease;
   }
-  .hero-media figcaption span{color:var(--lime)}
-  .hero-media .corner{position:absolute;right:14px;top:14px;background:var(--lime);color:var(--black);border-radius:999px;
-    font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.16em;padding:5px 10px}
-
-  /* ---------- stats ---------- */
-  .stats{background:var(--black);color:#fff}
-  .stats ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0}
-  .stats li{padding:22px 20px;border-left:1px solid #262626;min-width:0}
-  .stats li:first-child{border-left:0;padding-left:0}
-  .stats b{display:block;font-family:var(--font-display);font-size:clamp(24px,3.6vw,34px);font-weight:900;letter-spacing:-.02em;color:var(--lime);line-height:1}
-  .stats span{display:block;margin-top:7px;font-size:11.5px;color:rgba(255,255,255,.66);letter-spacing:.01em;word-break:keep-all}
-
-  /* ---------- brand ---------- */
-  .brand-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(26px,4vw,56px);align-items:start;margin-top:34px}
-  .principles{display:flex;flex-direction:column;gap:0;margin-top:6px}
-  .principle{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:22px 0;border-top:1px solid var(--line-soft)}
-  .principle:first-child{border-top:0;padding-top:6px}
-  .principle .no{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--lime-ink);padding-top:3px}
-  .principle h3{font-size:17px;margin-bottom:6px}
-  .principle p{font-size:13.5px;font-weight:300;line-height:1.8;color:var(--gray-600);word-break:keep-all}
-  .principle p b{font-weight:700;color:var(--ink)}
-  .quote-card{background:var(--black);color:#fff;border-radius:14px;padding:clamp(24px,3.4vw,34px);position:relative;overflow:hidden}
-  .quote-card::after{content:"";position:absolute;right:-40px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:rgba(119,240,82,.16)}
-  .quote-card .q{font-size:clamp(16px,2.2vw,20px);font-weight:700;line-height:1.65;letter-spacing:-.025em;word-break:keep-all;position:relative;z-index:1}
-  .quote-card .q em{font-style:normal;color:var(--lime)}
-  .quote-card .src{margin-top:16px;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.2em;color:rgba(255,255,255,.5)}
-  .center-card{margin-top:16px;background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:22px 22px 20px;box-shadow:var(--shadow-hard)}
-  .center-card .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-  .center-card .top b{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.2em}
-  .center-card .top span{font-size:10px;font-weight:800;color:var(--lime-ink);letter-spacing:.14em}
-  .center-card .fl{font-size:clamp(20px,3vw,26px);font-weight:900;letter-spacing:-.03em;margin-top:10px}
-  .center-card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 14px;margin:16px 0 0;font-size:12.5px}
-  .center-card dt{color:var(--gray-400);font-weight:700;letter-spacing:.02em}
-  .center-card dd{margin:0;color:var(--gray-900);font-weight:500;word-break:keep-all}
-  .center-card dd a{border-bottom:1px solid var(--line);padding-bottom:1px}
-  .center-card dd a:hover{border-color:var(--black)}
-
-  /* ---------- lineup ---------- */
-  .lineup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:30px}
-  .gecko{
-    display:flex;flex-direction:column;background:var(--paper);border:1.5px solid var(--line);
-    border-radius:14px;overflow:hidden;min-width:0;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+  .gate-card:hover,.gate-card:focus-visible{transform:translate(-1px,-2px);outline:none}
+  .gate-card .k{font-family:var(--font-display);font-size:10px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
+  .gate-card h2{font-size:clamp(21px,2.8vw,26px);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .gate-card p{font-size:13px;font-weight:400;line-height:1.7;word-break:keep-all}
+  .gate-card .go{margin-top:auto;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-family:var(--font-display);font-size:12px;font-weight:900;letter-spacing:.06em}
+  .gate-card .go .ar{font-size:17px;transition:transform .18s ease}
+  .gate-card:hover .go .ar{transform:translateX(4px)}
+  .gate-card--main{background:var(--lime);box-shadow:7px 7px 0 rgba(11,11,11,.9)}
+  .gate-card--main .k,.gate-card--main p{color:rgba(11,11,11,.72)}
+  .gate-card--main .k{color:rgba(11,11,11,.55)}
+  .gate-card--crew{background:var(--black);color:#fff;box-shadow:7px 7px 0 rgba(119,240,82,.6)}
+  .gate-card--crew .k{color:var(--lime)}
+  .gate-card--crew p{color:rgba(255,255,255,.72)}
+  .gate-card--crew .go .ar{color:var(--lime)}
+  .gate-card--crew:hover,.gate-card--crew:focus-visible{box-shadow:9px 9px 0 rgba(119,240,82,.75)}
+  .gate-card--main:hover,.gate-card--main:focus-visible{box-shadow:9px 9px 0 rgba(11,11,11,1)}
+  .gate-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:30px;font-size:12px;color:var(--gray-600)}
+  .gate-foot a{border-bottom:1px solid var(--line);padding-bottom:1px;font-weight:600}
+  .gate-foot a:hover{border-color:var(--black);color:var(--ink)}
+  .gate-foot .dot{color:var(--lime-deep)}
+  @media (max-width:760px){
+    .gate-cards{grid-template-columns:1fr;max-width:none}
+    .gate-card{min-height:0;padding:22px 20px 18px}
+    .gate-card .go{padding-top:14px}
   }
-  .gecko:hover{border-color:var(--black);transform:translateY(-2px);box-shadow:var(--shadow-hard)}
-  .gecko .media{position:relative;background:var(--paper-soft);border-bottom:1px solid var(--line-soft);min-height:150px}
-  .gecko .media img{width:100%;height:200px;object-fit:cover}
-  .gecko .media .ph-tag{position:absolute;left:12px;top:12px;background:var(--black);color:var(--lime);
-    font-family:var(--font-display);font-size:8.5px;font-weight:900;letter-spacing:.16em;padding:4px 8px;border-radius:999px}
-  .gecko .media.pedigree{display:flex;align-items:center;justify-content:center;padding:22px 16px;
-    background:
-      radial-gradient(circle at 1px 1px,rgba(11,11,11,.12) 1px,transparent 0) 0 0/14px 14px,var(--paper-soft)}
-  .pedigree .chain{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;font-size:11px;font-weight:700}
-  .pedigree .node{padding:6px 9px;border:1.5px solid var(--black);border-radius:6px;background:var(--paper);white-space:nowrap}
-  .pedigree .node.me{background:var(--lime);font-weight:900}
-  .pedigree .x{font-family:var(--font-display);font-weight:800;color:var(--gray-400)}
-  .gecko .body{padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
-  .gecko .nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .gecko .nm h3{font-family:var(--font-display);font-size:19px;font-weight:900;letter-spacing:-.01em}
-  .gecko .nm .code{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--gray-400)}
-  .gecko .tags{display:flex;flex-wrap:wrap;gap:4px}
-  .gecko .tags i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--gray-700);background:var(--paper-soft);
-    border:1px solid var(--line);border-radius:999px;padding:3px 8px;line-height:1.3}
-  .gecko .tags i.hex{background:#F4FFEE;border-color:#CDEDBF;color:var(--lime-ink)}
-  .gecko .story{font-size:12.5px;font-weight:300;line-height:1.78;color:var(--gray-600);word-break:keep-all}
-  .gecko .story b{font-weight:700;color:var(--ink)}
-  .gecko .ped{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;font-size:11.5px;
-    border-top:1px solid var(--line-soft);padding-top:11px;margin-top:auto}
-  .gecko .ped dt{color:var(--gray-400);font-weight:700}
-  .gecko .ped dd{margin:0;color:var(--gray-900);font-weight:500;word-break:keep-all}
-  .gecko .ask{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;
-    margin-top:12px;padding:10px 0 0;border-top:1px dashed var(--line);
-    font-size:12.5px;font-weight:800;color:var(--black)}
-  .gecko .ask span{color:var(--lime-ink);font-family:var(--font-display);font-weight:800}
-  .gecko .ask:hover span{transform:translateX(3px)}
-  .gecko .ask span{transition:transform .16s ease}
-  .lineup-note{margin-top:18px;font-size:11.5px;color:var(--gray-400);line-height:1.7}
-
-  /* ---------- hatching ---------- */
-  .hatch-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px;margin-top:30px;align-items:start}
-  .hatch-feature{background:var(--black);color:#fff;border-radius:14px;padding:clamp(22px,3.4vw,32px);position:relative;overflow:hidden}
-  .hatch-feature::before{content:"";position:absolute;right:-70px;top:-70px;width:220px;height:220px;border-radius:50%;background:rgba(119,240,82,.14)}
-  .hatch-feature .date{display:flex;align-items:baseline;gap:9px;font-family:var(--font-display);position:relative;z-index:1}
-  .hatch-feature .date b{font-size:44px;font-weight:900;color:var(--lime);line-height:1;letter-spacing:-.03em}
-  .hatch-feature .date span{font-size:16px;font-weight:800;color:#fff}
-  .hatch-feature .date em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.2em;color:rgba(255,255,255,.5);margin-left:auto}
-  .hatch-feature h3{margin-top:14px;font-size:clamp(20px,2.8vw,25px);position:relative;z-index:1}
-  .hatch-feature .sub{margin-top:8px;font-size:12.5px;color:rgba(255,255,255,.62);line-height:1.7}
-  .hatch-feature .desc{margin-top:14px;font-size:13px;font-weight:300;line-height:1.8;color:rgba(255,255,255,.8);word-break:keep-all}
-  .hatch-feature .desc b{font-weight:700;color:#fff}
-  .hf-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;position:relative;z-index:1}
-  .hf-meta li{font-size:10.5px;font-weight:700;border:1px solid #333;border-radius:999px;padding:5px 10px;color:rgba(255,255,255,.82)}
-  .hf-meta li.warn{border-color:#7A5B2A;color:#FFD794}
-
-  .timeline{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:6px 20px 10px}
-  .timeline .th{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line-soft)}
-  .timeline .th b{font-size:13px;font-weight:900}
-  .timeline .th span{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.18em;color:var(--gray-400)}
-  .timeline ol{position:relative}
-  .timeline li{position:relative;padding:12px 0 12px 20px;border-bottom:1px solid var(--line-soft);font-size:12.5px}
-  .timeline li:last-child{border-bottom:0}
-  .timeline li::before{content:"";position:absolute;left:2px;top:19px;width:7px;height:7px;border-radius:50%;background:var(--line);box-shadow:0 0 0 3px var(--paper)}
-  .timeline li.new::before{background:var(--lime);box-shadow:0 0 0 3px var(--paper),0 0 0 5px rgba(119,240,82,.25)}
-  .timeline .d{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--gray-400);margin-right:8px}
-  .timeline .t{font-weight:700;color:var(--ink)}
-  .timeline .m{display:block;margin-top:3px;color:var(--gray-600);font-size:11.5px;font-weight:300;line-height:1.6}
-  .incu{margin-top:16px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:20px 20px 8px}
-  .incu .th{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
-  .incu .th b{font-size:13px;font-weight:900}
-  .incu .th span{font-size:10px;font-weight:800;color:var(--lime-ink);letter-spacing:.1em}
-  .incu ul{margin-top:4px}
-  .incu li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:12px}
-  .incu li:last-child{border-bottom:0}
-  .incu li .d{font-family:var(--font-display);font-size:10px;font-weight:800;color:var(--gray-400);min-width:44px}
-  .incu li .p{font-weight:700;color:var(--gray-900)}
-  .incu li .e{margin-left:auto;color:var(--gray-600);font-size:11px;white-space:nowrap}
-
-  /* ---------- breeder teaser ---------- */
-  .breeder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
-  .bcard{display:flex;flex-direction:column;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:22px 20px;min-width:0;
-    transition:border-color .18s ease,transform .18s ease}
-  .bcard:hover{border-color:var(--black);transform:translateY(-2px)}
-  .bcard .flag{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.18em;color:var(--lime-ink)}
-  .bcard h3{font-size:17px;line-height:1.4}
-  .bcard p{font-size:12.5px;font-weight:300;line-height:1.75;color:var(--gray-600);word-break:keep-all}
-  .bcard .go{margin-top:auto;padding-top:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .bcard .go span{color:var(--lime-ink);font-family:var(--font-display)}
-  .breeder-cta{display:flex;justify-content:center;margin-top:24px}
-
-  /* ---------- news ---------- */
-  .news-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;margin-top:28px;align-items:start}
-  .alert{background:var(--lime);border:1.5px solid var(--black);border-radius:14px;padding:clamp(22px,3.2vw,30px);box-shadow:6px 6px 0 var(--black)}
-  .alert .flag{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.18em;
-    background:var(--black);color:var(--lime);border-radius:999px;padding:5px 11px}
-  .alert h3{margin-top:14px;font-size:clamp(19px,2.7vw,24px);line-height:1.35}
-  .alert .date{font-family:var(--font-display);font-size:clamp(26px,4vw,34px);font-weight:900;letter-spacing:-.02em;margin-top:10px}
-  .alert p{margin-top:10px;font-size:13px;font-weight:400;line-height:1.8;color:rgba(11,11,11,.78);word-break:keep-all}
-  .alert p b{font-weight:900;color:var(--black)}
-  .alert .fine{margin-top:12px;font-size:11px;color:rgba(11,11,11,.6);line-height:1.7}
-  .info-card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:22px 22px 18px}
-  .info-card h3{font-size:15px;margin-bottom:4px}
-  .info-card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px 16px;margin:14px 0 0;font-size:12.5px}
-  .info-card dt{color:var(--gray-400);font-weight:700;white-space:nowrap}
-  .info-card dd{margin:0;color:var(--gray-900);font-weight:500;line-height:1.6;word-break:keep-all}
-  .info-card dd a{border-bottom:1px solid var(--line);padding-bottom:1px}
-  .info-card dd a:hover{border-color:var(--black)}
-  .faq{margin-top:16px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:4px 22px}
-  .faq details{border-bottom:1px solid var(--line-soft);padding:14px 0}
-  .faq details:last-child{border-bottom:0}
-  .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;
-    font-size:13px;font-weight:800;letter-spacing:-.01em}
-  .faq summary::-webkit-details-marker{display:none}
-  .faq summary::after{content:"+";font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--lime-ink);line-height:1}
-  .faq details[open] summary::after{content:"–"}
-  .faq .a{margin-top:9px;font-size:12.5px;font-weight:300;line-height:1.8;color:var(--gray-600);word-break:keep-all}
-  .faq .a b{font-weight:700;color:var(--ink)}
-
-  /* ---------- store band ---------- */
-  .store-band{background:var(--black);color:#fff;position:relative;overflow:hidden}
-  .store-band::before{content:"";position:absolute;inset:0;
-    background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
-    background-size:64px 64px;
-    mask-image:radial-gradient(90% 100% at 10% 0%,#000 0%,transparent 70%);
-    -webkit-mask-image:radial-gradient(90% 100% at 10% 0%,#000 0%,transparent 70%)}
-  .store-band .wrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
-  .store-band h2{font-size:clamp(22px,3.4vw,32px);margin-top:10px}
-  .store-band h2 span{color:var(--lime)}
-  .store-band p{margin-top:10px;max-width:560px;font-size:13px;font-weight:300;line-height:1.8;color:rgba(255,255,255,.72);word-break:keep-all}
-  .store-band .acts{display:flex;gap:10px;flex-wrap:wrap}
-
-  /* ---------- footer extras ---------- */
-  .site-foot .foot-brand .in{margin-top:2px}
-
-  @media (max-width:980px){
-    .lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .stats li{padding:18px 14px}
-  }
-  @media (max-width:860px){
-    .hero-grid{grid-template-columns:1fr;gap:26px}
-    .hero-media{order:-1}
-    .hero-media img{height:clamp(230px,52vw,360px)}
-    .brand-grid{grid-template-columns:1fr}
-    .hatch-grid{grid-template-columns:1fr}
-    .news-grid{grid-template-columns:1fr}
-    .breeder-grid{grid-template-columns:1fr}
-    .stats ul{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .stats li{padding:16px 12px;border-left:0;border-top:1px solid #262626}
-    .stats li:nth-child(-n+2){border-top:0}
-    .stats li:nth-child(even){border-left:1px solid #262626;padding-left:16px}
-  }
-  @media (max-width:640px){
-    .lineup-grid{grid-template-columns:1fr}
-    .gecko .media img{height:220px}
-    .hero-cta .btn{flex:1 1 auto}
+  @media (max-width:420px){
+    .gate h1{font-size:clamp(34px,10vw,44px)}
   }
 </style>
 </head>
@@ -258,455 +84,44 @@
         <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
       </span>
     </a>
-    <nav class="main-nav" aria-label="주요 메뉴">
-      <a href="#brand">브랜드</a>
-      <a href="#lineup">라인업</a>
-      <a href="#hatching">해칭소식</a>
-      <a href="breeders/">브리더특집</a>
-      <a href="store/">스토어</a>
-      <a class="nav-consult" href="consult/">상담하기</a>
-      <a class="nav-crew" href="crew/">크루<span class="tag">CREW</span></a>
-    </nav>
-    <a class="head-tel" href="tel:01081036240">
+    <a class="head-tel" href="tel:01081036240" style="margin-left:auto">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" stroke-linejoin="round"/></svg>
       010-8103-6240
     </a>
-    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="메뉴 열기"><span aria-hidden="true"></span></button>
-  </div>
-  <div class="mobile-nav" id="mobileNav">
-    <div class="wrap">
-      <a href="#brand">브랜드 <span class="ar">→</span></a>
-      <a href="#lineup">라인업 <span class="ar">→</span></a>
-      <a href="#hatching">해칭소식 <span class="ar">→</span></a>
-      <a href="breeders/">브리더특집 <span class="ar">→</span></a>
-      <a href="store/">스토어 <span class="ar">→</span></a>
-      <a href="consult/">상담하기 <span class="ar">→</span></a>
-      <a href="crew/">크루 포털 <span class="ar">→</span></a>
-      <a href="tel:01081036240">전화 010-8103-6240 <span class="ar">☎</span></a>
-    </div>
   </div>
 </header>
 
 <main>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="kicker">Super Dalmatian · High-end Breeding</p>
-        <h1>슈퍼달마시안,<br><span class="lime">혈통</span>으로 증명합니다.</h1>
-        <p class="hero-sub">GECKODONIA IN 펫코도니아 파충류센터 <span>· 6F</span></p>
-        <p class="lead">
-          한 마리의 점 무늬보다, <b>그 점이 어디서 왔는지</b>를 봅니다.
-          부·모 계보와 해칭 기록을 남기고, 자손의 표현형으로 라인을 검증합니다.
-          분양은 목록이 아니라 1:1 상담으로 시작합니다.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn--lime" href="#lineup">브리딩 라인업 <span class="ar">→</span></a>
-          <a class="btn btn--dark" href="consult/">1:1 분양 상담 <span class="ar">→</span></a>
-        </div>
-        <ul class="hero-facts">
-          <li>슈퍼달마시안 단일 라인</li>
-          <li>개체별 혈통·해칭 기록</li>
-          <li>6F 센터 방문 상담</li>
-        </ul>
-      </div>
-      <figure class="hero-media">
-        <span class="corner">LINEUP · ATHUR</span>
-        <img src="assets/gecko-athur.jpg" width="1200" height="900" alt="게코도니아가 영국 Crimson Cresties에서 수입한 슈퍼달마시안 ATHUR의 실물" fetchpriority="high">
-        <figcaption>ATHUR · CRIMSON CRESTIES (UK) · 2025 <span>SPOTTED</span></figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="stats" aria-label="게코도니아 개체 현황">
+  <section class="gate">
     <div class="wrap">
-      <ul>
-        <li><b>230+</b><span>개체리스트 등록</span></li>
-        <li><b>150</b><span>센터 자체 생산</span></li>
-        <li><b>127</b><span>Zeus를 아비로 둔 개체</span></li>
-        <li><b>6F</b><span>펫코도니아 파충류센터</span></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="band" id="brand">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="kicker">01 — Brand</p>
-          <h2>게코도니아가 슈퍼달마시안을<br>대하는 방식</h2>
-        </div>
-        <span class="idx">Geckodonia · Since 2021</span>
-      </div>
-      <p class="sec-lead">
-        게코도니아는 <b>펫코도니아 파충류센터 6F</b>에서 슈퍼달마시안 한 라인을 깊게 파는 브리딩 스튜디오입니다.
-        넓게 많은 모프를 다루기보다, 한 개체의 계보와 그 자손이 남기는 표현형을 오래 추적합니다.
+      <p class="kicker">Super Dalmatian · High-end Breeding</p>
+      <h1>GECKODONIA<span class="lime">.</span></h1>
+      <p class="sub">GECKODONIA IN 펫코도니아 파충류센터 <span>· 6F</span></p>
+      <p class="lead">
+        슈퍼달마시안 하이엔드 브리딩. <b>상담·개체 추천</b>과 <b>크루 포털</b>로 연결됩니다.
       </p>
 
-      <div class="brand-grid">
-        <div class="principles">
-          <article class="principle">
-            <span class="no">01</span>
-            <div>
-              <h3>혈통을 먼저 기록합니다</h3>
-              <p>부·모 개체와 조상 라인, 수입·입양 경로, 해치ID까지 개체리스트에 남깁니다. 확인되지 않은 조상은 <b>미확인으로 남겨 두고</b>, 추정과 확인을 구분합니다.</p>
-            </div>
-          </article>
-          <article class="principle">
-            <span class="no">02</span>
-            <div>
-              <h3>표현형은 데이터로 검증합니다</h3>
-              <p>모프·베이스 색·스팟의 종류와 크기, 성별·크기·컨디션을 개체마다 관리합니다. 같은 부모에서 태어나도 <b>다른 개체는 다른 개체로</b> 기록합니다.</p>
-            </div>
-          </article>
-          <article class="principle">
-            <span class="no">03</span>
-            <div>
-              <h3>센터에서 직접 확인합니다</h3>
-              <p>사육 환경과 개체 상태를 6F 센터에서 직접 보고 상담합니다. 사진과 기록, 실물이 다를 수 있는 부분은 <b>현장에서 먼저</b> 말씀드립니다.</p>
-            </div>
-          </article>
-          <article class="principle">
-            <span class="no">04</span>
-            <div>
-              <h3>생물은 스토어에서 팔지 않습니다</h3>
-              <p>개체는 소개와 상담으로만 다룹니다. 스토어는 <b>비바리움·사육용품·클래스·위탁</b> 전용입니다. 분양은 개체 상태와 사육 환경을 함께 보는 1:1 상담으로 진행합니다.</p>
-            </div>
-          </article>
-        </div>
-
-        <div>
-          <div class="quote-card">
-            <p class="q">“슈퍼달마시안은 점의 개수로 완성되지 않습니다. <em>어떤 라인에서, 어떤 개체로</em> 이어졌는지가 다음 세대를 만듭니다.”</p>
-            <p class="src">GECKODONIA BREEDING NOTE</p>
-          </div>
-          <div class="center-card">
-            <div class="top"><b>CENTER</b><span>OPEN 10:00 – 21:00</span></div>
-            <p class="fl">펫코도니아 파충류센터 6F</p>
-            <dl>
-              <dt>운영시간</dt><dd>매일 10:00 – 21:00</dd>
-              <dt>전화</dt><dd><a href="tel:01081036240">010-8103-6240</a></dd>
-              <dt>인스타</dt><dd><a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">@geckodonia_official ↗</a></dd>
-              <dt>방문</dt><dd>방문 전 전화로 일정을 확인해 주세요.</dd>
-            </dl>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band--soft" id="lineup">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="kicker">02 — Lineup</p>
-          <h2>우리 개체 · 브리딩 라인</h2>
-        </div>
-        <span class="idx">Super Dalmatian Only</span>
-      </div>
-      <p class="sec-lead">판매 목록이 아닙니다. 지금 게코도니아의 브리딩을 만드는 개체와, 그 개체가 어디서 왔는지에 대한 기록입니다. 분양 가능한 개체는 상담에서 따로 안내드립니다.</p>
-
-      <div class="lineup-grid">
-        <article class="gecko">
-          <div class="media pedigree" aria-hidden="true">
-            <div class="chain">
-              <span class="node">Mr.Spotty</span><span class="x">×</span><span class="node">Venus</span>
-              <span class="x">→</span><span class="node me">ZEUS</span>
-            </div>
-          </div>
-          <div class="body">
-            <div class="nm"><h3>Zeus</h3><span class="code">DAL22-0032</span></div>
-            <div class="tags"><i>수컷</i><i>2022</i><i>superdalmatian</i><i>pale yellow</i><i class="hex">MAIN CORNERSTONE</i></div>
-            <p class="story">
-              국내 순혈 페일 라인의 한가운데. 부 <b>Mr.Spotty</b>는 Lilly Exotics가 만들고 김범선(@inkcresties)이 이어 온 잉크스팟 라인의 수컷이고, 모 <b>Venus</b>는 그 라인의 페일 브리더입니다.
-              개체리스트에서 Zeus를 아비로 둔 개체가 127, 우리 자체생산의 대부분이 이 수컷을 거쳐 태어났습니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>Mr.Spotty — Lilly Exotics → InkCresties 라인</dd>
-              <dt>모</dt><dd>Venus — 순혈 페일 슈퍼달 브리더</dd>
-              <dt>입양</dt><dd>레인달</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-
-        <article class="gecko">
-          <div class="media pedigree" aria-hidden="true">
-            <div class="chain">
-              <span class="node">Buster</span><span class="x">×</span><span class="node">N.35</span>
-              <span class="x">→</span><span class="node me">헤이젤</span>
-            </div>
-          </div>
-          <div class="body">
-            <div class="nm"><h3>헤이젤</h3><span class="code">DAL23-0001</span></div>
-            <div class="tags"><i>암컷</i><i>superdalmatian</i><i>dusty yellow</i><i>big · ink · oil</i><i class="hex">2026 HATCH DAM</i></div>
-            <p class="story">
-              우리 센터에서 태어난 암컷. 아비 <b>Buster</b>는 잉크레스티드 라인의 Mr.Spotty × Xia 조합으로, 지금은 스팟이즘(@spotted_cre)의 메인 수컷입니다. 모계 <b>N.35</b>는 레인달 라인.
-              2026-12-05, ATHUR와의 두 번째 클러치에서 DAL26-011·012 두 마리가 해칭했습니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>Buster — Mr.Spotty × Xia (@inkcresties → @spotted_cre)</dd>
-              <dt>모</dt><dd>N.35 — 레인달 · big, ink, oil</dd>
-              <dt>해칭</dt><dd>2026-12-05 · ATHUR × 헤이젤</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-
-        <article class="gecko">
-          <div class="media">
-            <span class="ph-tag">CRIMSON CRESTIES · UK</span>
-            <img src="assets/gecko-athur.jpg" width="1200" height="900" alt="슈퍼달마시안 ATHUR 실물 사진" loading="lazy">
-          </div>
-          <div class="body">
-            <div class="nm"><h3>ATHUR</h3><span class="code">2025 · M</span></div>
-            <div class="tags"><i>수컷</i><i>2025</i><i>spotted</i><i>영국 수입</i><i class="hex">SEASON SIRE</i></div>
-            <p class="story">
-              영국 <b>Crimson Cresties</b>에서 수입한 수컷. 부 Creamfields는 Logan × Prestige, Logan은 Bedlam × Gambit, Prestige는 Mr Spotty × Dottir로 이어집니다.
-              같은 브리더의 Superdot과 Bedlam 혈통을 공유해, 교배 설계에서 혈연 중복을 먼저 확인합니다. 2026 시즌 우리 클러치의 중심 수컷입니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>Creamfields — Logan × Prestige</dd>
-              <dt>모</dt><dd>Elixir</dd>
-              <dt>원산</dt><dd>Crimson Cresties · 영국</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-
-        <article class="gecko">
-          <div class="media pedigree" aria-hidden="true">
-            <div class="chain">
-              <span class="node">백숙</span><span class="x">×</span><span class="node">쿠마</span>
-              <span class="x">→</span><span class="node me">Cuma</span>
-            </div>
-          </div>
-          <div class="body">
-            <div class="nm"><h3>Cuma</h3><span class="code">2025 · F</span></div>
-            <div class="tags"><i>암컷</i><i>2025</i><i>spotted</i><i>쿠마렙타일</i><i class="hex">KOREAN PALE LINE</i></div>
-            <p class="story">
-              한국 쿠마렙타일에서 입양한 암컷. 부 <b>백숙</b>은 Oreo × Xia — 둘 다 잉크레스티드의 순혈 페일 라인입니다. 모 <b>쿠마</b>는 아토리(@atory_reptile)가 해칭한 개체로, 부는 2020년 유럽에서 수입한 삼백이(GeckoRs Laciaty의 아들)입니다.
-              잉크레스티드–아토리–쿠마렙타일로 이어지는 국내 페일 계보가 한 개체에 모여 있습니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>백숙 — Oreo × Xia (순혈 페일)</dd>
-              <dt>모</dt><dd>쿠마 — 아토리 해칭 · 부 삼백이</dd>
-              <dt>입양</dt><dd>쿠마렙타일</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-
-        <article class="gecko">
-          <div class="media pedigree" aria-hidden="true">
-            <div class="chain">
-              <span class="node">Buster</span><span class="x">×</span><span class="node">티아</span>
-              <span class="x">→</span><span class="node me">Doublering</span>
-            </div>
-          </div>
-          <div class="body">
-            <div class="nm"><h3>Doublering</h3><span class="code">2024-11-23</span></div>
-            <div class="tags"><i>암컷</i><i>superdalmatian</i><i>yellow</i><i>oil</i><i class="hex">SPOTTED CRE</i></div>
-            <p class="story">
-              스팟이즘(@spotted_cre, 이환)이 자체 해칭한 암컷. 아비 <b>Buster</b>는 헤이젤의 아비와 같은 Mr.Spotty × Xia 라인입니다.
-              같은 수컷이 두 라인에 남긴 표현형을 비교할 수 있는 개체이며, 2026-11-20 ATHUR와 페어링해 인큐 중입니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>Buster — Mr.Spotty × Xia</dd>
-              <dt>모</dt><dd>티아</dd>
-              <dt>출처</dt><dd>Spotted Cre · 자체 해칭</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-
-        <article class="gecko">
-          <div class="media pedigree" aria-hidden="true">
-            <div class="chain">
-              <span class="node">CHUNKYMONKEY</span><span class="x">×</span><span class="node">모계 미기록</span>
-              <span class="x">→</span><span class="node me">Kusama</span>
-            </div>
-          </div>
-          <div class="body">
-            <div class="nm"><h3>Kusama</h3><span class="code">2022 · F</span></div>
-            <div class="tags"><i>암컷</i><i>2022</i><i>superdalmatian</i><i>yellow</i><i class="hex">ALTITUDE LINE</i></div>
-            <p class="story">
-              미국 <b>Altitude Exotics</b>에서 수입한 암컷. 2023년 25g에 입양했습니다. Altitude는 해치ID를 YY-부-모-M-D 형식으로 남기는데, 쿠사마의 모계는 그룹 사육 기록이라 비어 있습니다.
-              2026-10-20 ATHUR와 페어링해 인큐 중입니다.
-            </p>
-            <dl class="ped">
-              <dt>부</dt><dd>CHUNKYMONKEY</dd>
-              <dt>모</dt><dd>미기록 — 수입처 기록 공란</dd>
-              <dt>원산</dt><dd>Altitude Exotics · 미국</dd>
-            </dl>
-            <a class="ask" href="consult/">1:1 상담 문의 <span>→</span></a>
-          </div>
-        </article>
-      </div>
-      <p class="lineup-note">
-        * 개체리스트(2026-12 기준)와 해칭 기록을 바탕으로 정리했습니다. 부·모가 확인되지 않은 항목은 추정하지 않고 미기록으로 표시합니다.
-        분양 가능 개체와 가격은 상담에서 안내합니다.
-      </p>
-    </div>
-  </section>
-
-  <section class="band" id="hatching">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="kicker">03 — Hatching</p>
-          <h2>2026 해칭 노트</h2>
-        </div>
-        <span class="idx">Live Record</span>
-      </div>
-      <p class="sec-lead">해칭과 인큐 기록은 개체관리리스트에 그날 바로 남깁니다. 새 소식은 인스타그램 <b>@geckodonia_official</b>에 가장 먼저 올라갑니다.</p>
-
-      <div class="hatch-grid">
-        <article class="hatch-feature">
-          <div class="date"><b>12</b><span>05</span><em>2026 · LATEST</em></div>
-          <h3>ATHUR × 헤이젤, 두 마리 해칭</h3>
-          <p class="sub">10월 5일 산란(인큐 라벨 10/15) · 61일 인큐 · DAL26-011 · DAL26-012</p>
-          <p class="desc">
-            영국 크림슨 라인의 수컷 ATHUR와, 우리 센터에서 태어난 헤이젤(DAL23-0001)의 두 번째 클러치입니다.
-            두 마리 모두 <b>슈퍼달마시안</b>으로 기록했고, 한 마리는 해칭 직후 컨디션이 약해 집중 관찰 중입니다.
-            상태가 안정되는 대로 사진과 기록을 인스타그램에 먼저 공유합니다.
-          </p>
-          <ul class="hf-meta">
-            <li>동배 2마리</li>
-            <li>61일 인큐</li>
-            <li class="warn">1마리 컨디션 약함 · 관찰 중</li>
-          </ul>
-        </article>
-
-        <div>
-          <div class="timeline">
-            <div class="th"><b>최근 해칭</b><span>2026</span></div>
-            <ol>
-              <li class="new"><span class="d">12.05</span><span class="t">DAL26-011 · DAL26-012</span><span class="m">ATHUR × 헤이젤(DAL23-0001) · 2마리 · 61일 인큐</span></li>
-              <li><span class="d">11.19</span><span class="t">DAL26-008</span><span class="m">ATHUR × DAL24-0026</span></li>
-              <li><span class="d">11.18</span><span class="t">DAL26-006 · DAL26-007</span><span class="m">Zeus × Cuma · pale yellow(ink) / red(big)</span></li>
-              <li><span class="d">10.10</span><span class="t">DAL26-005</span><span class="m">Zeus × Cuma</span></li>
-              <li><span class="d">10.05</span><span class="t">DAL26-003 · 004 · 009 · 010</span><span class="m">ATHUR × N.35 / ATHUR × DAL24-0026</span></li>
-              <li><span class="d">09.08</span><span class="t">DAL26-001 · DAL26-002</span><span class="m">Zeus × Cuma · red / pale yellow</span></li>
-            </ol>
-          </div>
-          <div class="incu">
-            <div class="th"><b>인큐 중</b><span>INCUBATING</span></div>
-            <ul>
-              <li><span class="d">12.03</span><span class="p">Zeus × Cuma</span><span class="e">유정란 2</span></li>
-              <li><span class="d">12.01</span><span class="p">ATHUR × DAL24-0026</span><span class="e">1란</span></li>
-              <li><span class="d">11.30</span><span class="p">Superdot × DAL24-0007</span><span class="e">2란</span></li>
-              <li><span class="d">11.20</span><span class="p">ATHUR × Doublering</span><span class="e">2란</span></li>
-              <li><span class="d">11.05</span><span class="p">ATHUR × 헤이젤</span><span class="e">2란 · 2라운드</span></li>
-              <li><span class="d">11.02</span><span class="p">ATHUR × DAL24-0021</span><span class="e">2란</span></li>
-              <li><span class="d">10.25</span><span class="p">Zeus × Cuma</span><span class="e">2란 · 4라운드</span></li>
-              <li><span class="d">10.20</span><span class="p">Zeus × N.35 / ATHUR × Kusama</span><span class="e">각 2란</span></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <p class="lineup-note">* 인큐 기간과 해칭 일정은 개체·온도 조건에 따라 달라질 수 있습니다. 기록은 확인되는 대로 업데이트합니다.</p>
-    </div>
-  </section>
-
-  <section class="band band--soft" id="breeders">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="kicker">04 — Breeder Feature</p>
-          <h2>우리 혈통이 지나온 브리더들</h2>
-        </div>
-        <span class="idx">Lineage Magazine</span>
-      </div>
-      <p class="sec-lead">슈퍼달마시안은 한 사람의 작업으로 완성되지 않습니다. 우리 개체의 부·모가 어느 브리더의 손에서 나왔는지, 그 라인이 어떤 특징을 남겼는지 읽을거리로 정리했습니다.</p>
-
-      <div class="breeder-grid">
-        <a class="bcard" href="breeders/">
-          <span class="flag">KOREA · PALE LINE</span>
-          <h3>잉크레스티드 · 김범선</h3>
-          <p>Mr.Spotty·Venus·Oreo·Xia·Jack × Cruella. 우리 Zeus와 헤이젤의 부계가 이 라인에서 왔습니다. 순혈 페일과 잉크스팟의 원본.</p>
-          <span class="go">특집 읽기 <span>→</span></span>
+      <div class="gate-cards">
+        <a class="gate-card gate-card--main" href="./consult/">
+          <span class="k">Consult · Recommend</span>
+          <h2>상담 · 개체 추천</h2>
+          <p>원하는 모프와 예산을 남겨 주시면 조건에 맞는 개체를 골라 안내드립니다. 방문 수령·픽드롭 예약도 이곳에서.</p>
+          <span class="go">상담 페이지로 이동 <span class="ar" aria-hidden="true">→</span></span>
         </a>
-        <a class="bcard" href="breeders/">
-          <span class="flag">KOREA · SPOTTED</span>
-          <h3>레인달 · 스팟이즘</h3>
-          <p>Zeus의 입양처 레인달, Buster와 Doublering의 스팟이즘. 국내 슈퍼달마시안의 두 축이 우리 개체의 모계와 부계에 닿아 있습니다.</p>
-          <span class="go">특집 읽기 <span>→</span></span>
-        </a>
-        <a class="bcard" href="breeders/">
-          <span class="flag">UK · US · WORLD</span>
-          <h3>Crimson Cresties · Altitude Exotics</h3>
-          <p>ATHUR·Superdot의 영국 크림슨, Kusama의 미국 알티튜드. 수입 개체의 해치ID와 조상 계보를 따라갑니다.</p>
-          <span class="go">특집 읽기 <span>→</span></span>
+        <a class="gate-card gate-card--crew" href="./crew/">
+          <span class="k">Crew Portal · Crew</span>
+          <h2>크루 포털</h2>
+          <p>개체관리리스트·허스번드리·코칭 CRM·위탁·계약서·양도양수 신고까지, 크루 전용 업무 데스크.</p>
+          <span class="go">크루 로그인 <span class="ar" aria-hidden="true">→</span></span>
         </a>
       </div>
-      <div class="breeder-cta">
-        <a class="btn btn--dark" href="breeders/">브리더 특집 매거진 <span class="ar">→</span></a>
-      </div>
-    </div>
-  </section>
 
-  <section class="band" id="news">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <p class="kicker">05 — Center News</p>
-          <h2>센터 소식 · 안내</h2>
-        </div>
-        <span class="idx">Notice</span>
-      </div>
-
-      <div class="news-grid">
-        <article class="alert">
-          <span class="flag">WIMS · 필수 시행</span>
-          <h3>야생동물 양도·양수 신고,<br>12월 13일부터 필수입니다</h3>
-          <p class="date">2026. 12. 13</p>
-          <p>
-            야생동물종합관리시스템(<b>WIMS</b>)을 통한 양도·양수 및 폐사 신고가 <b>2026년 12월 13일부터 필수로 시행</b>됩니다.
-            크레스티드게코를 포함한 백색목록 종은 분양·양도 시 신고 대상입니다.
-          </p>
-          <p class="fine">게코도니아는 분양·양도 상담에서 신고 대상 여부와 필요 서류, 본인인증 절차를 함께 확인합니다. 개인 사정에 따른 신고 대행은 상담에서 안내드립니다.</p>
-        </article>
-
-        <div>
-          <div class="info-card">
-            <h3>오시는 길 · 운영 안내</h3>
-            <dl>
-              <dt>장소</dt><dd>펫코도니아 파충류센터 <b>6F</b> · 게코도니아</dd>
-              <dt>운영시간</dt><dd>매일 10:00 – 21:00</dd>
-              <dt>전화</dt><dd><a href="tel:01081036240">010-8103-6240</a></dd>
-              <dt>인스타</dt><dd><a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">@geckodonia_official ↗</a></dd>
-              <dt>방문</dt><dd>방문 전 전화로 일정을 확인해 주세요. 개체 상태 확인과 상담은 담당자가 직접 안내합니다.</dd>
-            </dl>
-          </div>
-          <div class="faq">
-            <details open>
-              <summary>생물도 스토어에서 살 수 있나요?</summary>
-              <p class="a">아니요. 생물은 스토어에서 판매하지 않습니다. 개체는 <b>소개와 1:1 상담</b>으로만 다루고, 스토어는 비바리움·사육용품·클래스·위탁 전용입니다.</p>
-            </details>
-            <details>
-              <summary>분양 가격은 어디에서 볼 수 있나요?</summary>
-              <p class="a">개체별 가격은 <b>상담에서 안내</b>합니다. 상태·혈통·모프를 함께 보고 조건에 맞는 개체를 추천드리기 때문에, 목록에 가격을 싣지 않습니다.</p>
-            </details>
-            <details>
-              <summary>방문 예약이 필요한가요?</summary>
-              <p class="a">방문 전 <b>전화 한 통</b>을 권합니다. 담당자가 센터에 있는 시간과 보고 싶은 개체를 맞춰 드립니다.</p>
-            </details>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band store-band">
-    <div class="wrap">
-      <div>
-        <p class="kicker kicker--lime">Store · 비바리움 · 용품 · 클래스 · 위탁</p>
-        <h2>생물은 상담으로,<br><span>장비와 케어는 스토어로.</span></h2>
-        <p>비바리움 제작과 세팅, 사육용품, 클래스·아카데미, 케어·호텔링 위탁까지. 방문 결제와 계좌이체로 주문·예약을 접수합니다. 카드 결제(PG)는 토스페이먼츠 연동을 준비 중입니다.</p>
-      </div>
-      <div class="acts">
-        <a class="btn btn--lime" href="store/">스토어 둘러보기 <span class="ar">→</span></a>
-        <a class="btn btn--light" href="consult/">상담 문의 <span class="ar">→</span></a>
+      <div class="gate-foot">
+        <span>펫코도니아 파충류센터 6F · 10:00 – 21:00</span>
+        <span class="dot" aria-hidden="true">●</span>
+        <a href="tel:01081036240">010-8103-6240</a>
+        <span class="dot" aria-hidden="true">●</span>
+        <a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">Instagram @geckodonia_official ↗</a>
       </div>
     </div>
   </section>
@@ -723,22 +138,8 @@
         </div>
         <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
         <div class="foot-slogan">Geckodonia · Create New Pet</div>
-        <p class="foot-note">슈퍼달마시안 하이엔드 브리딩 스튜디오. 생물은 스토어에서 판매하지 않으며, 분양은 1:1 상담으로 진행합니다.</p>
       </div>
       <div class="foot-cols">
-        <div class="foot-col">
-          <b>Brand</b>
-          <a href="#brand">브랜드</a>
-          <a href="#lineup">라인업</a>
-          <a href="#hatching">해칭소식</a>
-          <a href="breeders/">브리더특집</a>
-        </div>
-        <div class="foot-col">
-          <b>Service</b>
-          <a href="store/">스토어</a>
-          <a href="consult/">상담 · 개체 추천</a>
-          <a href="crew/">크루 포털</a>
-        </div>
         <div class="foot-col">
           <b>Contact</b>
           <a href="tel:01081036240">010-8103-6240</a>
@@ -759,23 +160,6 @@
   "use strict";
   var y = document.getElementById("year");
   if (y) y.textContent = String(new Date().getFullYear());
-
-  var btn = document.getElementById("menuBtn");
-  var nav = document.getElementById("mobileNav");
-  if (btn && nav) {
-    btn.addEventListener("click", function () {
-      var open = nav.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-      btn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
-    });
-    nav.addEventListener("click", function (e) {
-      if (e.target.closest("a")) {
-        nav.classList.remove("open");
-        btn.setAttribute("aria-expanded", "false");
-        btn.setAttribute("aria-label", "메뉴 열기");
-      }
-    });
-  }
 })();
 </script>
 </body>
