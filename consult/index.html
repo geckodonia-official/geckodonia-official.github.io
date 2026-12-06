@@ -1452,6 +1452,7 @@ window.gdClientResponse = function (payload) {
     });
     payBox.hidden = kind !== "approve";
     if (fuBox) fuBox.hidden = true;
+    if (cashBox) cashBox.hidden = true;
     if (NOTE_META[kind]) {
       noteWrap.hidden = false;
       noteLabel.innerHTML = NOTE_META[kind].label + (kind === "again" ? ' <span class="req" aria-hidden="true">*</span>' : "");
