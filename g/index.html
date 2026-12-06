@@ -341,31 +341,42 @@
     return;
   }
 
-  /* ---------------- 서버 호출 (JSONP: 다른 origin에서도 결과를 읽는다) ---------------- */
-  function jsonp(params, timeoutMs) {
-    return new Promise(function (resolve, reject) {
-      var cb = 'gp' + Math.random().toString(36).slice(2, 9);
-      var flat = {};
-      Object.keys(params).forEach(function (k) {
-        if (params[k] !== undefined && params[k] !== null) flat[k] = params[k];
-      });
-      var q = Object.keys(flat).map(function (k) {
-        return encodeURIComponent(k) + '=' + encodeURIComponent(flat[k]);
-      }).join('&');
-      var s = document.createElement('script');
-      var done = false;
-      var timer = setTimeout(function () {
-        if (done) return;
-        done = true; cleanup();
-        reject(new Error('서버 응답이 없습니다.'));
-      }, timeoutMs || 20000);
-      function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) {} if (s.parentNode) s.parentNode.removeChild(s); }
-      window[cb] = function (d) { if (done) return; done = true; cleanup(); resolve(d || {}); };
-      s.onerror = function () { if (done) return; done = true; cleanup(); reject(new Error('서버에 연결하지 못했습니다.')); };
-      s.src = API + '?callback=' + cb + '&_t=' + Date.now() + '&' + q;
-      document.body.appendChild(s);
+  /* ---------------- 서버 호출 ----------------
+     Apps Script 웹앱은 응답에 access-control-allow-origin:* 를 주므로
+     fetch(POST text/plain → 실패 시 GET) 로 JSON을 그대로 읽는다.
+     마지막 수단으로 JSONP도 남겨 둔다. */
+  async function call(params, timeoutMs) {
+    var body = {};
+    Object.keys(params).forEach(function (k) {
+      if (params[k] !== undefined && params[k] !== null) body[k] = params[k];
     });
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} }, timeoutMs || 20000);
+    try {
+      var r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+        redirect: 'follow',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      var txt = await r.text();
+      try { return JSON.parse(txt); } catch (e) { throw new Error('서버 응답을 읽을 수 없습니다.'); }
+    } catch (err) {
+      /* GET 폴백 */
+      var q = Object.keys(body).map(function (k) {
+        var v = body[k];
+        if (v && typeof v === 'object') v = JSON.stringify(v);
+        return encodeURIComponent(k) + '=' + encodeURIComponent(v);
+      }).join('&');
+      var res = await fetch(API + '?' + q, { method: 'GET', redirect: 'follow' });
+      var t2 = await res.text();
+      try { return JSON.parse(t2); } catch (e2) { throw new Error('서버에 연결하지 못했습니다.'); }
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  var jsonp = call;
 
   /* ---------------- 공개 프로필 렌더 ---------------- */
   function b64url(obj) {
@@ -596,7 +607,7 @@
       var rid = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       var res = await jsonp({
         action: 'update', token: state.token, source: g.source, row: g.row,
-        fields: JSON.stringify(fields), requestId: rid
+        fields: fields, requestId: rid
       });
       if (!res.ok) throw new Error(res.error || '저장하지 못했습니다.');
       Object.assign(g, {
