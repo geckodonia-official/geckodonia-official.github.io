@@ -91,6 +91,9 @@
   }
 
   /* ---------------- 라벨 SVG ---------------- */
+  var FF = 'Noto Sans KR, Archivo, sans-serif';
+  var FD = 'Archivo, Noto Sans KR, sans-serif';
+
   function labelSVG(g, preset) {
     var W = preset.w, H = preset.h;
     var layout = layoutOf(preset);
@@ -106,76 +109,82 @@
     s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + 'mm" height="' + H + 'mm" ' +
       'shape-rendering="crispEdges" text-rendering="geometricPrecision" class="lb-svg">');
     s.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fff"/>');
-    s.push('<rect x="' + (0.7) + '" y="' + (0.7) + '" width="' + (W - 1.4) + '" height="' + (H - 1.4) +
+    s.push('<rect x="0.7" y="0.7" width="' + (W - 1.4) + '" height="' + (H - 1.4) +
       '" fill="none" stroke="#000" stroke-width="0.5"/>');
-
-    if (layout === "wide") {
-      /* ---- 1인치(76×25) 등 좁고 긴 라벨: 왼쪽 3줄 + 오른쪽 QR ---- */
-      var qh = Math.min(H - 3.4, 21);
-      var qx = W - qh - 2.2, qy = (H - qh) / 2;
-      var textW = qx - 4.2;
-      var fs1 = fit(code, textW * 0.62, 6.2, 2.6);
-      s.push('<text x="3.2" y="' + (8.4) + '" font-family="Noto Sans KR, Archivo, sans-serif" font-weight="900" font-size="' + fs1.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
-      s.push('<text x="' + (3.2 + Math.min(textW * 0.62, fs1 * code.length * 0.62) + 2.4) + '" y="7.4" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="3.1" fill="#000">' + esc(sex) + "</text>");
-      if (born) {
-        s.push('<text x="' + (3.2 + Math.min(textW * 0.62, fs1 * code.length * 0.62) + 6.6) + '" y="7.4" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="700" font-size="2.7" fill="#000">' + esc(born) + "</text>");
-      }
-      s.push('<line x1="3.2" y1="10.4" x2="' + (qx - 1.4) + '" y2="10.4" stroke="#000" stroke-width="0.28"/>');
-      s.push('<text x="3.2" y="15.6" font-family="Archivo, sans-serif" font-weight="800" font-size="2.4" fill="#000">PAPA</text>');
-      s.push('<text x="10.4" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(sire, textW * 0.46, 3.5, 2.2).toFixed(2) + '" fill="#000">' + esc(sire) + "</text>");
-      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 1.6) + '" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="3" fill="#000">×</text>');
-      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 3.4) + '" y="15.6" font-family="Archivo, sans-serif" font-weight="800" font-size="2.4" fill="#000">MAMA</text>');
-      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 11.4) + '" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(dam, textW * 0.4, 3.5, 2.2).toFixed(2) + '" fill="#000">' + esc(dam) + "</text>");
-      s.push('<text x="3.2" y="21.8" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(morph, textW, 3.6, 2.2).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
-      s.push(qrPath(url, qx, qy, qh));
-      s.push("</svg>");
-      return s.join("");
-    }
 
     if (layout === "tag") {
       /* ---- 네임택(50×12): 한 줄 + 작은 QR ---- */
       var qs = Math.min(H - 2, 9);
-      s.push('<text x="2.4" y="' + (H / 2 + 2.1) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="900" font-size="' + fit(code, W * 0.5, 5, 2.2).toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
-      s.push('<text x="' + (W - qs - 4.2) + '" y="' + (H / 2 + 2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="3.2" fill="#000">' + esc(sex) + "</text>");
+      s.push('<text x="2.2" y="' + (H / 2 + 2) + '" font-family="' + FD + '" font-weight="900" font-size="' +
+        fit(code, W * 0.5, 5, 2.2).toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
+      s.push('<text x="' + (W - qs - 4.6) + '" y="' + (H / 2 + 1.8) + '" font-family="' + FF + '" font-weight="800" font-size="3.2" fill="#000">' + esc(sex) + "</text>");
       s.push(qrPath(url, W - qs - 1.6, (H - qs) / 2, qs));
       s.push("</svg>");
       return s.join("");
     }
 
+    if (layout === "wide") {
+      /* ---- 1인치(76×25): 왼쪽 3줄 + 오른쪽 QR 21mm ---- */
+      var qh = Math.min(H - 3.2, 21);
+      var qx = W - qh - 2.4, qy = (H - qh) / 2;
+      var textW = qx - 3.4;
+      var fs1 = fit(code, textW * 0.52, 6.6, 2.8);
+      s.push('<text x="3" y="8.8" font-family="' + FD + '">' +
+        '<tspan font-weight="900" font-size="' + fs1.toFixed(2) + '" fill="#000">' + esc(code) + "</tspan>" +
+        '<tspan font-weight="800" font-size="3.2" dx="1.6" fill="#000">' + esc(sex) + "</tspan>" +
+        (born ? '<tspan font-weight="700" font-size="2.7" dx="1.4" fill="#000">' + esc(born) + "</tspan>" : "") +
+        "</text>");
+      s.push('<line x1="3" y1="10.9" x2="' + (qx - 1.4).toFixed(2) + '" y2="10.9" stroke="#000" stroke-width="0.3"/>');
+      var pair = '<text x="3" y="16.2" font-family="' + FF + '">' +
+        '<tspan font-weight="900" font-size="2.5" letter-spacing="0.3" fill="#000">PAPA </tspan>' +
+        '<tspan font-weight="800" font-size="3.5" fill="#000">' + esc(sire) + "</tspan>" +
+        '<tspan font-weight="700" font-size="3" dx="0.8" fill="#000">×</tspan>' +
+        '<tspan font-weight="900" font-size="2.5" dx="0.8" letter-spacing="0.3" fill="#000"> MAMA </tspan>' +
+        '<tspan font-weight="800" font-size="3.5" fill="#000">' + esc(dam) + "</tspan></text>";
+      s.push(pair);
+      s.push('<text x="3" y="22" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(morph, textW, 3.8, 2.2).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
+      s.push(qrPath(url, qx, qy, qh));
+      s.push("</svg>");
+      return s.join("");
+    }
+
     /* ---- 정사각·패널형(3인치 76×76 · 2인치 · 4인치 · 직접 입력) ---- */
+    var isBig = H >= 60;
     var qs2 = Math.min(W * 0.42, H * 0.42);
     var qx2 = W - qs2 - 3.2;
     var qy2 = H - qs2 - 3.2;
-    var leftW = W - 6.4;
+    var leftW = W - 6.8;
 
-    /* 상단: 코드 · 성별 · 해칭일 */
-    var fsCode = fit(code, leftW * (H > 60 ? 0.92 : 0.62), H > 60 ? 12 : 9, 3.4);
-    var yCode = Math.max(9.5, fsCode + 3.4);
-    s.push('<text x="3.4" y="' + yCode.toFixed(2) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="900" font-size="' + fsCode.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
-    var metaY = yCode + 5.6;
-    s.push('<text x="3.4" y="' + metaY.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="4.4" fill="#000">' + esc(sex) + "</text>");
-    if (born) {
-      s.push('<text x="9.6" y="' + metaY.toFixed(2) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="700" font-size="3.4" fill="#000">HATCH ' + esc(born) + "</text>");
-    }
-    var lineY = metaY + 2.6;
+    var fsCode = fit(code, leftW * 0.9, isBig ? 13 : 9, 3.4);
+    var yCode = fsCode + 3.6;
+    s.push('<text x="3.4" y="' + yCode.toFixed(2) + '" font-family="' + FD + '" font-weight="900" font-size="' + fsCode.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
+
+    var metaY = yCode + (isBig ? 5.4 : 4.6);
+    s.push('<text x="3.4" y="' + metaY.toFixed(2) + '" font-family="' + FF + '">' +
+      '<tspan font-weight="900" font-size="' + (isBig ? 4.6 : 4) + '" fill="#000">' + esc(sex) + "</tspan>" +
+      (born ? '<tspan font-weight="800" font-size="' + (isBig ? 3.5 : 3) + '" dx="2" fill="#000">HATCH ' + esc(born) + "</tspan>" : "") +
+      "</text>");
+    var lineY = metaY + 2.4;
     s.push('<line x1="3.4" y1="' + lineY.toFixed(2) + '" x2="' + (W - 3.4) + '" y2="' + lineY.toFixed(2) + '" stroke="#000" stroke-width="0.4"/>');
 
-    /* 중단: PAPA / MAMA / 모프 */
-    var y1 = lineY + 6.2;
-    s.push('<text x="3.4" y="' + y1.toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3" letter-spacing="0.4" fill="#000">PAPA</text>');
-    s.push('<text x="14.6" y="' + y1.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(sire, leftW * 0.5, 5.2, 2.8).toFixed(2) + '" fill="#000">' + esc(sire) + "</text>");
-    var y2 = y1 + 7;
-    s.push('<text x="3.4" y="' + y2.toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3" letter-spacing="0.4" fill="#000">MAMA</text>');
-    s.push('<text x="14.6" y="' + y2.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(dam, leftW * 0.5, 5.2, 2.8).toFixed(2) + '" fill="#000">' + esc(dam) + "</text>");
-    var y3 = y2 + 7;
-    s.push('<text x="3.4" y="' + y3.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(morph, Math.min(leftW, qx2 - 3.8), 4.6, 2.6).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
+    var rowH = isBig ? 7.4 : 6;
+    var y1 = lineY + (isBig ? 6.4 : 5.4);
+    s.push('<text x="3.4" y="' + y1.toFixed(2) + '" font-family="' + FF + '">' +
+      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">PAPA </tspan>' +
+      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4) + '" fill="#000">' + esc(sire) + "</tspan></text>");
+    var y2 = y1 + rowH;
+    s.push('<text x="3.4" y="' + y2.toFixed(2) + '" font-family="' + FF + '">' +
+      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">MAMA </tspan>' +
+      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4) + '" fill="#000">' + esc(dam) + "</tspan></text>");
+    var y3 = y2 + rowH;
+    s.push('<text x="3.4" y="' + y3.toFixed(2) + '" font-family="' + FF + '" font-weight="800" font-size="' +
+      fit(morph, Math.min(leftW, qx2 - 3.4), isBig ? 4.8 : 4, 2.4).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
 
-    /* 우하단 QR */
     s.push(qrPath(url, qx2, qy2, qs2));
 
-    /* 브랜드 */
-    s.push('<text x="3.4" y="' + (H - 6.2).toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3.1" letter-spacing="0.3" fill="#000">GECKODONIA</text>');
-    s.push('<text x="3.4" y="' + (H - 2.9).toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="2.3" fill="#000">IN 펫코도니아 파충류센터</text>');
+    s.push('<text x="3.4" y="' + (H - 6).toFixed(2) + '" font-family="' + FD + '" font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">GECKODONIA</text>');
+    s.push('<text x="3.4" y="' + (H - 2.8).toFixed(2) + '" font-family="' + FF + '" font-weight="700" font-size="' + (isBig ? 2.4 : 2.1) + '" fill="#000">IN 펫코도니아 파충류센터</text>');
 
     s.push("</svg>");
     return s.join("");
