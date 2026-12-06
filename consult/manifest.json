@@ -1,7 +1,7 @@
 {
-  "name": "GECKODONIA 상담 · 개체 추천",
+  "name": "GECKODONIA 상담 · 문의",
   "short_name": "게코도니아 상담",
-  "description": "게코도니아 상담·개체 추천·방문 수령 예약.",
+  "description": "게코도니아 센터 상담·문의 — 케어·호텔링, 아카데미·클래스, 비바리움, 개체 건강 상담, 분양 문의.",
   "lang": "ko",
   "start_url": "/consult/",
   "display": "standalone",

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>상담 · 개체 추천 | GECKODONIA IN 펫코도니아 파충류센터</title>
-<meta name="description" content="게코도니아(GECKODONIA) IN 펫코도니아 파충류센터 상담 및 서비스 문의. 비바리움 클래스, 아카데미, 비바리움 제작 의뢰, 파충류 입양·건강, 케어·호텔링. 모든 파충류를 위한 섬, 게코도니아.">
+<title>상담 · 문의 | GECKODONIA IN 펫코도니아 파충류센터</title>
+<meta name="description" content="게코도니아(GECKODONIA) IN 펫코도니아 파충류센터 상담·문의. 케어·호텔링, 렙타일 아카데미·클래스, 비바리움, 개체 건강 상담, 크레스티드 게코 분양 문의를 한 곳에서. 모든 파충류를 위한 섬, 게코도니아.">
 <meta name="theme-color" content="#0B0B0B">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="게코도니아 상담">
-<meta property="og:title" content="상담 · 개체 추천 | GECKODONIA IN 펫코도니아 파충류센터">
-<meta property="og:description" content="CREATE NEW PET — 모든 파충류를 위한 섬 게코도니아. 펫코도니아 파충류센터 6F. 원하시는 서비스와 연락처를 남겨 주세요.">
+<meta property="og:title" content="상담 · 문의 | GECKODONIA IN 펫코도니아 파충류센터">
+<meta property="og:description" content="CREATE NEW PET — 케어·호텔링부터 아카데미·비바리움·건강 상담·분양 문의까지. 펫코도니아 파충류센터 6F. 원하시는 서비스와 연락처를 남겨 주세요.">
 <!-- 전화 상담 번호: 현재 은석님 번호(010-8103-6240) 사용 중 — 대표번호 개통 후 변경 가능 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,6 +108,12 @@
     font-size:clamp(12.5px,2.2vw,14px);
   }
   .hero .lead{max-width:620px;font-size:clamp(14.5px,2.2vw,16px);font-weight:300;line-height:1.85;color:rgba(255,255,255,0.76);word-break:keep-all}
+  .hero-svc{list-style:none;margin:clamp(22px,3.4vw,30px) 0 0;padding:0;max-width:640px;border-top:1px solid rgba(255,255,255,0.14)}
+  .hero-svc li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,0.14)}
+  .hero-svc .n{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--lime);flex:none;width:20px}
+  .hero-svc b{font-size:14px;font-weight:700;color:#fff;letter-spacing:-0.01em;word-break:keep-all}
+  .hero-svc .d{font-size:12.5px;font-weight:300;color:rgba(255,255,255,0.6);margin-left:auto;word-break:keep-all}
+  @media (max-width:560px){ .hero-svc .d{margin-left:32px;width:100%;text-align:left} }
 
   /* ---------- choices ---------- */
   .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(28px,4vw,40px)}
@@ -505,10 +511,18 @@
 <main>
   <section class="hero">
     <div class="wrap">
-      <p class="hero-eyebrow">Create New Pet</p>
+      <p class="hero-eyebrow">Center Consult</p>
       <h1>모든 파충류를 위한 섬,<br><em>게코도니아</em>와 상담하세요.</h1>
       <p class="slogan"><span>GECKODONIA · CREATE NEW PET</span><span class="dot" aria-hidden="true">·</span><span class="ko">모든 파충류를 위한 섬 게코도니아</span></p>
-      <p class="lead">비바리움 클래스부터 아카데미, 비바리움 제작 의뢰, 입양·건강 상담, 케어·호텔링까지. 사육 환경과 개체 상태에 맞춰 정확하게 안내드립니다. 편한 방법으로 상담을 시작해 보세요.</p>
+      <p class="lead">사육 중인 개체의 컨디션부터 비바리움 세팅, 클래스와 위탁 케어, 분양 상담까지. 필요한 서비스를 골라 남겨 주시면 담당자가 확인하고 안내드립니다.</p>
+
+      <ul class="hero-svc" aria-label="센터 상담 서비스">
+        <li><span class="n">01</span><b>케어 · 호텔링</b><span class="d">안전한 위탁 케어 · 픽드롭 · 수령 예약</span></li>
+        <li><span class="n">02</span><b>렙타일 아카데미 · 클래스</b><span class="d">입문 · 심화 사육 클래스</span></li>
+        <li><span class="n">03</span><b>비바리움</b><span class="d">맞춤 제작 · 세팅 · 유지관리</span></li>
+        <li><span class="n">04</span><b>개체 건강 상담</b><span class="d">사육 환경 점검 · 컨디션 · 탈피 · 먹이 반응</span></li>
+        <li><span class="n">05</span><b>크레스티드 게코 분양</b><span class="d">개체 상담 · 1:1 맞춤 매칭</span></li>
+      </ul>
 
       <div class="choices" role="group" aria-label="상담 방식 선택">
         <a class="choice choice--call" href="tel:01081036240" aria-label="전화 상담하기, 010-8103-6240">
@@ -521,7 +535,7 @@
         <a class="choice choice--form" href="#consult-form" id="gotoForm">
           <span class="choice-kicker">Inquiry · 문의 남기기</span>
           <h2>📝 바로 상담 문의하기</h2>
-          <p>내용을 남겨 주시면 확인 후 순차적으로 연락드립니다.</p>
+          <p>원하시는 서비스를 골라 남겨 주세요. 확인 후 순서대로 연락드립니다.</p>
           <span class="choice-meta">약 1분 <span style="color:#3A3A3A">/</span> 상담 문의 폼 <span class="arrow" aria-hidden="true">→</span></span>
         </a>
       </div>
@@ -549,12 +563,12 @@
           <div class="field">
             <div class="field-label" id="svc-label">원하시는 서비스 <span class="req" aria-hidden="true">*</span><span class="opt">중복 선택 가능</span></div>
             <div class="chips" role="group" aria-labelledby="svc-label">
-              <span class="chip"><input type="checkbox" id="svc1" name="entry.1797011500" value="비바리움 클래스" data-svc><label for="svc1">비바리움 클래스</label></span>
-              <span class="chip"><input type="checkbox" id="svc2" name="entry.1797011500" value="아카데미" data-svc><label for="svc2">아카데미</label></span>
-              <span class="chip"><input type="checkbox" id="svc3" name="entry.1797011500" value="비바리움 제작 의뢰" data-svc><label for="svc3">비바리움 제작 의뢰</label></span>
-              <span class="chip"><input type="checkbox" id="svc4" name="entry.1797011500" value="파충류 입양" data-svc><label for="svc4">파충류 입양</label></span>
-              <span class="chip"><input type="checkbox" id="svc5" name="entry.1797011500" value="파충류 건강" data-svc><label for="svc5">파충류 건강</label></span>
-              <span class="chip"><input type="checkbox" id="svc6" name="entry.1797011500" value="케어 · 호텔링" data-svc><label for="svc6">케어 · 호텔링</label></span>
+              <span class="chip"><input type="checkbox" id="svc1" name="entry.1797011500" value="케어 · 호텔링" data-svc><label for="svc1">케어 · 호텔링</label></span>
+              <span class="chip"><input type="checkbox" id="svc2" name="entry.1797011500" value="아카데미" data-svc><label for="svc2">렙타일 아카데미</label></span>
+              <span class="chip"><input type="checkbox" id="svc3" name="entry.1797011500" value="비바리움 클래스" data-svc><label for="svc3">비바리움 클래스</label></span>
+              <span class="chip"><input type="checkbox" id="svc4" name="entry.1797011500" value="비바리움 제작 의뢰" data-svc><label for="svc4">비바리움 제작 · 세팅</label></span>
+              <span class="chip"><input type="checkbox" id="svc5" name="entry.1797011500" value="파충류 건강" data-svc><label for="svc5">개체 건강 상담</label></span>
+              <span class="chip"><input type="checkbox" id="svc6" name="entry.1797011500" value="파충류 입양" data-svc><label for="svc6">크레스티드 게코 분양</label></span>
             </div>
             <p class="field-error" id="err-svc" role="alert">원하시는 서비스를 하나 이상 선택해 주세요.</p>
           </div>
