@@ -1163,7 +1163,10 @@
       formCard.hidden = true;
       successView.hidden = false;
 
-      var selected = svcInputs.filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
+      var selected = svcInputs.filter(function (i) { return i.checked; }).map(function (i) {
+        var lb = i.parentNode.querySelector("label");
+        return lb ? lb.textContent.trim() : i.value;
+      });
       var nm = nameEl.value.trim();
       var txt = document.getElementById("successText");
       if (txt) {
