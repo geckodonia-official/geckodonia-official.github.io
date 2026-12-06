@@ -136,11 +136,11 @@
         "</text>");
       s.push('<line x1="3" y1="10.9" x2="' + (qx - 1.4).toFixed(2) + '" y2="10.9" stroke="#000" stroke-width="0.3"/>');
       var pair = '<text x="3" y="16.2" font-family="' + FF + '">' +
-        '<tspan font-weight="900" font-size="2.5" letter-spacing="0.3" fill="#000">PAPA </tspan>' +
-        '<tspan font-weight="800" font-size="3.5" fill="#000">' + esc(sire) + "</tspan>" +
-        '<tspan font-weight="700" font-size="3" dx="0.8" fill="#000">×</tspan>' +
-        '<tspan font-weight="900" font-size="2.5" dx="0.8" letter-spacing="0.3" fill="#000"> MAMA </tspan>' +
-        '<tspan font-weight="800" font-size="3.5" fill="#000">' + esc(dam) + "</tspan></text>";
+        '<tspan font-weight="900" font-size="2.5" letter-spacing="0.3" fill="#000">PAPA</tspan>' +
+        '<tspan font-weight="800" font-size="3.5" dx="1.2" fill="#000">' + esc(sire) + "</tspan>" +
+        '<tspan font-weight="700" font-size="3" dx="1.5" fill="#000">×</tspan>' +
+        '<tspan font-weight="900" font-size="2.5" dx="1.5" letter-spacing="0.3" fill="#000">MAMA</tspan>' +
+        '<tspan font-weight="800" font-size="3.5" dx="1.2" fill="#000">' + esc(dam) + "</tspan></text>";
       s.push(pair);
       s.push('<text x="3" y="22" font-family="' + FF + '" font-weight="800" font-size="' +
         fit(morph, textW, 3.8, 2.2).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
