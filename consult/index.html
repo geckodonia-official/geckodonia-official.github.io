@@ -1216,6 +1216,48 @@
 
 <script>
 /* ==========================================================
+   게코도니아 실시간 응답 전송 (Apps Script /exec)
+   - 추천 응답(?pick=) · 수령 예약(?pickup=) 제출을 구글 폼 대신
+     웹앱으로 바로 보내 시트 저장 + 센터장 알림 메일을 즉시 발생시킨다.
+   - JSONP(읽기 가능) → 실패 시 no-cors POST(전송만) 로 폴백.
+   ========================================================== */
+window.gdClientResponse = function (payload) {
+  var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
+  payload = Object.assign({ action: 'client_response' }, payload || {});
+  return new Promise(function (resolve, reject) {
+    var qs = Object.keys(payload).map(function (k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(payload[k] == null ? '' : payload[k]);
+    }).join('&');
+
+    function postFallback() {
+      fetch(API, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function () { resolve({ ok: true, queued: true }); })
+        .catch(function () { reject(new Error('서버에 연결하지 못했습니다.')); });
+    }
+
+    if (qs.length > 5500) { postFallback(); return; }
+
+    var cb = 'gdR' + Math.random().toString(36).slice(2, 9);
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () { if (done) return; done = true; cleanup(); postFallback(); }, 12000);
+    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) {} if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (d) {
+      if (done) return; done = true; cleanup();
+      if (d && d.ok) resolve(d); else reject(new Error((d && d.error) || '저장하지 못했습니다.'));
+    };
+    s.onerror = function () { if (done) return; done = true; cleanup(); postFallback(); };
+    s.src = API + '?callback=' + cb + '&_t=' + Date.now() + '&' + qs;
+    document.body.appendChild(s);
+  });
+};
+</script>
+
+<script>
+/* ==========================================================
    맞춤 추천 응답 모드 — URL이 ?pick=<base64url> 일 때만 동작
    기존 상담 폼/히어로는 그대로 두고, 이 모드에서만 숨긴다.
    ========================================================== */
@@ -1490,16 +1532,8 @@
     submitLabel.textContent = "보내는 중…";
 
     var text = summaryText();
-    var f = document.getElementById("pickForm");
-    f.querySelector('[name="entry.2103664360"]').value = nameEl.value.trim();
-    f.querySelector('[name="entry.1944180572"]').value = phoneEl.value.trim();
-    f.querySelector('[name="entry.758118507"]').value = emailEl.value.trim();
-    f.querySelector('[name="entry.288590079"]').value = String(DATA.pets || "").trim();
-    f.querySelector('[name="entry.1163121249"]').value = text;
-    f.querySelector('[name="entry.191935676"]').value =
-      "상담 안내 및 일정 조율을 위한 성함·연락처·문의 내용 수집·이용에 동의합니다.";
-
-    var iframe = document.getElementById("gform_target");
+    var sel = selectedList();
+    var PAY_LABEL = PAY === "feedle" ? "피들(Feedle) 결제" : (PAY === "visit" ? "방문 결제" : "");
     var finished = false;
     function finish() {
       if (finished) return;
@@ -1507,12 +1541,25 @@
       submitting = false;
       submitBtn.disabled = false;
       submitLabel.textContent = "추천 응답 보내기";
-      if (iframe) iframe.onload = null;
       showDone(text);
     }
-    if (iframe) iframe.onload = function () { if (submitting) finish(); };
-    f.submit();
-    window.setTimeout(function () { if (submitting) finish(); }, 3500);
+    function fail(err) {
+      submitting = false;
+      submitBtn.disabled = false;
+      submitLabel.textContent = "추천 응답 보내기";
+      showErr("전송하지 못했습니다. 잠시 후 다시 시도해 주세요." + (err && err.message ? " (" + err.message + ")" : ""));
+    }
+    window.gdClientResponse({
+      kind: "추천응답",
+      name: nameEl.value.trim(),
+      phone: phoneEl.value.trim(),
+      email: emailEl.value.trim(),
+      code: sel.join(", ").slice(0, 60),
+      result: resultToken(),
+      pay: PAY_LABEL,
+      memo: text,
+      ref: String(DATA.r || "")
+    }).then(finish).catch(fail);
   }
 
   function showDone(text) {
@@ -1840,14 +1887,6 @@
 
     var extraDays = extraDaysFor(parseISO(dateEl.value));
     var text = summaryText(extraDays);
-    var f = document.getElementById("pkForm");
-    f.querySelector('[name="entry.2103664360"]').value = nameEl.value.trim();
-    f.querySelector('[name="entry.1944180572"]').value = phoneEl.value.trim();
-    f.querySelector('[name="entry.758118507"]').value = emailEl.value.trim();
-    f.querySelector('[name="entry.288590079"]').value = code;
-    f.querySelector('[name="entry.1163121249"]').value = text;
-
-    var iframe = document.getElementById("gform_target");
     var finished = false;
     function finish() {
       if (finished) return;
@@ -1855,12 +1894,25 @@
       submitting = false;
       submitBtn.disabled = false;
       submitLabel.textContent = "수령 예약 보내기";
-      if (iframe) iframe.onload = null;
       showDone(text, extraDays);
     }
-    if (iframe) iframe.onload = function () { if (submitting) finish(); };
-    f.submit();
-    window.setTimeout(function () { if (submitting) finish(); }, 3500);
+    function fail(err) {
+      submitting = false;
+      submitBtn.disabled = false;
+      submitLabel.textContent = "수령 예약 보내기";
+      showErr("전송하지 못했습니다. 잠시 후 다시 시도해 주세요." + (err && err.message ? " (" + err.message + ")" : ""));
+    }
+    window.gdClientResponse({
+      kind: "수령예약",
+      name: nameEl.value.trim(),
+      phone: phoneEl.value.trim(),
+      email: emailEl.value.trim(),
+      code: code,
+      result: MODE === "delivery" ? "픽드롭서비스(별도비용)" : "방문수령",
+      pay: MODE === "delivery" ? "픽드롭" : "",
+      memo: text,
+      ref: String(DATA.c || DATA.cid || "")
+    }).then(finish).catch(fail);
   }
 
   function showDone(text, extraDays) {

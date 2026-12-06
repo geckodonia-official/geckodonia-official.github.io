@@ -1,0 +1,526 @@
+/* =====================================================================
+   게코도니아 크루 포털 · QR 라벨 출력 (labels.js)
+   - 네모닉 감열식(203dpi 흑백) 라벨: 1인치(76×25) · 3인치(76×76) 기본
+   - 규격 프리셋 + 가로×세로 mm 직접 입력
+   - 개체 여러 마리 체크 선택 · 마리별 매수 · 1장=1마리 연속 인쇄
+   - QR은 qr.js(qrcode-generator, MIT)로 순수 JS 생성 → 외부 네트워크 없음
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  var SITE = "https://geckodonia-official.github.io";
+  var G_URL = SITE + "/g/?id=";
+
+  var PRESETS = [
+    { id: "n3",   name: "네모닉 3인치", w: 76,  h: 76,  style: "panel", note: "큰 통 · 기본" },
+    { id: "n1",   name: "네모닉 1인치", w: 76,  h: 25,  style: "wide",  note: "작은 통" },
+    { id: "n2",   name: "네모닉 2인치", w: 76,  h: 50,  style: "panel", note: "" },
+    { id: "n4",   name: "네모닉 4인치", w: 76,  h: 101, style: "panel", note: "" },
+    { id: "tag",  name: "네임택",       w: 50,  h: 12,  style: "tag",   note: "50×12" },
+    { id: "a4",   name: "A4 다단",      w: 210, h: 297, style: "a4",    note: "24칸" },
+    { id: "custom", name: "직접 입력",  w: 76,  h: 50,  style: "auto",  note: "mm" }
+  ];
+
+  var L = {
+    preset: "n3",
+    cw: 76, ch: 50,
+    items: [],
+    picked: {},
+    copies: {},
+    q: "",
+    filter: "all",
+    loaded: false,
+    loading: false
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function sexMark(v) {
+    var t = String(v || "").toLowerCase().trim();
+    if (t === "male" || t === "m" || t === "수컷" || t === "수") return "♂";
+    if (t === "female" || t === "f" || t === "암컷" || t === "암") return "♀";
+    return "·";
+  }
+  function presetOf(id) {
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+    return PRESETS[0];
+  }
+  function currentPreset() {
+    var p = presetOf(L.preset);
+    if (p.id === "custom") { p = Object.assign({}, p, { w: L.cw, h: L.ch, style: "auto" }); }
+    return p;
+  }
+  function layoutOf(p) {
+    if (p.style === "auto") {
+      var r = p.h / p.w;
+      if (r <= 0.32) return "tag";
+      if (r <= 0.62) return "wide";
+      return "panel";
+    }
+    return p.style;
+  }
+
+  /* ---------------- QR ---------------- */
+  function qrPath(text, x, y, size) {
+    var qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    var n = qr.getModuleCount();
+    var cell = size / n;
+    var d = "";
+    var c3 = cell.toFixed(4);
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (!qr.isDark(r, c)) continue;
+        d += "M" + (x + c * cell).toFixed(4) + " " + (y + r * cell).toFixed(4) +
+          "h" + c3 + "v" + c3 + "h-" + c3 + "z";
+      }
+    }
+    return '<path d="' + d + '" fill="#000"/>';
+  }
+
+  function fit(text, boxMm, size, minSize) {
+    /* 글자 수에 맞춰 폰트 크기 축소 (한글은 폭이 넓어 0.62em, 영문/숫자 0.6em 기준) */
+    var len = String(text || "").length || 1;
+    var est = (boxMm / (len * 0.62));
+    return Math.max(minSize || 1.6, Math.min(size, est));
+  }
+
+  /* ---------------- 라벨 SVG ---------------- */
+  function labelSVG(g, preset) {
+    var W = preset.w, H = preset.h;
+    var layout = layoutOf(preset);
+    var code = g.name || "-";
+    var url = G_URL + encodeURIComponent(code);
+    var sex = sexMark(g.sex);
+    var born = g.borned || "";
+    var sire = g.sire || "—";
+    var dam = g.dam || "—";
+    var morph = [g.morph, g.color].filter(Boolean).join(" · ") || "";
+    var s = [];
+
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + 'mm" height="' + H + 'mm" ' +
+      'shape-rendering="crispEdges" text-rendering="geometricPrecision" class="lb-svg">');
+    s.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fff"/>');
+    s.push('<rect x="' + (0.7) + '" y="' + (0.7) + '" width="' + (W - 1.4) + '" height="' + (H - 1.4) +
+      '" fill="none" stroke="#000" stroke-width="0.5"/>');
+
+    if (layout === "wide") {
+      /* ---- 1인치(76×25) 등 좁고 긴 라벨: 왼쪽 3줄 + 오른쪽 QR ---- */
+      var qh = Math.min(H - 3.4, 21);
+      var qx = W - qh - 2.2, qy = (H - qh) / 2;
+      var textW = qx - 4.2;
+      var fs1 = fit(code, textW * 0.62, 6.2, 2.6);
+      s.push('<text x="3.2" y="' + (8.4) + '" font-family="Noto Sans KR, Archivo, sans-serif" font-weight="900" font-size="' + fs1.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
+      s.push('<text x="' + (3.2 + Math.min(textW * 0.62, fs1 * code.length * 0.62) + 2.4) + '" y="7.4" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="3.1" fill="#000">' + esc(sex) + "</text>");
+      if (born) {
+        s.push('<text x="' + (3.2 + Math.min(textW * 0.62, fs1 * code.length * 0.62) + 6.6) + '" y="7.4" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="700" font-size="2.7" fill="#000">' + esc(born) + "</text>");
+      }
+      s.push('<line x1="3.2" y1="10.4" x2="' + (qx - 1.4) + '" y2="10.4" stroke="#000" stroke-width="0.28"/>');
+      s.push('<text x="3.2" y="15.6" font-family="Archivo, sans-serif" font-weight="800" font-size="2.4" fill="#000">PAPA</text>');
+      s.push('<text x="10.4" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(sire, textW * 0.46, 3.5, 2.2).toFixed(2) + '" fill="#000">' + esc(sire) + "</text>");
+      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 1.6) + '" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="3" fill="#000">×</text>');
+      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 3.4) + '" y="15.6" font-family="Archivo, sans-serif" font-weight="800" font-size="2.4" fill="#000">MAMA</text>');
+      s.push('<text x="' + (10.4 + Math.min(textW * 0.46, 3.5 * sire.length * 0.6) + 11.4) + '" y="15.6" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(dam, textW * 0.4, 3.5, 2.2).toFixed(2) + '" fill="#000">' + esc(dam) + "</text>");
+      s.push('<text x="3.2" y="21.8" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="' + fit(morph, textW, 3.6, 2.2).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
+      s.push(qrPath(url, qx, qy, qh));
+      s.push("</svg>");
+      return s.join("");
+    }
+
+    if (layout === "tag") {
+      /* ---- 네임택(50×12): 한 줄 + 작은 QR ---- */
+      var qs = Math.min(H - 2, 9);
+      s.push('<text x="2.4" y="' + (H / 2 + 2.1) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="900" font-size="' + fit(code, W * 0.5, 5, 2.2).toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
+      s.push('<text x="' + (W - qs - 4.2) + '" y="' + (H / 2 + 2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="3.2" fill="#000">' + esc(sex) + "</text>");
+      s.push(qrPath(url, W - qs - 1.6, (H - qs) / 2, qs));
+      s.push("</svg>");
+      return s.join("");
+    }
+
+    /* ---- 정사각·패널형(3인치 76×76 · 2인치 · 4인치 · 직접 입력) ---- */
+    var qs2 = Math.min(W * 0.42, H * 0.42);
+    var qx2 = W - qs2 - 3.2;
+    var qy2 = H - qs2 - 3.2;
+    var leftW = W - 6.4;
+
+    /* 상단: 코드 · 성별 · 해칭일 */
+    var fsCode = fit(code, leftW * (H > 60 ? 0.92 : 0.62), H > 60 ? 12 : 9, 3.4);
+    var yCode = Math.max(9.5, fsCode + 3.4);
+    s.push('<text x="3.4" y="' + yCode.toFixed(2) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="900" font-size="' + fsCode.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
+    var metaY = yCode + 5.6;
+    s.push('<text x="3.4" y="' + metaY.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="4.4" fill="#000">' + esc(sex) + "</text>");
+    if (born) {
+      s.push('<text x="9.6" y="' + metaY.toFixed(2) + '" font-family="Archivo, Noto Sans KR, sans-serif" font-weight="700" font-size="3.4" fill="#000">HATCH ' + esc(born) + "</text>");
+    }
+    var lineY = metaY + 2.6;
+    s.push('<line x1="3.4" y1="' + lineY.toFixed(2) + '" x2="' + (W - 3.4) + '" y2="' + lineY.toFixed(2) + '" stroke="#000" stroke-width="0.4"/>');
+
+    /* 중단: PAPA / MAMA / 모프 */
+    var y1 = lineY + 6.2;
+    s.push('<text x="3.4" y="' + y1.toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3" letter-spacing="0.4" fill="#000">PAPA</text>');
+    s.push('<text x="14.6" y="' + y1.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(sire, leftW * 0.5, 5.2, 2.8).toFixed(2) + '" fill="#000">' + esc(sire) + "</text>");
+    var y2 = y1 + 7;
+    s.push('<text x="3.4" y="' + y2.toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3" letter-spacing="0.4" fill="#000">MAMA</text>');
+    s.push('<text x="14.6" y="' + y2.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(dam, leftW * 0.5, 5.2, 2.8).toFixed(2) + '" fill="#000">' + esc(dam) + "</text>");
+    var y3 = y2 + 7;
+    s.push('<text x="3.4" y="' + y3.toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="800" font-size="' + fit(morph, Math.min(leftW, qx2 - 3.8), 4.6, 2.6).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
+
+    /* 우하단 QR */
+    s.push(qrPath(url, qx2, qy2, qs2));
+
+    /* 브랜드 */
+    s.push('<text x="3.4" y="' + (H - 6.2).toFixed(2) + '" font-family="Archivo, sans-serif" font-weight="900" font-size="3.1" letter-spacing="0.3" fill="#000">GECKODONIA</text>');
+    s.push('<text x="3.4" y="' + (H - 2.9).toFixed(2) + '" font-family="Noto Sans KR, sans-serif" font-weight="700" font-size="2.3" fill="#000">IN 펫코도니아 파충류센터</text>');
+
+    s.push("</svg>");
+    return s.join("");
+  }
+
+  /* ---------------- 화면 ---------------- */
+  function renderSizes() {
+    $("lbSizes").innerHTML = PRESETS.map(function (p) {
+      return '<button type="button" class="lbl-chip' + (L.preset === p.id ? " on" : "") + '" data-size="' + p.id + '">' +
+        "<b>" + esc(p.name) + "</b>" +
+        "<span>" + (p.id === "custom" ? "가로×세로 mm" : p.w + " × " + p.h + " mm") + (p.note ? " · " + esc(p.note) : "") + "</span>" +
+        "</button>";
+    }).join("");
+    $("lbCustom").hidden = L.preset !== "custom";
+    if (L.preset === "custom") { $("lbW").value = L.cw; $("lbH").value = L.ch; }
+  }
+
+  function filtered() {
+    var q = L.q.toLowerCase();
+    return L.items.filter(function (it) {
+      if (L.filter === "available" && it.status !== "available") return false;
+      if (L.filter === "picked" && !L.picked[it.name]) return false;
+      if (!q) return true;
+      return [it.name, it.no, it.morph, it.color, it.sire, it.dam].join(" ").toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderList() {
+    var rows = filtered();
+    var pickedCount = Object.keys(L.picked).length;
+    $("lbCount").textContent = pickedCount + "마리 선택";
+    if (!rows.length) {
+      $("lbList").innerHTML = '<div class="empty"><b>조건에 맞는 개체가 없습니다</b>검색어나 필터를 바꿔 보세요.</div>';
+      return;
+    }
+    $("lbList").innerHTML = rows.slice(0, 300).map(function (it) {
+      var on = !!L.picked[it.name];
+      var cp = L.copies[it.name] || 1;
+      return '<div class="lbl-row' + (on ? " on" : "") + '" data-name="' + esc(it.name) + '">' +
+        '<button class="lbl-ck" type="button" data-pick="' + esc(it.name) + '" aria-pressed="' + on + '">' + (on ? "✓" : "") + "</button>" +
+        '<div class="lbl-tx"><b>' + esc(it.name || "-") + "</b>" +
+        '<span>' + esc([it.morph, it.color, it.sex === "male" ? "♂" : it.sex === "female" ? "♀" : "", it.borned].filter(Boolean).join(" · ") || "—") + "</span></div>" +
+        '<label class="lbl-cp">매수 <input type="number" min="1" max="20" value="' + cp + '" data-copy="' + esc(it.name) + '"></label>' +
+        "</div>";
+    }).join("");
+  }
+
+  function renderPreview() {
+    var picked = pickedList();
+    var p = currentPreset();
+    if (!picked.length) {
+      $("lbPreview").innerHTML = '<div class="empty"><b>미리보기</b>개체를 선택하면 라벨 모양이 여기에 나옵니다.</div>';
+      return;
+    }
+    /* 미리보기는 화면 폭에 맞춰 축소 */
+    var maxW = Math.min(360, ($("lbPreview").clientWidth || 340) - 8);
+    var scale = Math.min(1, maxW / p.w);
+    var first = picked[0];
+    $("lbPreview").innerHTML = '<div class="lbl-prev-wrap" style="width:' + (p.w * scale) + 'px">' +
+      labelSVG(first, p) + "</div>" +
+      '<p class="lbl-prev-cap">' + esc(first.name) + " · " + p.w + "×" + p.h + "mm" +
+      (picked.length > 1 ? " · 총 " + totalSheets() + "장" : "") + "</p>";
+    var svg = $("lbPreview").querySelector("svg");
+    if (svg) { svg.style.width = (p.w * scale) + "px"; svg.style.height = (p.h * scale) + "px"; }
+  }
+
+  function pickedList() { return L.items.filter(function (it) { return L.picked[it.name]; }); }
+  function copiesOf(it) { return Math.max(1, Math.min(20, Number(L.copies[it.name] || 1))); }
+  function totalSheets() {
+    return pickedList().reduce(function (n, it) { return n + copiesOf(it); }, 0);
+  }
+
+  function refreshAll() { renderList(); renderPreview(); renderPickedCount(); }
+  function renderPickedCount() {
+    var n = Object.keys(L.picked).length;
+    $("lbPrint").textContent = "🖨️ 프린터 설정 열기" + (n ? " (" + totalSheets() + "장)" : "");
+    $("lbCount").textContent = n + "마리 선택";
+  }
+
+  /* ---------------- 인쇄 ---------------- */
+  function buildPrint() {
+    var p = currentPreset();
+    var picked = pickedList();
+    var area = $("printArea");
+    var html = [];
+    if (!picked.length) return 0;
+
+    if (p.style === "a4") {
+      var per = 24, cellW = 63, cellH = 33;
+      for (var i = 0; i < picked.length; i += per) {
+        var chunk = picked.slice(i, i + per);
+        var cells = [];
+        chunk.forEach(function (it) {
+          var reps = copiesOf(it);
+          for (var k = 0; k < reps && cells.length < per; k++) {
+            cells.push('<div class="lb-cell">' + labelSVG(it, { w: cellW, h: cellH, style: "wide" }) + "</div>");
+          }
+        });
+        html.push('<div class="lb-page lb-a4">' + cells.join("") + "</div>");
+      }
+      $("printStyle").textContent = "@page{size:A4;margin:8mm}";
+    } else {
+      picked.forEach(function (it) {
+        var reps = copiesOf(it);
+        for (var k = 0; k < reps; k++) {
+          html.push('<div class="lb-page">' + labelSVG(it, p) + "</div>");
+        }
+      });
+      $("printStyle").textContent = "@page{size:" + p.w + "mm " + p.h + "mm;margin:0}";
+    }
+    area.innerHTML = html.join("");
+    return picked.length;
+  }
+
+  function doPrint() {
+    if (!Object.keys(L.picked).length) { toast("라벨로 뽑을 개체를 먼저 선택해 주세요", "err"); return; }
+    buildPrint();
+    toast("프린터 설정을 엽니다 · 규격 " + currentPreset().w + "×" + currentPreset().h + "mm", "ok");
+    setTimeout(function () { window.print(); }, 220);
+  }
+
+  /* ---------------- PNG 저장 (203dpi) ---------------- */
+  function svgToPng(svgMarkup, mmW, mmH) {
+    return new Promise(function (resolve, reject) {
+      var pxW = Math.round(mmW / 25.4 * 203);
+      var pxH = Math.round(mmH / 25.4 * 203);
+      var doc = svgMarkup.replace('<svg ', '<svg width="' + pxW + '" height="' + pxH + '" ');
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = pxW; c.height = pxH;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pxW, pxH);
+        ctx.drawImage(img, 0, 0, pxW, pxH);
+        try { resolve(c.toDataURL("image/png")); } catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error("PNG 변환 실패")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+    });
+  }
+
+  async function savePng() {
+    var picked = pickedList();
+    if (!picked.length) { toast("개체를 먼저 선택해 주세요", "err"); return; }
+    var p = currentPreset();
+    var btn = $("lbPng");
+    btn.disabled = true; btn.textContent = "PNG 만드는 중…";
+    try {
+      for (var i = 0; i < picked.length; i++) {
+        var it = picked[i];
+        var url = await svgToPng(labelSVG(it, p), p.w, p.h);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "geckodonia-label-" + String(it.name || "gecko").replace(/[^\w.-]+/g, "_") + "-" + p.w + "x" + p.h + "mm.png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        await new Promise(function (r) { setTimeout(r, 260); });
+      }
+      toast(picked.length + "장 PNG 저장 완료", "ok");
+    } catch (e) {
+      toast("PNG 저장 실패: " + e.message, "err");
+    } finally {
+      btn.disabled = false; btn.textContent = "PNG 저장";
+    }
+  }
+
+  /* ---------------- 데이터 ---------------- */
+  async function loadAllGeckos() {
+    if (L.loading) return;
+    L.loading = true;
+    $("lbList").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    try {
+      var out = [], offset = 0, total = Infinity, guard = 0;
+      while (out.length < total && guard < 5) {
+        var res = await api("list", { source: "all", offset: offset, limit: 200 }, { silent: true });
+        total = res.total;
+        out = out.concat(res.items || []);
+        offset = out.length;
+        guard++;
+        if (!res.items || !res.items.length) break;
+      }
+      L.items = out;
+      L.loaded = true;
+      renderList(); renderPreview(); renderPickedCount();
+    } catch (ex) {
+      $("lbList").innerHTML = '<div class="empty"><b>불러오지 못했습니다</b>' + esc(ex.message) + "</div>";
+    } finally {
+      L.loading = false;
+    }
+  }
+
+  /* ---------------- 외부 연결 ---------------- */
+  function initLabels() {
+    renderSizes();
+    if (!L.loaded) loadAllGeckos();
+    else { renderList(); renderPreview(); renderPickedCount(); }
+  }
+
+  function openLabelsFor(names) {
+    (names || []).forEach(function (n) { if (n) L.picked[n] = true; });
+    try { goTab("labels"); } catch (e) {}
+    L.filter = "all"; L.q = "";
+    var q = $("lbQ"); if (q) q.value = "";
+    if (L.loaded) { renderList(); renderPreview(); renderPickedCount(); }
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  document.addEventListener("click", function (e) {
+    var chip = e.target.closest("[data-size]");
+    if (chip) { L.preset = chip.getAttribute("data-size"); renderSizes(); renderPreview(); return; }
+
+    var pick = e.target.closest("[data-pick]");
+    if (pick) {
+      var nm = pick.getAttribute("data-pick");
+      if (L.picked[nm]) delete L.picked[nm]; else L.picked[nm] = true;
+      var row = pick.closest(".lbl-row");
+      if (row) row.classList.toggle("on", !!L.picked[nm]);
+      pick.textContent = L.picked[nm] ? "✓" : "";
+      pick.setAttribute("aria-pressed", String(!!L.picked[nm]));
+      renderPickedCount(); renderPreview();
+      return;
+    }
+
+    var f = e.target.closest("[data-f]");
+    if (f && f.parentNode && f.parentNode.id === "lbFilter") {
+      L.filter = f.getAttribute("data-f");
+      Array.prototype.forEach.call(f.parentNode.children, function (b) { b.classList.toggle("on", b === f); });
+      renderList();
+      return;
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "lbQ") { L.q = e.target.value.trim(); renderList(); return; }
+    if (e.target.id === "lbW") { L.cw = Math.max(20, Math.min(210, Number(e.target.value) || 76)); return; }
+    if (e.target.id === "lbH") { L.ch = Math.max(10, Math.min(297, Number(e.target.value) || 50)); return; }
+    var cp = e.target.getAttribute && e.target.getAttribute("data-copy");
+    if (cp) { L.copies[cp] = Math.max(1, Math.min(20, Number(e.target.value) || 1)); renderPickedCount(); renderPreview(); }
+  });
+
+  function bind(id, fn) { var el = $(id); if (el) el.addEventListener("click", fn); }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    bind("lbAll", function () { filtered().forEach(function (it) { L.picked[it.name] = true; }); refreshAll(); });
+    bind("lbNone", function () { L.picked = {}; refreshAll(); });
+    bind("lbApply", function () { renderPreview(); toast("규격 " + L.cw + "×" + L.ch + "mm 적용", "ok"); });
+    bind("lbPrint", doPrint);
+    bind("lbPng", savePng);
+
+    var edLabel = $("edLabel");
+    if (edLabel) edLabel.addEventListener("click", function () {
+      var it = state.editing;
+      if (!it) return;
+      closeSheet();
+      openLabelsFor([it.name]);
+    });
+  });
+
+  /* ---------------- 딥링크(?gecko=, ?tab=labels&gecko=) ---------------- */
+  function applyDeepLink() {
+    var qs = new URLSearchParams(location.search);
+    var gecko = (qs.get("gecko") || "").trim();
+    var tab = (qs.get("tab") || "").trim();
+    if (tab === "labels") {
+      openLabelsFor(gecko ? [gecko] : []);
+      return;
+    }
+    if (!gecko) return;
+    (async function () {
+      try {
+        var res = await api("list", { source: "all", q: gecko, offset: 0, limit: 50 }, { silent: true });
+        var want = gecko.replace(/\s+/g, "").toUpperCase();
+        var hit = null;
+        (res.items || []).forEach(function (it) {
+          var nm = String(it.name || "").replace(/\s+/g, "").toUpperCase();
+          if (!hit && (nm === want || String(it.no) === gecko)) hit = it;
+        });
+        if (hit) openSheet(hit);
+        else toast("개체를 찾지 못했습니다: " + gecko, "err");
+      } catch (ex) { toast(ex.message, "err"); }
+    })();
+  }
+  window.gdApplyDeepLink = applyDeepLink;
+
+  /* showApp이 끝나면(로그인 직후 포함) 딥링크를 적용 */
+  var _showApp = showApp;
+  showApp = function () {
+    _showApp.apply(null, arguments);
+    setTimeout(applyDeepLink, 120);
+  };
+
+  /* ---------------- 개체관리리스트 카드 체크박스 ---------------- */
+  function decorateList() {
+    var cards = $("cards");
+    if (!cards) return;
+    Array.prototype.forEach.call(cards.querySelectorAll(".card"), function (card) {
+      if (card.querySelector(".card-ck")) return;
+      var it = state.items[Number(card.dataset.i)];
+      if (!it) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card-ck" + (L.picked[it.name] ? " on" : "");
+      btn.setAttribute("data-list-pick", it.name);
+      btn.textContent = L.picked[it.name] ? "✓" : "";
+      btn.setAttribute("aria-label", "라벨 선택: " + it.name);
+      card.appendChild(btn);
+    });
+    renderListBar();
+  }
+
+  function renderListBar() {
+    var bar = $("listLabelBar");
+    if (!bar) return;
+    var n = Object.keys(L.picked).length;
+    bar.hidden = !n;
+    var sp = bar.querySelector("span");
+    if (sp) sp.textContent = n + "마리 선택";
+  }
+
+  document.addEventListener("click", function (e) {
+    var ck = e.target.closest && e.target.closest("[data-list-pick]");
+    if (ck) {
+      e.preventDefault();
+      e.stopPropagation();
+      var nm = ck.getAttribute("data-list-pick");
+      if (L.picked[nm]) delete L.picked[nm]; else L.picked[nm] = true;
+      ck.classList.toggle("on", !!L.picked[nm]);
+      ck.textContent = L.picked[nm] ? "✓" : "";
+      renderListBar();
+      if ($("page-labels").classList.contains("on")) { renderList(); renderPickedCount(); renderPreview(); }
+      return;
+    }
+    if (e.target.closest && e.target.closest("#listLabelGo")) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLabelsFor([]);
+    }
+  }, true);
+
+  var _renderCards = renderCards;
+  renderCards = function () {
+    _renderCards.apply(null, arguments);
+    decorateList();
+  };
+
+  window.GD_LABELS = { init: initLabels, openFor: openLabelsFor, preset: function () { return currentPreset(); } };
+})();

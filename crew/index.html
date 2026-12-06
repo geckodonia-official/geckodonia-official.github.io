@@ -316,6 +316,64 @@
   .incu.over{border-color:#E8BC7A;background:#FFFDF7}
   .incu .d{font-family:var(--font-display);font-weight:800;font-size:13px;min-width:46px}
   .incu.over .d{color:#A9720B}
+
+  /* ================= QR 라벨 출력 ================= */
+  .lbl-sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:12px}
+  .lbl-chip{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:11px 12px;
+    border:1.5px solid var(--line);border-radius:10px;background:#fff;text-align:left}
+  .lbl-chip b{font-size:13.5px;font-weight:900;color:var(--ink)}
+  .lbl-chip span{font-size:10.5px;color:var(--gray-600);font-weight:600}
+  .lbl-chip.on{border-color:var(--black);background:#F7FFF4;box-shadow:3px 3px 0 rgba(11,11,11,.85)}
+  .lbl-custom{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:12px;border:1px dashed var(--line);
+    border-radius:10px;margin-bottom:12px;background:#fff}
+  .lbl-custom label{font-size:11.5px;font-weight:800;color:var(--gray-700);display:flex;flex-direction:column;gap:5px}
+  .lbl-custom input{width:96px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;font:inherit;font-weight:700}
+  .lbl-bulk{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .lbl-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .lbl-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1.5px solid var(--line);
+    border-radius:9px;background:#fff}
+  .lbl-row.on{border-color:var(--black);background:#F7FFF4}
+  .lbl-ck{width:26px;height:26px;flex:none;border-radius:7px;border:1.5px solid var(--line);background:#fff;
+    font-size:14px;font-weight:900;color:#fff;display:grid;place-items:center;line-height:1}
+  .lbl-row.on .lbl-ck{background:var(--black);border-color:var(--black);color:var(--lime)}
+  .lbl-tx{min-width:0;flex:1;display:flex;flex-direction:column}
+  .lbl-tx b{font-size:13.5px;font-weight:900;letter-spacing:-.02em}
+  .lbl-tx span{font-size:11px;color:var(--gray-600);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lbl-cp{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--gray-600);font-weight:700;flex:none}
+  .lbl-cp input{width:46px;padding:6px 6px;border:1.5px solid var(--line);border-radius:7px;font:inherit;font-size:12px;
+    font-weight:800;text-align:center}
+  .lbl-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .lbl-actions .btn{flex:1 1 160px}
+  .lbl-preview{background:#fff;border:1.5px solid var(--black);border-radius:12px;padding:16px;display:flex;
+    flex-direction:column;align-items:center;gap:8px;min-height:80px}
+  .lbl-prev-wrap{background:#fff}
+  .lbl-prev-wrap svg{display:block}
+  .lbl-prev-cap{font-size:11px;color:var(--gray-600);font-weight:700;margin:0;text-align:center}
+  .card-ck{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:7px;border:1.5px solid var(--line);
+    background:#fff;font-size:13px;font-weight:900;color:#fff;display:grid;place-items:center;z-index:2;line-height:1}
+  .card-ck.on{background:var(--black);border-color:var(--black);color:var(--lime)}
+  .card{position:relative}
+  .list-labelbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + 12px + env(safe-area-inset-bottom));
+    z-index:35;display:flex;align-items:center;gap:10px;background:var(--black);color:#fff;border-radius:999px;
+    padding:9px 12px 9px 16px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;font-weight:800}
+  .list-labelbar span{color:var(--lime)}
+  .list-labelbar button{background:var(--lime);color:var(--lime-ink);font-weight:900;border-radius:999px;padding:7px 13px;font-size:12.5px}
+
+  /* ================= 인쇄 ================= */
+  #printArea{display:none}
+  #printArea .lb-page{background:#fff}
+  #printArea .lb-page svg{display:block}
+  #printArea .lb-a4{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  #printArea .lb-cell{padding:1mm;box-sizing:border-box}
+  @media print{
+    html,body{background:#fff !important;margin:0 !important;padding:0 !important}
+    body > *:not(#printArea){display:none !important}
+    #printArea{display:block !important}
+    #printArea .lb-page{page-break-after:always;break-after:page;margin:0;padding:0}
+    #printArea .lb-page:last-child{page-break-after:auto;break-after:auto}
+    .lb-svg{display:block}
+  }
+
 </style>
 </head>
 <body>
@@ -674,6 +732,59 @@
     </section>
 
     <!-- ===== 더보기 ===== -->
+
+    <!-- ===== QR 라벨 출력 ===== -->
+    <section class="page" id="page-labels">
+      <a class="back" href="#" data-home><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> 홈</a>
+      <div class="page-h">
+        <div><h2>🏷️ QR 라벨 출력</h2><p>네모닉 감열 라벨. 규격을 고르고 인쇄하세요.</p></div>
+        <span class="cnt" id="lbCount">0마리 선택</span>
+      </div>
+
+      <div class="sec-t" style="margin-top:2px"><h3>1. 규격</h3><span class="ln"></span></div>
+      <div class="lbl-sizes" id="lbSizes"></div>
+      <div class="lbl-custom" id="lbCustom" hidden>
+        <label>가로 (mm)<input id="lbW" type="number" min="20" max="210" step="1" value="76"></label>
+        <label>세로 (mm)<input id="lbH" type="number" min="10" max="297" step="1" value="50"></label>
+        <button class="btn btn-ghost btn-sm" id="lbApply" type="button">이 크기로 보기</button>
+      </div>
+
+      <div class="sec-t"><h3>2. 개체 선택</h3><span class="ln"></span></div>
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="lbQ" type="search" placeholder="이름·모프·부모 검색" autocomplete="off">
+        </div>
+        <div class="seg" id="lbFilter">
+          <button class="chip on" data-f="all">전체</button>
+          <button class="chip" data-f="available">분양가능</button>
+          <button class="chip" data-f="picked">선택만</button>
+        </div>
+        <div class="lbl-bulk">
+          <button class="btn btn-ghost btn-sm" id="lbAll" type="button">전체 선택</button>
+          <button class="btn btn-ghost btn-sm" id="lbNone" type="button">선택 해제</button>
+        </div>
+      </div>
+      <div class="lbl-list" id="lbList"></div>
+
+      <div class="lbl-actions">
+        <button class="btn btn-primary" id="lbPrint" type="button">🖨️ 프린터 설정 열기</button>
+        <button class="btn btn-ghost" id="lbPng" type="button">PNG 저장</button>
+      </div>
+
+      <div class="sec-t"><h3>3. 미리보기</h3><span class="ln"></span></div>
+      <div class="lbl-preview" id="lbPreview"></div>
+      <p class="login-note" style="margin-top:12px">1장당 1마리씩 인쇄됩니다. 매수 칸에서 장수를 늘릴 수 있어요. 감열식(흑백) 기준으로 굵은 선·고대비로 그립니다.</p>
+    </section>
+
+    <div class="list-labelbar" id="listLabelBar" hidden>
+      <span>0마리 선택</span>
+      <button type="button" id="listLabelGo">🏷️ 라벨 출력</button>
+    </div>
+
+    <div id="printArea"></div>
+    <style id="printStyle"></style>
+
     <section class="page" id="page-more">
       <div class="page-h"><div><h2>전체 메뉴</h2><p>업무 영역과 관리</p></div></div>
       <div class="menu" id="moreMenu"></div>
@@ -756,6 +867,7 @@
   </div>
   <div class="sheet-foot">
     <button class="btn btn-ghost" id="edCancel" style="flex:0 0 96px">닫기</button>
+    <button class="btn btn-ghost" id="edLabel" type="button" style="flex:0 0 auto;padding:13px 12px">🏷️ 이 개체 라벨</button>
     <button class="btn btn-primary" id="edSave">저장</button>
   </div>
 </div>
@@ -789,6 +901,7 @@
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div class="spin"></div></div>
 
+<script src="qr.js"></script>
 <script>
 /* =====================================================================
    설정
@@ -816,6 +929,7 @@ const STATUS_MAP = {};
 STATUS.forEach(s => STATUS_MAP[s.key] = s);
 
 const AREAS = [
+  { tab: 'labels', no: '00', name: 'QR 라벨 출력', desc: '네모닉 1·3인치 개체 라벨 인쇄', icon: 'tag' },
   { tab: 'list', no: '01', name: '개체관리리스트', desc: '상태·메모 조회 및 수정', icon: 'grid' },
   { tab: 'husbandry', no: '02', name: '허스번드리', desc: '산란·해칭 입력, 인큐 현황', icon: 'egg' },
   { tab: 'crm', no: '03', name: '코칭 CRM · 위탁계약', desc: '상담·위탁 현황과 메모', icon: 'chat' },
@@ -834,6 +948,7 @@ const ICONS = {
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11a3 3 0 1 0 0-6"/><path d="M17.5 20a5.5 5.5 0 0 0-3-4.9"/>',
+  tag: '<path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'
 };
 
@@ -973,6 +1088,7 @@ function goTab(tab) {
   if (tab === 'transfer') loadTransfer();
   if (tab === 'log') loadLog();
   if (tab === 'staff') loadStaff();
+  if (tab === 'labels' && window.GD_LABELS) window.GD_LABELS.init();
   if (tab === 'home') loadSummary();
 }
 $('tabs').addEventListener('click', (e) => {
@@ -1568,5 +1684,6 @@ $('apiSave').addEventListener('click', () => {
   }
 })();
 </script>
+<script src="labels.js"></script>
 </body>
 </html>
