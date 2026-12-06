@@ -46,7 +46,7 @@
     backdrop-filter:saturate(160%) blur(10px);border-bottom:1px solid var(--line-soft)}
   .head-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:92px}
   .brand{display:flex;align-items:center;gap:14px;min-width:0}
-  .brand .gk{width:70px;height:auto}
+  .brand .gk{width:80px;height:auto}
   .brand .divider{width:1px;height:40px;flex:0 0 1px;background:var(--line)}
   .brand .pt{display:flex;flex-direction:column;gap:5px;min-width:0}
   .brand .pk{width:86px;height:auto;display:block}
@@ -73,7 +73,7 @@
   .eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);
     font-size:11px;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--gray-900);margin-bottom:20px}
   .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(119,240,82,.22)}
-  .hero h1{font-size:clamp(34px,7vw,64px);letter-spacing:-0.045em}
+  .hero h1{font-family:var(--font-display);font-weight:900;font-size:clamp(34px,7vw,64px);letter-spacing:-0.03em}
   .hero h1 .lime{color:var(--lime-ink)}
   .hero h1 small{display:block;font-family:var(--font-sans);font-size:clamp(15px,2.4vw,20px);font-weight:700;
     letter-spacing:-0.02em;color:var(--gray-900);margin-top:14px;line-height:1.5}
@@ -104,10 +104,10 @@
   .cta:hover .go .arw{transform:translateX(4px)}
   .cta--main{background:var(--lime);}
   .cta--main .kicker{color:rgba(11,11,11,.6)}
-  .cta--main p{color:rgba(11,11,11,.68)}
+  .cta--main p{color:rgba(11,11,11,.78)}
   .cta--crew{background:var(--black);color:#fff;box-shadow:6px 6px 0 rgba(119,240,82,.55)}
   .cta--crew .kicker{color:var(--lime)}
-  .cta--crew p{color:rgba(255,255,255,.64)}
+  .cta--crew p{color:rgba(255,255,255,.72)}
   .cta--crew .go{color:#fff}
   .cta--crew .go .arw{color:var(--lime)}
   .cta .badge{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.16em;
@@ -161,7 +161,7 @@
 
   @media (max-width:760px){
     .head-inner{min-height:78px}
-    .brand .gk{width:58px}
+    .brand .gk{width:64px}
     .brand .pk{width:72px}
     .brand .divider{height:34px}
     .brand .in{font-size:8.5px;letter-spacing:.08em}
