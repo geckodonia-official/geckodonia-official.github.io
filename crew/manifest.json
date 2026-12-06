@@ -1,0 +1,14 @@
+{
+  "name": "GECKODONIA CREW",
+  "short_name": "게코도니아 크루",
+  "description": "게코도니아 크루 포털 — 개체관리리스트·허스번드리·코칭 CRM·위탁·계약서.",
+  "lang": "ko",
+  "start_url": "/crew/",
+  "display": "standalone",
+  "theme_color": "#0B0B0B",
+  "background_color": "#0B0B0B",
+  "icons": [
+    { "src": "/assets/crew-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/crew-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
