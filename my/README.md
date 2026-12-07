@@ -98,6 +98,15 @@ esbuild는 `ESBUILD=/path/to/esbuild`로 지정하거나 `toolchain/bin/esbuild`
 | `my_update_gecko` | id_token | 정보·공유 토글 |
 | `my_save_record` / `my_records` | id_token | 사육 기록 저장·조회 |
 | `my_crew_geckos` | 직원 토큰 | 크루용 조회(공유 규칙 적용) |
+| `my_crew_send_apk_mail` | 직원 토큰 | 손님에게 앱 설치 메일 발송(`email`·`name`). 45초 내 같은 주소는 건너뜀 |
 | `my_admin_status` | 센터장 토큰 | 시트 URL·건수·클라이언트 설정 여부 |
 
 시트는 첫 호출 때 자동 생성되고, 스크립트 속성 `MY_SPREADSHEET_ID`에 기록됩니다.
+
+## 6. 앱 설치 페이지 (/my/download/)
+
+- <https://geckodonia-official.github.io/my/download/> — 손님용 APK 설치 안내(모바일 기준).
+- 버튼: 「📥 Android 앱(.apk) 다운로드」(`geckodonia-my.apk` 직접) · 「🌐 아이폰 / 웹으로 바로 열기」(→ `/my/`)
+- 안내: 출처를 알 수 없는 앱 허용, Play 프로텍트 「무시하고 설치」, 아이폰 사파리 공유 → 홈 화면에 추가, 설치가 안 될 때 체크리스트.
+- APK 교체: `sites/geckodonia-official.github.io/my/download/geckodonia-my.apk` 파일만 새 빌드로 바꿔 커밋하면 된다(페이지 문구의 용량은 그에 맞춰 수정).
+- 크루는 `/crew/my/` 상단 바나 회원 카드의 「📱 앱 설치 메일」로 이 페이지 링크를 버튼형 메일로 보낸다. 백엔드 `my_crew_send_apk_mail`(배포 v11).
