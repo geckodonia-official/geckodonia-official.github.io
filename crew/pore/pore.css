@@ -328,6 +328,20 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
 }
 .lv-btn svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .lv-btn.on{background:#77F052;border-color:#77F052;color:#0F1A0C}
+/* 전/후면 전환 — 상단 닫기 옆 알약 버튼 */
+.lv-swap{
+  display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;flex:none;
+  border-radius:999px;background:rgba(6,10,5,.62);border:1px solid rgba(255,255,255,.18);
+  color:#EAF2E7;font-size:11px;font-weight:800;white-space:nowrap;
+}
+.lv-swap svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lv-swap[data-facing="user"] svg{color:var(--lime)}
+.lv-swap:active{transform:scale(.97)}
+.lv-swap[disabled]{opacity:.45}
+@media (max-width:380px){
+  .lv-swap{padding:0 9px}
+  .lv-swap b{display:none}
+}
 .lv-meter{
   margin-left:auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;
   background:rgba(6,10,5,.62);border:1px solid rgba(255,255,255,.14);

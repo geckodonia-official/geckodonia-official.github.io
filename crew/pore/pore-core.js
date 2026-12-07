@@ -31,6 +31,7 @@
     sliders: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    swap: '<svg viewBox="0 0 24 24"><path d="M20.5 12.5a8.5 8.5 0 0 1-15.8 3.6"/><path d="M4 21v-5h5"/><path d="M3.5 11.5a8.5 8.5 0 0 1 15.8-3.6"/><path d="M20 3v5h-5"/></svg>',
     focus: '<svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg>'
   };
 
@@ -107,7 +108,7 @@
   + '    </div>'
   + '  </section>'
   + '  <input type="file" id="fileAlbum" accept="image/*,video/*" hidden>'
-  + '  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>'
+  + '  <input type="file" id="fileCamera" accept="image/*" capture="user" hidden>'
 
   + '  <div class="zoomrow" id="zoomRow" hidden>'
   + '    <button class="zstep" id="zOut" aria-label="축소">−</button>'
@@ -244,6 +245,7 @@
   + '  <div class="focus-ring" id="focusRing" hidden></div>'
   + '  <div class="live-head">'
   + '    <button class="lv-btn" id="liveClose" aria-label="닫기">' + ICON.x + '</button>'
+  + '    <button class="lv-swap" id="flipCam" type="button" aria-label="전면(셀피) 카메라 사용 중 · 눌러서 후면으로 전환">' + ICON.swap + '<b>전/후면</b></button>'
   + '    <div class="lv-meter" id="liveScore"><i></i><b>—</b></div>'
   + '  </div>'
   + '  <div class="live-foot">'
@@ -360,8 +362,10 @@
     $('fileAlbum').addEventListener('change', onFilePicked);
 
     /* ---------------- 실시간 자동초점 촬영 ----------------
-       후면 카메라 미리보기에서 가이드 영역의 라플라시안 선명도와 프레임 흔들림을
-       재서, 초점이 맞고 손떨림이 일정 시간 멈추면 자동으로 찍는다.
+       기본은 전면(셀피) 카메라 — 미리보기에서 가이드 영역의 라플라시안 선명도와
+       프레임 흔들림을 재서, 초점이 맞고 손떨림이 일정 시간 멈추면 자동으로 찍는다.
+       상단 '전/후면' 버튼으로 전면(user) ↔ 후면(environment) 스트림을 바로 바꾼다.
+       미리보기는 좌우반전하지 않는다 — 보이는 그대로가 저장 사진이 되도록.
        권한 거부·미지원이면 기존 파일 카메라(input capture)로 내려간다. */
     var SHARP_MIN = 55;     /* 라플라시안 분산 — 낮으면 흐림 */
     var MOTION_MAX = 8;     /* 프레임 간 평균 차이 — 높으면 흔들림 */
@@ -374,7 +378,8 @@
     var SOFT_MS = 1100;     /* 초점이 이만큼 계속 흐리면 렌즈·바닥을 닦으라고 안내 */
     var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
                last: 0, stillAt: 0, softAt: 0, cv: null, ctx: null, prev: null, gray: null,
-               base: null, baseScore: 0, baseAt: 0, t0: 0 };
+               base: null, baseScore: 0, baseAt: 0, t0: 0,
+               facing: 'user', switching: false, deviceId: '', gen: 0 };
 
     /* 실시간 코칭 멘트 — 분석값에 따라 카메라 가이드 바로 아래에 띄운다.
        포토박스에서는 카메라–아크릴 거리가 고정이라 거리 조절 대신
@@ -401,35 +406,82 @@
     }
     function liveHint(txt) { coach(txt, ''); }
 
-    function openLive() {
-      var md = navigator.mediaDevices;
-      if (!md || !md.getUserMedia) {
-        toast('이 기기에서는 실시간 카메라를 열 수 없습니다 · 기본 카메라로 엽니다', 'err');
-        setTimeout(function () { $('fileCamera').click(); }, 350);
-        return;
+    function camStop() {
+      if (LV.stream) {
+        try { LV.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        LV.stream = null;
       }
-      LV.alive = true;
+      var v = $('liveVideo');
+      try { v.pause(); } catch (e) {}
+      try { v.srcObject = null; } catch (e) {}
+    }
+
+    /* 카메라를 (다시) 열 때마다 기준 배경·흔들림·초점 상태를 처음으로 되돌린다.
+       gen을 올려 전환 전에 시작한 캡처 결과가 뒤늦게 끼어들지 않게 한다. */
+    function resetLive() {
+      LV.gen++;
+      if (LV.raf) { cancelAnimationFrame(LV.raf); LV.raf = 0; }
       LV.stillAt = 0; LV.softAt = 0; LV.prev = null; LV.busy = false; LV.last = 0;
       LV.base = null; LV.baseScore = 0; LV.baseAt = 0; LV.t0 = 0;
-      $('liveCam').hidden = false;
-      document.body.style.overflow = 'hidden';
-      liveHint(MSG.open);
+      $('torch').hidden = true;
+      $('torch').classList.remove('on');
       $('liveGuide').classList.remove('lock');
       $('liveTarget').classList.remove('lock');
+      hintHtml = '';
+    }
+
+    /* 전/후면 버튼 — 지금 어느 카메라인지 읽어 주고, 전환 중에는 잠근다 */
+    function syncFlip() {
+      var b = $('flipCam');
+      if (!b) return;
+      var front = LV.facing !== 'environment';
+      b.setAttribute('data-facing', front ? 'user' : 'environment');
+      b.setAttribute('aria-label', front
+        ? '지금 전면(셀피) 카메라 · 눌러서 후면으로 전환'
+        : '지금 후면 카메라 · 눌러서 전면(셀피)으로 전환');
+    }
+
+    /* facing: 'user' = 전면(셀피) · 'environment' = 후면.
+       카메라를 바꿀 때는 먼저 기존 스트림을 닫는다 — 안드로이드에서
+       두 카메라를 동시에 열면 새 요청이 실패하는 기기가 많다. */
+    function startStream(mode, isSwitch) {
+      var md = navigator.mediaDevices;
+      var before = LV.deviceId;
+      camStop();
+      resetLive();
+      LV.facing = mode;
+      LV.switching = true;
+      syncFlip();
+      $('flipCam').disabled = true;
+      liveHint(isSwitch ? (mode === 'user' ? '전면(셀피) 카메라로 바꾸는 중…' : '후면 카메라로 바꾸는 중…') : MSG.open);
       md.getUserMedia({
         audio: false,
         video: {
-          facingMode: { ideal: 'environment' },
+          facingMode: { ideal: mode },
           width: { ideal: 1920 }, height: { ideal: 1080 },
           focusMode: { ideal: 'continuous' }
         }
       }).then(function (st) {
+        LV.switching = false;
+        $('flipCam').disabled = false;
         if (!LV.alive) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
         LV.stream = st;
         var v = $('liveVideo');
         v.srcObject = st;
         var p = v.play(); if (p && p.catch) p.catch(function () {});
         var tr = st.getVideoTracks()[0];
+        var stg = {};
+        try { stg = tr.getSettings ? tr.getSettings() : {}; } catch (e) { stg = {}; }
+        LV.deviceId = stg.deviceId || '';
+        LV.facing = stg.facingMode || mode;
+        syncFlip();
+        if (isSwitch) {
+          if (before && LV.deviceId && before === LV.deviceId) {
+            toast('이 기기에서는 전·후면 카메라를 바꿀 수 없습니다', 'err');
+          } else {
+            toast(LV.facing === 'user' ? '전면(셀피) 카메라로 전환' : '후면 카메라로 전환');
+          }
+        }
         try {
           var cap = tr.getCapabilities ? tr.getCapabilities() : {};
           if (cap.torch) $('torch').hidden = false;
@@ -440,22 +492,44 @@
         } catch (e) {}
         tick();
       }).catch(function () {
+        LV.switching = false;
+        $('flipCam').disabled = false;
+        if (isSwitch) {
+          /* 전환이 안 되면 처음 쓰던 카메라로 되돌린다 */
+          toast('카메라를 바꾸지 못해 이전 카메라로 돌아갑니다', 'err');
+          startStream(mode === 'user' ? 'environment' : 'user', false);
+          return;
+        }
         closeLive();
         toast('카메라를 열 수 없습니다 · 기본 카메라로 엽니다', 'err');
         setTimeout(function () { $('fileCamera').click(); }, 350);
       });
     }
 
+    function openLive() {
+      var md = navigator.mediaDevices;
+      if (!md || !md.getUserMedia) {
+        toast('이 기기에서는 실시간 카메라를 열 수 없습니다 · 기본 카메라로 엽니다', 'err');
+        setTimeout(function () { $('fileCamera').click(); }, 350);
+        return;
+      }
+      LV.alive = true;
+      $('liveCam').hidden = false;
+      document.body.style.overflow = 'hidden';
+      startStream('user', false);   /* 기본은 전면(셀피) */
+    }
+
+    function flipCam() {
+      if (!LV.alive || LV.switching) return;
+      startStream(LV.facing === 'environment' ? 'user' : 'environment', true);
+    }
+
     function closeLive() {
       LV.alive = false;
+      LV.switching = false;
+      LV.gen++;
       if (LV.raf) { cancelAnimationFrame(LV.raf); LV.raf = 0; }
-      if (LV.stream) {
-        try { LV.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-        LV.stream = null;
-      }
-      var v = $('liveVideo');
-      try { v.pause(); } catch (e) {}
-      try { v.srcObject = null; } catch (e) {}
+      camStop();
       $('liveCam').hidden = true;
       $('torch').hidden = true;
       $('torch').classList.remove('on');
@@ -611,12 +685,14 @@
       var v = $('liveVideo');
       if (!v.videoWidth || LV.busy) return;
       LV.busy = true;
+      var gen = LV.gen;   /* 촬영 중 전/후면을 바꾸면 이 결과는 버린다 */
       var c = document.createElement('canvas');
       var k = Math.min(1, MAXDIM / Math.max(v.videoWidth, v.videoHeight));
       c.width = Math.max(1, Math.round(v.videoWidth * k));
       c.height = Math.max(1, Math.round(v.videoHeight * k));
       c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
       var finish = function (blob) {
+        if (gen !== LV.gen) return;
         LV.busy = false;
         if (!blob) { toast('사진을 만들지 못했습니다', 'err'); return; }
         if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
@@ -816,7 +892,9 @@
     });
     $('bcVideo').addEventListener('seeked', bcSync);
 
-    $('pickLive').addEventListener('click', openLive);    $('liveClose').addEventListener('click', closeLive);
+    $('pickLive').addEventListener('click', function () { openLive(); });
+    $('liveClose').addEventListener('click', closeLive);
+    $('flipCam').addEventListener('click', flipCam);
     $('shutter').addEventListener('click', function () { captureFromLive(); });
     $('autoShot').addEventListener('click', function () {
       LV.on = !LV.on;
@@ -1690,7 +1768,8 @@
     }
 
     /* expose a little for testing */
-    window.__pore = { state: S, draw: draw, loadFile: loadFile, composeMemo: composeMemo, recommend: recommend, renderRec: renderRec };
+    window.__pore = { state: S, draw: draw, loadFile: loadFile, composeMemo: composeMemo, recommend: recommend, renderRec: renderRec,
+                      live: LV, openLive: openLive, flipCam: flipCam };
   }
 
   window.PORE = { mount: mount, composeMemo: composeMemo };
