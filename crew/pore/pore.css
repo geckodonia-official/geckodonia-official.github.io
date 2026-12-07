@@ -241,13 +241,13 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:40;opacity:0;pointer-events:none;transition:opacity .18s}
 .sheet-bg.on{opacity:1;pointer-events:auto}
 .sheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--panel);
-  border-top:1px solid var(--line-2);border-radius:18px 18px 0 0;
-  transform:translateY(102%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
+  position:fixed;left:50%;right:auto;bottom:0;z-index:41;background:var(--panel);
+  border-top:1px solid var(--line-2);border-radius:18px 18px 0 0;width:100%;max-width:560px;
+  transform:translate(-50%,102%);transition:transform .24s cubic-bezier(.2,.8,.2,1);
   max-height:88dvh;display:flex;flex-direction:column;
   padding-bottom:env(safe-area-inset-bottom);
 }
-.sheet.on{transform:translateY(0)}
+.sheet.on{transform:translate(-50%,0)}
 .sheet-h{display:flex;align-items:center;gap:10px;padding:15px 16px 10px;border-bottom:1px solid var(--line)}
 .sheet-h h3{font-size:15px;font-weight:800;flex:1}
 .sheet-h .x{width:32px;height:32px;border-radius:999px;display:grid;place-items:center}
@@ -262,6 +262,7 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
   width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;
 }
 .fld input:focus{outline:none;border-color:rgba(119,240,82,.45)}
+.fld input[type=range]{width:100%}
 .fld .row2{display:flex;gap:8px}
 .toggles{display:flex;gap:7px;margin-top:4px}
 .toggles .chip{flex:1;justify-content:center}

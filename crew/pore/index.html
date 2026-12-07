@@ -75,7 +75,10 @@
   function guard(r) {
     if (!r || r.ok !== true) {
       var msg = (r && r.error) || '요청을 처리하지 못했습니다.';
-      if (/로그인/.test(msg)) msg += ' 크루 포털에서 다시 로그인해 주세요.';
+      if (/로그인/.test(msg)) {
+        try { localStorage.removeItem(LS_TOKEN); } catch (e) {}
+        msg += ' 크루 포털에서 다시 로그인해 주세요.';
+      }
       throw new Error(msg);
     }
     return r;
