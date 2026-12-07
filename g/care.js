@@ -111,9 +111,15 @@
 
   /* ---------------- 통계·신호 ---------------- */
   function weightSeries() {
-    return S.records.filter(function (r) { return r.weight && Number(r.weight) > 0; })
-      .map(function (r) { return { date: r.date, w: Number(r.weight) }; })
-      .sort(function (a, b) { return dateKey(a.date) < dateKey(b.date) ? -1 : 1; });
+    /* records 는 최신순이므로, 같은 날짜는 뒤에 있을수록(오래된 기록) 앞으로 온다 */
+    return S.records
+      .map(function (r, i) { return { date: r.date, w: Number(r.weight), i: i }; })
+      .filter(function (r) { return r.w > 0; })
+      .sort(function (a, b) {
+        var ka = dateKey(a.date), kb = dateKey(b.date);
+        if (ka !== kb) return ka < kb ? -1 : 1;
+        return b.i - a.i;
+      });
   }
 
   function signalsOf() {
