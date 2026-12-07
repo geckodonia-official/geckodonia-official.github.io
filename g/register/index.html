@@ -175,6 +175,7 @@
           <div class="code" id="doneCid" style="font-size:16px;margin-top:6px">—</div>
         </div>
         <div class="url" id="doneUrl">—</div>
+        <p class="note" id="doneNote" hidden></p>
         <div style="display:grid;gap:8px;width:100%">
           <a class="g-btn g-btn--primary" id="doneCare" href="#">사육 수첩 열기 →</a>
           <a class="g-btn g-btn--dark" id="doneLabel" href="#">QR 라벨 인쇄 →</a>
@@ -381,6 +382,14 @@
           navigator.clipboard.writeText(t).then(function () { toast('링크를 복사했습니다'); }, function () { toast(t); });
         } else { toast(t); }
       };
+      var note = $('doneNote');
+      if (photoData && !res.photo) {
+        note.hidden = false;
+        note.textContent = '사진은 아직 저장되지 않았습니다. 상담으로 사진을 보내 주시면 등록해 드립니다.';
+      } else {
+        note.hidden = true;
+        note.textContent = '';
+      }
       $('doneBox').hidden = false;
       $('regForm').hidden = true;
       renderMine();
