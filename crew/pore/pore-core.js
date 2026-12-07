@@ -333,8 +333,10 @@
        재서, 초점이 맞고 손떨림이 일정 시간 멈추면 자동으로 찍는다.
        권한 거부·미지원이면 기존 파일 카메라(input capture)로 내려간다. */
     var SHARP_MIN = 55;     /* 라플라시안 분산 — 낮으면 흐림 */
-    var MOTION_MAX = 7;     /* 프레임 간 평균 차이 — 높으면 흔들림 */
-    var STILL_MS = 620;     /* 초점·정지 유지 시간 */
+    var MOTION_MAX = 8;     /* 프레임 간 평균 차이 — 높으면 흔들림 */
+    var STILL_MS = 170;     /* 초점·정지 유지 시간 (60ms 간격 3프레임 ≈ 0.18초) */
+    var FRAME_MS = 60;      /* 분석 간격 — 약 16fps, 게코가 움직이기 전에 잡는다 */
+    var BASE_MS = 600;      /* 카메라를 켜고 기준 배경을 잡는 시간 */
     var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
                last: 0, stillAt: 0, cv: null, ctx: null, prev: null, gray: null,
                base: null, baseScore: 0, baseAt: 0, t0: 0 };
@@ -405,7 +407,7 @@
       if (!LV.alive) return;
       LV.raf = requestAnimationFrame(tick);
       var now = (window.performance && performance.now) ? performance.now() : Date.now();
-      if (now - LV.last < 150) return;
+      if (now - LV.last < FRAME_MS) return;
       LV.last = now;
       analyze(now);
     }
@@ -414,7 +416,7 @@
       var v = $('liveVideo');
       var vw = v.videoWidth, vh = v.videoHeight;
       if (!vw || !vh) return;
-      var w = 180, h = 136;
+      var w = 160, h = 160;
       if (!LV.cv) {
         LV.cv = document.createElement('canvas');
         LV.ctx = LV.cv.getContext('2d', { willReadFrequently: true });
@@ -460,7 +462,7 @@
          가이드 안에 개체가 들어와 장면이 바뀔 때만 자동 촬영이 가능하다. */
       if (!LV.base) {
         if (!LV.t0) LV.t0 = now;
-        if (now - LV.t0 < 900) {
+        if (now - LV.t0 < BASE_MS) {
           liveHint('기준 배경 잡는 중… 잠시만요');
           $('liveGuide').classList.remove('lock');
           setMeter(score, false);
@@ -504,7 +506,7 @@
       if (!LV.stillAt) LV.stillAt = now;
       var held = now - LV.stillAt;
       if (held < STILL_MS) {
-        liveHint('초점 맞춤! · ' + (Math.max(0, STILL_MS - held) / 1000).toFixed(1) + '초만 더 고정');
+        liveHint('초점 맞춤! · 잠금…');
         return;
       }
       liveHint('초점 확인 · 촬영');
