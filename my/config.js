@@ -9,6 +9,6 @@
    ========================================================================== */
 window.GD_MY_CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec',
-  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_ID: '186688307664-mgcvtshj3tmoa5cff0ri3fgu85d39rmc.apps.googleusercontent.com',
   SITE: 'https://geckodonia-official.github.io'
 };
