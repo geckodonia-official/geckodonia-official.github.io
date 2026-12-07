@@ -198,6 +198,8 @@
   + '      <button class="chip" data-f="grayscale">흑백</button>'
   + '      <button class="chip" data-f="invert">반전</button>'
   + '      <button class="chip" data-f="sharpen">선명</button>'
+  + '      <button class="chip" data-f="flipx">↔ 좌우반전</button>'
+  + '      <button class="chip" data-f="flipy">↕ 상하반전</button>'
   + '    </div></div>'
   + '    <button class="btn ghost" data-f="reset" style="width:100%">' + ICON.undo + ' 보정 초기화</button>'
   + '    <p class="note" style="font-size:11px;color:var(--dim);margin:10px 2px 0;line-height:1.55">감마·선명은 원본에 한 번 계산해 두고, 밝기·대비는 화면에서 바로 조절합니다.</p>'
@@ -268,7 +270,7 @@
       zoom: 1, tx: 0, ty: 0,
       img: false,
       markers: [], show: true,
-      f: { bright: 100, contrast: 100, gamma: 1, gray: 0, inv: 0, sharp: 0 },
+      f: { bright: 100, contrast: 100, gamma: 1, gray: 0, inv: 0, sharp: 0, flipX: 0, flipY: 0 },
       result: '', note: '', spur: '', bulge: '', weight: '', hatch: '',
       manual: false, rec: null,
       item: null,
@@ -334,7 +336,8 @@
     var MOTION_MAX = 7;     /* 프레임 간 평균 차이 — 높으면 흔들림 */
     var STILL_MS = 620;     /* 초점·정지 유지 시간 */
     var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
-               last: 0, stillAt: 0, cv: null, ctx: null, prev: null, gray: null };
+               last: 0, stillAt: 0, cv: null, ctx: null, prev: null, gray: null,
+               base: null, baseScore: 0, baseAt: 0, t0: 0 };
 
     function liveHint(txt) { $('liveHint').textContent = txt; }
 
@@ -347,6 +350,7 @@
       }
       LV.alive = true;
       LV.stillAt = 0; LV.prev = null; LV.busy = false; LV.last = 0;
+      LV.base = null; LV.baseScore = 0; LV.baseAt = 0; LV.t0 = 0;
       $('liveCam').hidden = false;
       document.body.style.overflow = 'hidden';
       liveHint('카메라를 여는 중…');
@@ -452,31 +456,66 @@
       }
       LV.prev = new Float32Array(g);
 
+      /* 카메라를 켜자마자 1초 기준 배경을 잡는다.
+         가이드 안에 개체가 들어와 장면이 바뀔 때만 자동 촬영이 가능하다. */
+      if (!LV.base) {
+        if (!LV.t0) LV.t0 = now;
+        if (now - LV.t0 < 900) {
+          liveHint('기준 배경 잡는 중… 잠시만요');
+          $('liveGuide').classList.remove('lock');
+          setMeter(score, false);
+          return;
+        }
+        LV.base = new Float32Array(g);
+        LV.baseScore = score;
+        LV.baseAt = now;
+        LV.stillAt = 0;
+        liveHint('개체를 가이드 안에 가져다 대세요 · 자동 대기 중');
+        return;
+      }
+      /* 오래 기다리는 동안 폰이나 배경을 옮길 수 있으니 15초마다 기준을 다시 잡는다 */
+      if (LV.on && now - LV.baseAt > 15000 && !LV.busy) {
+        LV.base = new Float32Array(g);
+        LV.baseScore = score;
+        LV.baseAt = now;
+        LV.stillAt = 0;
+      }
+
+      var diff = 0;
+      for (i = 0; i < g.length; i++) diff += Math.abs(g[i] - LV.base[i]);
+      diff /= g.length;
+      var edgeUp = score > LV.baseScore * 1.35 && score - LV.baseScore > 12;
+      var present = diff >= 9 || edgeUp;
+
       var lit = lum > 26 && lum < 236;
       var sharp = score >= SHARP_MIN;
       var steady = motion <= MOTION_MAX;
-      var ok = lit && sharp && steady;
+      var ok = lit && present && sharp && steady;
 
       /* 표시 */
-      var guide = $('liveGuide');
-      guide.classList.toggle('lock', ok);
-      var meter = $('liveScore');
-      meter.className = 'lv-meter' + (ok ? ' ok' : (lit ? '' : ' dim'));
-      meter.querySelector('b').textContent = Math.round(score);
-      meter.querySelector('i').style.width = Math.min(100, Math.round(score / 1.6)) + '%';
+      $('liveGuide').classList.toggle('lock', ok);
+      setMeter(score, ok, lit);
 
       if (!lit) { liveHint('어둡습니다 · 밝은 곳이나 플래시를 써 주세요'); LV.stillAt = 0; return; }
-      if (!sharp) { liveHint('초점 맞추는 중… 가이드 안에 배를 맞춰 주세요'); LV.stillAt = 0; return; }
+      if (!present) { liveHint('자동 대기 중 · 개체를 가이드 안에 가져다 대세요 (지금 찍으려면 셔터)'); LV.stillAt = 0; return; }
+      if (!sharp) { liveHint('개체 감지 · 초점 맞추는 중…'); LV.stillAt = 0; return; }
       if (!steady) { liveHint('손떨림 · 잠시 멈춰 주세요'); LV.stillAt = 0; return; }
 
       if (!LV.stillAt) LV.stillAt = now;
       var held = now - LV.stillAt;
       if (held < STILL_MS) {
-        liveHint('좋아요 · ' + (Math.max(0, STILL_MS - held) / 1000).toFixed(1) + '초만 더 고정');
+        liveHint('초점 맞춤! · ' + (Math.max(0, STILL_MS - held) / 1000).toFixed(1) + '초만 더 고정');
         return;
       }
       liveHint('초점 확인 · 촬영');
       if (LV.on && !LV.busy) captureFromLive();
+    }
+
+    function setMeter(score, ok, lit) {
+      var meter = $('liveScore');
+      meter.className = 'lv-meter' + (ok ? ' ok' : (lit === false ? ' dim' : ''));
+      meter.querySelector('b').textContent = Math.round(score);
+      meter.querySelector('i').style.width = Math.min(100, Math.round(score / 1.6)) + '%';
     }
 
     function captureFromLive() {
@@ -664,7 +703,13 @@
       p.clearRect(0, 0, cw, ch);
       p.imageSmoothingEnabled = s < 2.4;
       if (p.imageSmoothingQuality !== undefined) p.imageSmoothingQuality = 'high';
-      p.drawImage(S.work, S.tx, S.ty, S.iw * s, S.ih * s);
+      /* 거울 포토박스 대비 상하·좌우반전 — 표시만 뒤집고 원본은 그대로 둔다. */
+      var dw = S.iw * s, dh = S.ih * s;
+      p.save();
+      p.translate(S.tx + dw / 2, S.ty + dh / 2);
+      p.scale(S.f.flipX ? -1 : 1, S.f.flipY ? -1 : 1);
+      p.drawImage(S.work, -dw / 2, -dh / 2, dw, dh);
+      p.restore();
 
       var m = marks.getContext('2d');
       m.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -675,7 +720,9 @@
       var n = S.markers.length;
       for (var i = 0; i < n; i++) {
         var mk = S.markers[i];
-        var x = S.tx + mk.x * S.iw * s, y = S.ty + mk.y * S.ih * s;
+        var nx = S.f.flipX ? 1 - mk.x : mk.x;
+        var ny = S.f.flipY ? 1 - mk.y : mk.y;
+        var x = S.tx + nx * S.iw * s, y = S.ty + ny * S.ih * s;
         if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
         m.beginPath();
         m.arc(x, y, 8, 0, Math.PI * 2);
@@ -799,6 +846,9 @@
       var s = S.fit * S.zoom;
       var ix = (cx - r.left - S.tx) / s, iy = (cy - r.top - S.ty) / s;
       var nx = ix / S.iw, ny = iy / S.ih;
+      /* 화면이 반전되어 있어도 마커는 원본 사진 좌표로 저장한다 */
+      if (S.f.flipX) nx = 1 - nx;
+      if (S.f.flipY) ny = 1 - ny;
       if (nx < -0.02 || ny < -0.02 || nx > 1.02 || ny > 1.02) return;
       S.markers.push({ x: Math.min(1, Math.max(0, nx)), y: Math.min(1, Math.max(0, ny)) });
       if (!S.show) { S.show = true; }
@@ -851,8 +901,10 @@
         if (k === 'grayscale') b.classList.toggle('on', !!f.gray);
         else if (k === 'invert') b.classList.toggle('on', !!f.inv);
         else if (k === 'sharpen') b.classList.toggle('on', !!f.sharp);
+        else if (k === 'flipx') b.classList.toggle('on', !!f.flipX);
+        else if (k === 'flipy') b.classList.toggle('on', !!f.flipY);
       });
-      var custom = f.gray || f.inv || f.sharp || f.bright !== 100 || f.contrast !== 100 || f.gamma !== 1;
+      var custom = f.gray || f.inv || f.sharp || f.flipX || f.flipY || f.bright !== 100 || f.contrast !== 100 || f.gamma !== 1;
       document.querySelectorAll('[data-f="panel"]').forEach(function (b) {
         b.classList.toggle('on', !!custom);
         var i = b.querySelector('i'); if (i) i.hidden = !custom;
@@ -870,7 +922,7 @@
       var k = b.getAttribute('data-f');
       if (k === 'panel') { sheet('filterSheet'); return; }
       if (k === 'reset') {
-        S.f = { bright: 100, contrast: 100, gamma: 1, gray: 0, inv: 0, sharp: 0 };
+        S.f = { bright: 100, contrast: 100, gamma: 1, gray: 0, inv: 0, sharp: 0, flipX: 0, flipY: 0 };
         S.edge = null;
         syncFilters(); process();
         toast('보정을 초기화했습니다');
@@ -878,6 +930,8 @@
       }
       if (k === 'grayscale') S.f.gray = S.f.gray ? 0 : 1;
       if (k === 'invert') S.f.inv = S.f.inv ? 0 : 1;
+      if (k === 'flipx') { S.f.flipX = S.f.flipX ? 0 : 1; syncFilters(); draw(); return; }
+      if (k === 'flipy') { S.f.flipY = S.f.flipY ? 0 : 1; syncFilters(); draw(); return; }
       if (k === 'sharpen') { S.f.sharp = S.f.sharp ? 0 : 1; syncFilters(); process(); return; }
       syncFilters();
     });
