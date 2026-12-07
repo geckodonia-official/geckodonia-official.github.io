@@ -5,6 +5,8 @@
 
 - 주소: <https://geckodonia-official.github.io/my/>
 - 미리보기(로그인 없이 화면만): <https://geckodonia-official.github.io/my/?demo=1>
+- 승인 화면 미리보기: `?preview=pending` · `?preview=blocked`
+- 크루 승인 관리: <https://geckodonia-official.github.io/crew/my/> (크루 포털 09번 메뉴)
 - 백엔드: `work/geckodonia-staff-gas/My.gs` (Apps Script 프로젝트 `게코도니아 직원포털 API`의 별도 파일)
 - 데이터: 스프레드시트 **`게코도니아 내 개체함 (/my/)`** — 탭 `고객개체함` / `고객등록개체` / `고객사육기록`
   (기존 `/g/`의 `고객사육수첩`·`고객등록개체` 탭은 **건드리지 않습니다**)
@@ -13,7 +15,7 @@
 
 `config.js`의 `GOOGLE_CLIENT_ID` 한 줄이 비어 있으면 로그인 버튼이 나오지 않고, 화면에는 안내 배너와 **미리보기**가 뜹니다.
 
-> **2026-12-07 설정 완료.** 클라이언트 ID `186688307664-mgcvtshj3tmoa5cff0ri3fgu85d39rmc.apps.googleusercontent.com` (프로젝트 `Geckodonia My Portal`)을 `config.js`와 Apps Script `My.gs`(배포 v9) 양쪽에 넣었습니다. 아래는 나중에 클라이언트를 다시 발급할 때를 위한 순서입니다.
+> **2026-12-07 설정 완료.** 클라이언트 ID `186688307664-mgcvtshj3tmoa5cff0ri3fgu85d39rmc.apps.googleusercontent.com` (프로젝트 `Geckodonia My Portal`)을 `config.js`와 Apps Script `My.gs`(배포 v9, 이후 v10) 양쪽에 넣었습니다. 아래는 나중에 클라이언트를 다시 발급할 때를 위한 순서입니다.
 
 발급 순서 (센터장 계정 `eunseok.ji@petkodonia.com`):
 
@@ -35,7 +37,26 @@
 
 - 손님 API는 모두 `id_token`을 서버에서 검증해 `sub`를 꺼내 씁니다. 본문으로 보낸 `owner_sub`는 신뢰하지 않습니다.
 - `aud` 불일치·이메일 미인증·만료 토큰은 거부합니다.
-- **크루 비노출**: `my_crew_geckos`(직원 토큰 필요)는 `linked_geckodonia_id`가 있거나 `share_with_crew=TRUE`인 개체만, 그 개체의 기록만 돌려줍니다. 비공개 개인 개체는 시트에만 남고 크루 화면에는 나오지 않습니다.
+- **크루 비노출**: `my_crew_geckos`(직원 토큰 필요)는 `linked_geckodonia_id`가 있거나 `share_with_crew=TRUE`인 개체만, 그 개체의 기록만 돌려줍니다. 비공개 개인 개체는 시트에만 남고 크루 화면에는 나오지 않습니다. 승인 전·차단된 손님의 개체도 내보내지 않습니다.
+
+## 2-1. 멤버십 승인제 (2026-12-07 추가, 배포 v10 / MY 1.1.0)
+
+손님은 처음 구글 로그인하면 **승인 대기(pending)** 로 만들어지고, 크루가 승인해야 내 개체함이 열립니다.
+
+- **시트 `고객개체함` 열**: `owner_sub · email · display_name · phone · created_at · updated_at · status · approved_at · approved_by · memo`
+  - `status` = `pending` | `approved` | `blocked` (빈값은 승인제 이전 계정으로 보고 `approved`)
+  - 기존 6열 시트는 첫 호출 때 자동으로 10열로 늘어나고, 이미 있던 행은 `approved`(approved_by `기존 계정 승계`)로 남습니다.
+- **자동 승인**: `eunseok.ji@petkodonia.com` · `conellion@gmail.com` 은 최초 로그인 시 바로 `approved`.
+- **API**
+  | action | 동작 |
+  |---|---|
+  | `my_me` | `owner`(+`status`·`approved_at`·`approved_by`·`memo`)를 돌려주고, 승인 전이면 `geckos`/`records`를 빈 배열로 내려줍니다(`gate: pending|blocked`) |
+  | `my_update_owner` | 승인 대기 중에도 본인 **이름·연락처·메모** 저장 가능(차단 계정은 거부) |
+  | `my_save_gecko`·`my_link_gecko`·`my_update_gecko`·`my_save_record`·`my_records` | 승인 전이면 `{"ok":false,"code":"approval_pending","error":"크루 승인 후 이용할 수 있습니다."}` / 차단이면 `code: owner_blocked` |
+  | `my_crew_owners` | (크루 토큰) 전체 손님 목록 — `pid`(owner_sub 대신 쓰는 안전 ID)·email·이름·연락처·메모·status·승인일·승인자·보유 개체 수, 대기 우선 정렬 |
+  | `my_crew_set_owner_status` | (크루 토큰) `pid` 또는 `email` + `status`로 한 명씩 승인/보류/차단, `수정로그`에 기록 |
+- **손님 화면**: 로그인 후 `pending`이면 「이용 승인 대기 중」 화면(이름·연락처·메모 저장 + 승인 확인 새로고침), `blocked`면 이용 제한 안내, `approved`면 기존 화면.
+- **크루 화면** `/crew/my/`: 「회원 승인」 탭(승인 대기 N명 배지) + 「손님 개체 조회」 탭. 카드에서 **승인 / 보류 / 차단** 원클릭.
 
 ## 3. 화면
 
@@ -58,6 +79,12 @@ python3 my/build.py          # src/app.js → dist/app.min.js (esbuild, 없으�
 
 `index.html`은 `dist/app.min.js`만 부릅니다. 원본은 `src/app.js`.
 esbuild는 `ESBUILD=/path/to/esbuild`로 지정하거나 `toolchain/bin/esbuild`에 두면 자동으로 씁니다.
+
+## 5. 검증 (2026-12-07)
+
+- 단위(가짜 시트·Playwright): `python3 work/my-gas-test/run_test_gate.py` — 6열→10열 승계, 신규=pending, 관리자 자동 승인, 대기 중 5개 API 차단(`approval_pending`), 대기 중 이름·연락처·메모 저장, 크루 목록/승인/보류/차단, 차단 시 `owner_blocked`, 차단 손님 개체 비노출, 센터장 카운트 — **전부 통과(오류 0)**.
+- 화면: `python3 work/my-gas-test/qa_gate_local.py`(승인·차단 화면), `python3 work/my-gas-test/qa_crew_local.py`(승인 탭 클릭 흐름).
+- 라이브: 배포 v10 `?action=my_ping` → `version 1.1.0`, `my_crew_owners`/`my_admin_status` 정상 응답.
 
 ## 5. API (Apps Script `?action=`)
 

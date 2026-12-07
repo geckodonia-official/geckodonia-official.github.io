@@ -82,6 +82,53 @@
     </div>
   </section>
 
+  <!-- ================= 승인 대기 ================= -->
+  <section class="gate" id="pending" hidden>
+    <div class="wrap">
+      <div class="gate-hero">
+        <span class="eyebrow">Membership · Approval</span>
+        <h1>이용 승인 대기 중<em>.</em></h1>
+        <p>내 개체함은 <b>크루 승인 후</b> 열립니다. 아래 정보를 확인하고 저장해 주세요. 매장·크루가 확인하면 바로 이용하실 수 있습니다.</p>
+      </div>
+      <div class="gate-body">
+        <h2>승인 신청 정보</h2>
+        <div class="field"><label for="pendName">이름</label><input class="inp" id="pendName" maxlength="40" autocomplete="name"></div>
+        <div class="field"><label for="pendPhone">연락처 <span class="opt">선택</span></label><input class="inp" id="pendPhone" inputmode="tel" maxlength="30" placeholder="010-0000-0000" autocomplete="tel"></div>
+        <div class="field"><label for="pendMemo">메모 <span class="opt">선택</span></label><textarea class="inp" id="pendMemo" maxlength="300" placeholder="예: 백숙이 분양받았습니다 · 크루 확인용"></textarea></div>
+        <button type="button" class="btn btn--primary" id="pendSave" style="width:100%;margin-top:12px">신청 정보 저장</button>
+        <p class="msg" id="pendMsg"></p>
+        <div class="btn-row" style="margin-top:6px">
+          <button type="button" class="btn" id="pendRefresh">승인 확인 (새로고침)</button>
+          <button type="button" class="btn btn--ghost" id="pendLogout">로그아웃</button>
+        </div>
+        <p class="gate-note">
+          매장·크루 확인 후 승인되면 <b>승인 확인</b>만 누르면 바로 이용하실 수 있습니다.<br>
+          문의 <a href="tel:01081036240" style="font-weight:800;color:var(--gray-900);border-bottom:1px solid var(--line)">010-8103-6240</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 이용 제한 ================= -->
+  <section class="gate" id="blocked" hidden>
+    <div class="wrap">
+      <div class="gate-hero">
+        <span class="eyebrow">Membership · Restricted</span>
+        <h1>이용이 제한된 계정<em>.</em></h1>
+        <p>내 개체함 이용이 잠시 제한되어 있습니다. 매장·크루에 문의해 주시면 바로 확인해 드리겠습니다. 개체·사육 기록은 그대로 보관되어 있습니다.</p>
+      </div>
+      <div class="gate-body">
+        <h2>문의</h2>
+        <p class="tiny">GECKODONIA IN 펫코도니아 파충류센터 · 6F · 10:00 – 21:00</p>
+        <div class="btn-row" style="margin-top:12px">
+          <a class="btn btn--primary" href="tel:01081036240">010-8103-6240 전화</a>
+          <a class="btn btn--ghost" href="../consult/">상담 문의</a>
+        </div>
+        <button type="button" class="btn btn--ghost" id="blockedLogout" style="width:100%;margin-top:8px">로그아웃</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= 로그인 후 ================= -->
   <section id="app" hidden>
     <div class="wrap">
@@ -233,6 +280,6 @@
 <script src="config.js?v=20261207c"></script>
 <script src="../crew/qr.js"></script>
 <script src="../g/label.js?v=20261207a"></script>
-<script src="dist/app.min.js?v=20261207b"></script>
+<script src="dist/app.min.js?v=20261207c"></script>
 </body>
 </html>

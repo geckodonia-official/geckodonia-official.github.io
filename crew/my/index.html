@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>손님 개체 조회 | 게코도니아 크루</title>
+<title>손님 승인·개체 조회 | 게코도니아 크루</title>
 <meta name="theme-color" content="#0B0B0B">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="../../manifest.json">
@@ -14,13 +14,14 @@
 <style>
 :root{
   --black:#0B0B0B;--ink:#111;--gray-900:#222;--gray-700:#3A3A3A;--gray-600:#6B6B6B;--gray-400:#9A9A9A;
-  --line:#E2E2DF;--line-soft:#EDEAE4;--paper:#fff;--bg:#F5F5F2;--lime:#77F052;--lime-deep:#5EDB38;--lime-ink:#2F7A1D;--red:#D6402F;
+  --line:#E2E2DF;--line-soft:#EDEAE4;--paper:#fff;--bg:#F5F5F2;--lime:#77F052;--lime-deep:#5EDB38;--lime-ink:#2F7A1D;--red:#D6402F;--amber:#C98A00;
   --sans:"Noto Sans KR","Apple SD Gothic Neo",-apple-system,system-ui,sans-serif;--display:"Archivo","Noto Sans KR",sans-serif;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit}
+[hidden]{display:none !important}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 header{position:sticky;top:0;z-index:20;background:var(--black);color:#fff}
 header .wrap{display:flex;align-items:center;gap:10px;min-height:56px}
@@ -30,24 +31,55 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
 .hero{padding:16px 0 4px}
 .hero h1{font-size:20px;font-weight:900;letter-spacing:-.03em;margin:0}
 .hero p{margin:5px 0 0;font-size:12px;color:var(--gray-600);line-height:1.6}
+
+/* 탭 */
+.mtabs{display:flex;gap:6px;margin:14px 0 2px}
+.mtabs button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 10px;border-radius:11px;border:1.5px solid var(--line);background:var(--paper);font-size:13px;font-weight:800;color:var(--gray-700)}
+.mtabs button.on{background:var(--black);border-color:var(--black);color:#fff}
+.mtabs .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:900;font-family:var(--display)}
+.mtabs button.on .cnt{background:var(--lime);color:#0B0B0B}
+
 .search{display:flex;gap:8px;margin:12px 0 4px}
 .search input{flex:1;padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);font-size:15px}
 .search input:focus{outline:none;border-color:var(--black)}
 .search button{padding:0 16px;border-radius:11px;border:1.5px solid var(--black);background:var(--black);color:#fff;font-weight:800;font-size:13px}
 .rule{margin:10px 0 0;font-size:11px;color:var(--gray-600);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:9px 11px;line-height:1.55}
+.sum{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12px;color:var(--gray-700);flex-wrap:wrap}
+.sum b{font-family:var(--display);font-weight:900;color:var(--ink)}
+.sum .ref{margin-left:auto;font-size:11.5px;font-weight:800;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px}
+.filters{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.filters button{padding:7px 11px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:11.5px;font-weight:800;color:var(--gray-700)}
+.filters button.on{background:var(--black);border-color:var(--black);color:#fff}
+
 .list{display:grid;gap:10px;margin:12px 0 30px}
 .card{background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:13px}
 .card .top{display:flex;gap:11px;align-items:center}
-.card .ph{flex:none;width:54px;height:54px;border-radius:10px;overflow:hidden;background:#F2F2EE;display:grid;place-items:center;font-size:22px;color:#bbb}
+.card .ph{flex:none;width:46px;height:46px;border-radius:10px;overflow:hidden;background:#F2F2EE;display:grid;place-items:center;font-size:19px;color:#bbb}
 .card .ph img{width:100%;height:100%;object-fit:cover}
 .card h3{margin:0;font-family:var(--display);font-size:15px;font-weight:900;letter-spacing:-.01em;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.card .meta{font-size:11.5px;color:var(--gray-600);margin-top:2px}
+.card .meta{font-size:11.5px;color:var(--gray-600);margin-top:2px;word-break:break-all}
 .badge{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--gray-700)}
 .badge.link{background:#F1FFEA;border-color:#BFE9AB;color:var(--lime-ink)}
 .badge.share{background:var(--black);border-color:var(--black);color:var(--lime)}
+
+/* 승인 상태 */
+.st{font-size:10px;font-weight:900;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--gray-700);white-space:nowrap}
+.st--pending{background:#FFF6DE;border-color:#F0DCA4;color:var(--amber)}
+.st--approved{background:#F1FFEA;border-color:#BFE9AB;color:var(--lime-ink)}
+.st--blocked{background:#FDECEA;border-color:#F3C4BE;color:var(--red)}
 .owner{margin-top:9px;font-size:12px;color:var(--gray-700);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .owner b{color:var(--ink)}
 .owner a{font-weight:800;color:var(--lime-ink)}
+.memo{margin-top:8px;font-size:12px;color:var(--gray-700);background:#FBFAF7;border:1px dashed var(--line);border-radius:9px;padding:8px 10px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.appr{margin-top:7px;font-size:10.5px;color:var(--gray-400)}
+.acts{display:flex;gap:7px;margin-top:11px}
+.acts button{flex:1;padding:10px 8px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:12.5px;font-weight:900;color:var(--gray-700)}
+.acts button.go{background:var(--lime);border-color:var(--black);color:#0B0B0B}
+.acts button.hold{background:#fff;border-color:var(--black);color:var(--ink)}
+.acts button.stop{background:#fff;border-color:#F3C4BE;color:var(--red)}
+.acts button:disabled{opacity:.45;cursor:not-allowed}
+.acts button.busy{opacity:.6}
+
 .recs{margin-top:9px;border-top:1px solid var(--line-soft);padding-top:8px;display:grid;gap:5px}
 .rec{font-size:12px;color:var(--gray-700);display:flex;gap:8px}
 .rec .d{flex:none;width:44px;color:var(--gray-400);font-weight:800;font-family:var(--display);font-size:10.5px;padding-top:2px}
@@ -56,35 +88,59 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:11px;border:1.5px solid var(--black);background:#fff;font-weight:800;font-size:13px}
 .btn.primary{background:var(--lime)}
-.busy{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--black);color:#fff;font-size:12px;font-weight:800;padding:10px 16px;border-radius:999px;display:none}
+.busy{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--black);color:#fff;font-size:12px;font-weight:800;padding:10px 16px;border-radius:999px;display:none;z-index:50}
 .busy.on{display:block}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:var(--lime);color:#0B0B0B;font-size:12.5px;font-weight:900;padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <span class="b"><i>MY</i> 손님 개체 조회</span>
+    <span class="b"><i>MY</i> 손님 관리</span>
     <a class="back" href="../">크루 포털</a>
   </div>
 </header>
 
 <div class="wrap">
   <div class="hero">
-    <h1>손님이 공개한 개체</h1>
-    <p>상담·호텔링 때 손님 개체의 사육 기록을 확인합니다.</p>
+    <h1>손님 승인 · 개체 조회</h1>
+    <p>가입한 손님을 승인하고, 손님이 공개한 개체·사육 기록을 확인합니다.</p>
   </div>
 
-  <div class="search">
-    <input id="q" type="search" placeholder="개체명 · 모프 · 보호자 이름" autocomplete="off">
-    <button id="qBtn" type="button">검색</button>
+  <div class="mtabs" id="mtabs">
+    <button type="button" data-tab="approve" class="on">회원 승인 <span class="cnt" id="cntPending" hidden>0</span></button>
+    <button type="button" data-tab="geckos">손님 개체 조회</button>
   </div>
-  <p class="rule">🔒 <b>게코도니아 연동 개체</b>와 손님이 <b>크루 공개를 켠 개체</b>만 보입니다. 비공개 개인 개체는 손님 계정에만 남고 이 화면에 나오지 않습니다.</p>
 
-  <div class="list" id="list"></div>
-  <div id="state"></div>
+  <!-- ============ 회원 승인 관리 ============ -->
+  <section id="tab-approve">
+    <p class="rule">✅ <b>승인</b>하면 손님의 내 개체함이 바로 열립니다. <b>보류</b>는 다시 ‘승인 대기’로 되돌리고, <b>차단</b>은 손님 이용을 막습니다. 모든 변경은 크루 이름으로 수정로그에 남습니다.</p>
+    <div class="sum" id="ownerSum"></div>
+    <div class="filters" id="ownerFilters">
+      <button type="button" data-f="all" class="on">전체</button>
+      <button type="button" data-f="pending">승인 대기</button>
+      <button type="button" data-f="approved">승인됨</button>
+      <button type="button" data-f="blocked">차단</button>
+    </div>
+    <div class="list" id="ownerList"></div>
+    <div id="ownerState"></div>
+  </section>
+
+  <!-- ============ 손님 개체 조회 ============ -->
+  <section id="tab-geckos" hidden>
+    <div class="search">
+      <input id="q" type="search" placeholder="개체명 · 모프 · 보호자 이름" autocomplete="off">
+      <button id="qBtn" type="button">검색</button>
+    </div>
+    <p class="rule">🔒 <b>게코도니아 연동 개체</b>와 손님이 <b>크루 공개를 켠 개체</b>만 보입니다. 비공개 개인 개체는 손님 계정에만 남고 이 화면에 나오지 않습니다.</p>
+    <div class="list" id="list"></div>
+    <div id="state"></div>
+  </section>
 </div>
 
 <div class="busy" id="busy">불러오는 중…</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -96,9 +152,108 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function busy(on){$('busy').className='busy'+(on?' on':'')}
   function fmt(d){return String(d||'').replace(/^(\d{4})-(\d{2})-(\d{2})/,function(_,y,m,dd){return y+'.'+m+'.'+dd})}
+  function fmtDay(d){var s=String(d||'');return s?fmt(s.slice(0,10)):''}
   function sex(v){v=String(v||'').toLowerCase();return v==='male'?'수컷':(v==='female'?'암컷':'미구분')}
   var TYPES={feeding:'급여',weight:'체중',shed:'탈피',mating:'메이팅',laying:'산란',hatching:'해칭',note:'메모'};
+  var STLABEL={pending:'승인 대기',approved:'승인됨',blocked:'차단'};
+  var toastT=null;
+  function toast(msg){var t=$('toast');t.textContent=msg;t.className='toast on';clearTimeout(toastT);toastT=setTimeout(function(){t.className='toast'},2600)}
+  function needLogin(){
+    $('ownerList').innerHTML='';$('list').innerHTML='';
+    $('ownerState').innerHTML='<div class="empty"><b>크루 로그인이 필요합니다</b>크루 포털에서 먼저 로그인해 주세요.'+
+      '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
+    $('cntPending').hidden=true;
+  }
 
+  function post(action, extra){
+    var body={action:action,token:TOKEN};
+    if(extra)Object.keys(extra).forEach(function(k){body[k]=extra[k]});
+    return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'})
+      .then(function(r){return r.text()})
+      .then(function(t){
+        var d;try{d=JSON.parse(t)}catch(e){throw new Error('서버 응답을 읽을 수 없습니다.')}
+        if(!d.ok)throw new Error(d.error||'요청을 처리하지 못했습니다.');
+        return d;
+      });
+  }
+
+  /* ---------------- 회원 승인 ---------------- */
+  var OWNERS=[],FILTER='all';
+
+  function stPill(s){return '<span class="st st--'+esc(s)+'">'+esc(STLABEL[s]||s)+'</span>'}
+
+  function ownerCard(o){
+    var memo=o.memo?'<div class="memo">'+esc(o.memo)+'</div>':'';
+    var appr=o.approved_at?('승인 '+fmtDay(o.approved_at)+(o.approved_by?' · '+esc(o.approved_by):'')):'';
+    var acts=''+
+      '<button type="button" class="go" data-act="approved"'+(o.status==='approved'?' disabled':'')+'>승인</button>'+
+      '<button type="button" class="hold" data-act="pending"'+(o.status==='pending'?' disabled':'')+'>보류</button>'+
+      '<button type="button" class="stop" data-act="blocked"'+(o.status==='blocked'?' disabled':'')+'>차단</button>';
+    return '<article class="card" data-pid="'+esc(o.pid)+'">'+
+      '<div class="top"><div class="ph">👤</div>'+
+        '<div style="min-width:0;flex:1">'+
+          '<h3>'+esc(o.display_name||'이름 없음')+stPill(o.status)+'</h3>'+
+          '<div class="meta">'+esc(o.email||'이메일 없음')+'</div>'+
+        '</div></div>'+
+      '<div class="owner">📞 '+(o.phone?'<a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a>':'<span style="color:var(--gray-400)">연락처 없음</span>')+
+        ' · 가입 '+esc(fmtDay(o.created_at))+' · 개체 <b>'+Number(o.geckos||0)+'</b>마리</div>'+
+      memo+
+      '<div class="acts">'+acts+'</div>'+
+      (appr?'<div class="appr">'+appr+'</div>':'')+
+    '</article>';
+  }
+
+  function renderOwners(){
+    var pend=OWNERS.filter(function(o){return o.status==='pending'}).length;
+    var appr=OWNERS.filter(function(o){return o.status==='approved'}).length;
+    var blk=OWNERS.filter(function(o){return o.status==='blocked'}).length;
+    $('cntPending').hidden=pend===0;
+    $('cntPending').textContent=pend;
+    $('ownerSum').innerHTML='<b>'+OWNERS.length+'</b>명 · 승인 대기 <b>'+pend+'</b> · 승인됨 '+appr+' · 차단 '+blk+
+      '<button type="button" class="ref" id="ownerRefresh">↻ 새로고침</button>';
+    $('ownerState').innerHTML='';
+    var list=OWNERS.filter(function(o){return FILTER==='all'||o.status===FILTER});
+    $('ownerList').innerHTML=list.length?list.map(ownerCard).join('') :
+      '<div class="empty"><b>'+(FILTER==='all'?'아직 가입한 손님이 없습니다':(STLABEL[FILTER]+' 손님이 없습니다'))+'</b>'+
+      '손님이 <b>내 개체함(/my/)</b>에서 구글로 로그인하면 이곳에 나타납니다.</div>';
+    var rf=$('ownerRefresh');
+    if(rf)rf.onclick=loadOwners;
+  }
+
+  function loadOwners(){
+    if(!TOKEN){needLogin();return Promise.resolve();}
+    busy(true);
+    return post('my_crew_owners').then(function(d){
+      OWNERS=d.items||[];
+      renderOwners();
+    }).catch(function(e){
+      $('ownerList').innerHTML='';$('ownerSum').innerHTML='';
+      $('ownerState').innerHTML='<div class="empty"><b>불러오지 못했습니다</b>'+esc(e.message)+
+        '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
+    }).then(function(){busy(false)});
+  }
+
+  function setStatus(pid,status,btn){
+    if(!pid)return;
+    var o=OWNERS.filter(function(x){return x.pid===pid})[0];
+    if(status==='blocked' && !confirm((o?o.display_name+' 손님':'이 손님')+'의 이용을 차단할까요?'))return;
+    var card=btn.closest('.card');
+    card.querySelectorAll('button').forEach(function(b){b.disabled=true});
+    btn.classList.add('busy');
+    busy(true);
+    post('my_crew_set_owner_status',{pid:pid,status:status}).then(function(d){
+      var item=d.item||{};
+      for(var i=0;i<OWNERS.length;i++)if(OWNERS[i].pid===pid){OWNERS[i]=Object.assign(OWNERS[i],item)}
+      renderOwners();
+      toast((item.display_name||'손님')+' · '+(STLABEL[status]||status));
+    }).catch(function(e){
+      card.querySelectorAll('button').forEach(function(b){b.disabled=false});
+      btn.classList.remove('busy');
+      toast(e.message);
+    }).then(function(){busy(false)});
+  }
+
+  /* ---------------- 손님 개체 조회 ---------------- */
   function recLine(r){
     var p=r.payload||{}, t=TYPES[r.type]||r.type, d='';
     if(r.type==='feeding') d=[p.food,p.amount,p.reaction].filter(Boolean).join(' · ');
@@ -128,32 +283,58 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
     '</article>';
   }
 
-  function fail(msg){
-    $('list').innerHTML='';
-    $('state').innerHTML='<div class="empty"><b>불러오지 못했습니다</b>'+esc(msg)+
-      '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
-  }
-
-  function load(){
-    if(!TOKEN){ fail('크루 포털에서 먼저 로그인해 주세요.'); return; }
+  function loadGeckos(){
+    if(!TOKEN){needLogin();return Promise.resolve();}
     busy(true);
-    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'my_crew_geckos',token:TOKEN,q:$('q').value.trim()}),redirect:'follow'})
-    .then(function(r){return r.text()})
-    .then(function(t){
-      var d; try{d=JSON.parse(t)}catch(e){throw new Error('서버 응답을 읽을 수 없습니다.')}
-      if(!d.ok) throw new Error(d.error||'요청을 처리하지 못했습니다.');
+    return post('my_crew_geckos',{q:$('q').value.trim()}).then(function(d){
       $('state').innerHTML='';
       $('list').innerHTML = d.total ? d.items.map(card).join('') :
         '<div class="empty"><b>공개된 손님 개체가 없습니다</b>손님이 크루 공개를 켜거나 게코도니아 개체를 연동하면 여기에 나옵니다.</div>';
-    })
-    .catch(function(e){ fail(e.message); })
-    .then(function(){ busy(false); });
+    }).catch(function(e){
+      $('list').innerHTML='';
+      $('state').innerHTML='<div class="empty"><b>불러오지 못했습니다</b>'+esc(e.message)+
+        '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
+    }).then(function(){busy(false)});
   }
 
-  $('qBtn').onclick=load;
-  $('q').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); load(); } });
-  load();
+  /* ---------------- 탭 ---------------- */
+  function showTab(tab){
+    $('tab-approve').hidden = tab!=='approve';
+    $('tab-geckos').hidden = tab!=='geckos';
+    Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'),function(b){
+      b.classList.toggle('on',b.getAttribute('data-tab')===tab);
+    });
+    window.scrollTo({top:0,behavior:'auto'});
+    if(tab==='geckos') loadGeckos();
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  document.addEventListener('click',function(e){
+    var tab=e.target.closest?e.target.closest('#mtabs button'):null;
+    if(tab){showTab(tab.getAttribute('data-tab'));return;}
+    var f=e.target.closest?e.target.closest('#ownerFilters button'):null;
+    if(f){
+      FILTER=f.getAttribute('data-f');
+      Array.prototype.forEach.call(document.querySelectorAll('#ownerFilters button'),function(b){b.classList.toggle('on',b===f)});
+      renderOwners();return;
+    }
+    var act=e.target.closest?e.target.closest('[data-act]'):null;
+    if(act && act.closest('.card') && act.closest('.card').getAttribute('data-pid')){
+      setStatus(act.closest('.card').getAttribute('data-pid'),act.getAttribute('data-act'),act);
+      return;
+    }
+  });
+  $('qBtn').onclick=loadGeckos;
+  $('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();loadGeckos();}});
+
+  if(!TOKEN){needLogin();}
+  else{
+    loadOwners().then(function(){
+      var pend=OWNERS.filter(function(o){return o.status==='pending'}).length;
+      showTab(pend>0?'approve':'geckos');
+      if(pend===0) loadGeckos();
+    });
+  }
 })();
 </script>
 </body>

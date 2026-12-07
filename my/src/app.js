@@ -37,7 +37,7 @@
 
   var S = {
     token: '', ident: null, owner: null, geckos: [], records: [],
-    demo: false, tab: 'geckos', geckoId: '', recType: 'feeding',
+    demo: false, preview: '', status: '', tab: 'geckos', geckoId: '', recType: 'feeding',
     pick: {}, busy: false, labelFocus: ''
   };
 
@@ -195,13 +195,22 @@
   }
 
   /* ---------------- 데이터 ---------------- */
+  /* my_me 응답을 화면 상태로 반영한다. status(pending·approved·blocked)에 따라 화면을 고른다. */
+  function applyMe(d) {
+    S.owner = d.owner || S.owner || {
+      display_name: (S.ident && S.ident.name) || '', email: (S.ident && S.ident.email) || '', phone: '', memo: ''
+    };
+    S.status = String(d.status || (S.owner && S.owner.status) || 'approved');
+    S.geckos = d.geckos || [];
+    S.records = d.records || [];
+    if (S.status === 'approved') { showApp(); renderAll(); }
+    else if (S.status === 'blocked') showBlocked();
+    else showPending();
+    return S.status;
+  }
+
   function loadAll() {
-    return api('my_me').then(function (d) {
-      S.owner = d.owner;
-      S.geckos = d.geckos || [];
-      S.records = d.records || [];
-      renderAll();
-    });
+    return api('my_me').then(applyMe);
   }
 
   function enterApp() {
@@ -210,11 +219,8 @@
     api('my_me').then(function (d) {
       var a = saveAuth(S.token);
       S.ident = S.ident || decodeJwt(S.token);
-      S.owner = d.owner || { display_name: a.name, email: a.email, phone: '' };
-      S.geckos = d.geckos || [];
-      S.records = d.records || [];
-      showApp();
-      renderAll();
+      if (!d.owner) d.owner = { display_name: a.name, email: a.email, phone: '' };
+      applyMe(d);
     }).catch(function (e) {
       clearAuth();
       S.token = '';
@@ -228,11 +234,87 @@
     $('gate').hidden = false;
     $('app').hidden = true;
     $('userChip').hidden = true;
+    if ($('pending')) $('pending').hidden = true;
+    if ($('blocked')) $('blocked').hidden = true;
   }
   function showApp() {
     $('gate').hidden = true;
     $('app').hidden = false;
     $('userChip').hidden = false;
+    if ($('pending')) $('pending').hidden = true;
+    if ($('blocked')) $('blocked').hidden = true;
+  }
+
+  /* ---------------- 멤버십 승인 게이트 ---------------- */
+  function showPending() {
+    $('gate').hidden = true;
+    $('app').hidden = true;
+    if ($('blocked')) $('blocked').hidden = true;
+    $('pending').hidden = false;
+    $('userChip').hidden = true;
+    var o = S.owner || {};
+    var nm = o.display_name || (S.ident && S.ident.name) || '';
+    $('userName').textContent = nm || '내 계정';
+    $('userAv').textContent = String(nm || '·').slice(0, 1);
+    $('pendName').value = nm;
+    $('pendPhone').value = o.phone || '';
+    $('pendMemo').value = o.memo || '';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function showBlocked() {
+    $('gate').hidden = true;
+    $('app').hidden = true;
+    if ($('pending')) $('pending').hidden = true;
+    $('blocked').hidden = false;
+    $('userChip').hidden = true;
+    var nm = (S.owner && S.owner.display_name) || (S.ident && S.ident.name) || '';
+    $('userName').textContent = nm || '내 계정';
+    $('userAv').textContent = String(nm || '·').slice(0, 1);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function savePending() {
+    if (S.demo || S.preview) { toast('미리보기에서는 저장되지 않습니다'); return; }
+    var name = $('pendName').value.trim();
+    if (!name) { msg('pendMsg', '이름을 입력해 주세요.', 'err'); return; }
+    var btn = $('pendSave');
+    btn.disabled = true;
+    msg('pendMsg', '저장 중…');
+    api('my_update_owner', {
+      display_name: name,
+      phone: $('pendPhone').value.trim(),
+      memo: $('pendMemo').value.trim()
+    }).then(function (d) {
+      S.owner = d.owner || S.owner;
+      msg('pendMsg', '저장했습니다. 매장·크루가 확인하면 승인됩니다.', 'ok');
+      toast('승인 신청 정보를 저장했습니다');
+    }).catch(function (e) { msg('pendMsg', e.message, 'err'); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function refreshApproval() {
+    if (S.demo || S.preview) { toast('미리보기입니다 · 실제 계정과 무관합니다'); return; }
+    var btn = $('pendRefresh');
+    btn.disabled = true;
+    msg('pendMsg', '승인 상태를 확인하는 중…');
+    api('my_me').then(function (d) {
+      var st = applyMe(d);
+      if (st === 'pending') msg('pendMsg', '아직 승인 대기 중입니다. 매장·크루에 확인해 주세요.', '');
+      else if (st === 'blocked') msg('pendMsg', '이용이 제한된 상태입니다. 매장에 문의해 주세요.', 'err');
+    }).catch(function (e) { msg('pendMsg', e.message, 'err'); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function showGatePreview(kind) {
+    S.preview = kind;
+    S.ident = { name: '미리보기 손님', email: 'preview@geckodonia', picture: '' };
+    S.owner = {
+      display_name: '미리보기 손님', email: 'preview@geckodonia', phone: '', memo: '',
+      status: kind === 'blocked' ? 'blocked' : 'pending'
+    };
+    if (kind === 'blocked') showBlocked(); else showPending();
+    toast('미리보기입니다 · 실제 계정과 무관합니다');
   }
 
   function showCfgBanner(on) {
@@ -596,7 +678,9 @@
     $('setName').value = S.owner.display_name || '';
     $('setPhone').value = S.owner.phone || '';
     $('setAccount').innerHTML = '로그인 계정 <b>' + esc(S.owner.email || (S.ident && S.ident.email) || '') + '</b>' +
-      '<br>개체 ' + S.geckos.length + '마리 · 기록 ' + S.records.length + '건';
+      '<br>개체 ' + S.geckos.length + '마리 · 기록 ' + S.records.length + '건' +
+      '<br>이용 상태 <b>승인됨</b>' +
+      (S.owner.approved_at ? ' · ' + esc(fmtDot(String(S.owner.approved_at).slice(0, 10))) : '');
   }
 
   function saveOwner() {
@@ -825,6 +909,7 @@
   function startDemo() {
     var d = demoData();
     S.demo = true;
+    S.status = 'approved';
     S.owner = d.owner; S.geckos = d.geckos; S.records = d.records;
     showApp();
     renderAll();
@@ -843,6 +928,10 @@
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
     $('logoutBtn').onclick = doLogout;
     $('logoutBtn2').onclick = doLogout;
+    if ($('pendSave')) $('pendSave').onclick = savePending;
+    if ($('pendRefresh')) $('pendRefresh').onclick = refreshApproval;
+    if ($('pendLogout')) $('pendLogout').onclick = doLogout;
+    if ($('blockedLogout')) $('blockedLogout').onclick = doLogout;
 
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
       b.onclick = function () {
@@ -894,6 +983,7 @@
   function doLogout() {
     clearAuth();
     S.token = ''; S.owner = null; S.geckos = []; S.records = []; S.demo = false; S.geckoId = '';
+    S.status = ''; S.preview = '';
     try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
     showGate();
     toast('로그아웃했습니다');
@@ -907,19 +997,22 @@
     if (CLIENT) initGoogle();
     else { showCfgBanner(true); initGoogle(); }
 
+    var q = new URLSearchParams(location.search);
+    var pv = String(q.get('preview') || '');
+
     if (auth) {
       S.token = auth.token;
       S.ident = decodeJwt(auth.token);
-      showApp();
       loadAll().catch(function (e) {
         clearAuth(); S.token = ''; showGate();
         msg('gateNote', e.message, 'err');
       });
+    } else if (pv === 'pending' || pv === 'blocked') {
+      showGatePreview(pv);
     } else {
       showGate();
     }
 
-    var q = new URLSearchParams(location.search);
     if (q.get('demo') === '1' && !auth) startDemo();
     var gid = q.get('g');
     if (gid) {
