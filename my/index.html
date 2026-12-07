@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 개체함 | GECKODONIA IN 펫코도니아 파충류센터</title>
+<meta name="description" content="게코도니아 내 개체함 — 내 개체의 사육 기록·체중·탈피·메이팅·산란·해칭을 한곳에서. QR 라벨 출력과 크루 공유 설정까지.">
+<meta name="theme-color" content="#0B0B0B">
+<meta name="robots" content="noindex,follow">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="내 개체함">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/my.css?v=20261207a">
+</head>
+<body id="top">
+
+<header class="my-head">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="게코도니아 홈">
+      <img class="gk" src="../assets/gk_white_t.png" alt="GECKODONIA">
+      <span class="div" aria-hidden="true"></span>
+      <img class="pk" src="../assets/petko_logo_white.png" alt="펫코도니아">
+      <span class="t">MY</span>
+    </a>
+    <div class="head-actions">
+      <a class="head-link" href="../g/">개체 QR</a>
+      <div class="user-chip" id="userChip" hidden>
+        <span class="av" id="userAv">·</span>
+        <span class="nm" id="userName">—</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="banner" id="cfgBanner" hidden>
+  <div class="wrap">
+    <span class="ic">🔧</span>
+    <div id="cfgBannerText">
+      <b>구글 로그인 연결 전입니다.</b> 화면 구조는 미리보기로 확인하실 수 있고, 로그인을 열려면
+      센터장님이 Google Cloud Console에서 OAuth 클라이언트 ID를 만들어 <code>config.js</code>에 넣어 주시면 됩니다.
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- ================= 로그인 전 ================= -->
+  <section class="gate" id="gate">
+    <div class="wrap">
+      <div class="gate-hero">
+        <span class="eyebrow">Vestige · My Collection</span>
+        <h1>내 개체함<em>.</em></h1>
+        <p>게코도니아에서 분양받은 개체도, 직접 키우는 개체도 한곳에서. 급여·체중·탈피는 물론 메이팅·산란·해칭까지 기록하고, 산란 예정창과 해칭 D-day를 자동으로 받아 보세요.</p>
+      </div>
+
+      <div class="gate-body">
+        <h2>구글로 시작하기</h2>
+        <ul class="steps">
+          <li><span class="n">1</span><span>한 번만 로그인하면 내 개체는 <b>내 구글 계정에만</b> 묶입니다.</span></li>
+          <li><span class="n">2</span><span>게코도니아 개체 코드를 넣으면 기본 정보가 자동으로 채워집니다.</span></li>
+          <li><span class="n">3</span><span>개인 개체는 <b>기본 비공개</b>. 크루 공유는 직접 켤 때만 열립니다.</span></li>
+        </ul>
+        <div id="gbtn"></div>
+        <p class="gate-note" id="gateNote">
+          로그인 정보는 Google이 발급한 <b>ID 토큰</b>으로 확인하며, 게코도니아 서버는 비밀번호를 받지 않습니다.
+        </p>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="btn btn--ghost" id="demoBtn">미리보기로 둘러보기</button>
+          <a class="btn btn--ghost" href="../g/register/">QR 없이 개체 등록</a>
+        </div>
+      </div>
+
+      <p class="gate-note" style="margin-top:16px">
+        게코도니아 IN 펫코도니아 파충류센터 · 6F · 10:00 – 21:00 ·
+        <a href="tel:01081036240" style="font-weight:800;color:var(--gray-900);border-bottom:1px solid var(--line)">010-8103-6240</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 로그인 후 ================= -->
+  <section id="app" hidden>
+    <div class="wrap">
+      <div class="app-bar">
+        <div class="who">
+          <b id="whoName">—</b>
+          <span id="whoMail">—</span>
+        </div>
+        <button type="button" class="out" id="logoutBtn">로그아웃</button>
+      </div>
+
+      <nav class="tabs" id="tabs" aria-label="내 개체함 화면">
+        <button type="button" data-tab="geckos" class="on"><span class="dot"></span>내 개체</button>
+        <button type="button" data-tab="husbandry"><span class="dot"></span>허스번드리</button>
+        <button type="button" data-tab="labels"><span class="dot"></span>QR 라벨</button>
+        <button type="button" data-tab="settings"><span class="dot"></span>설정</button>
+      </nav>
+
+      <!-- ---------- 내 개체 ---------- -->
+      <div id="tab-geckos">
+        <div class="stat-row" id="statRow"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="addLinkBtn">＋ 게코도니아 개체 담기</button>
+          <button type="button" class="btn" id="addOwnBtn">＋ 새 개체 등록</button>
+        </div>
+        <div class="cards" id="geckoList"></div>
+        <div class="empty" id="geckoEmpty" hidden>
+          <b>아직 담긴 개체가 없습니다.</b>
+          게코도니아에서 분양받은 개체는 <b>개체 코드</b>로 담고, 직접 키우는 개체는 새로 등록해 주세요.
+        </div>
+      </div>
+
+      <!-- ---------- 개체 상세 ---------- -->
+      <div id="tab-gecko" hidden>
+        <button type="button" class="back" id="backBtn">← 내 개체</button>
+        <div id="detail"></div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">LOG</span> 사육 기록</h2><span class="hint" id="recCount"></span></div>
+          <div class="chips" id="recTypes"></div>
+          <div id="recFields"></div>
+          <div class="field">
+            <label for="recDate">기록 날짜</label>
+            <input class="inp" type="date" id="recDate">
+          </div>
+          <button type="button" class="btn btn--primary" id="recSave" style="width:100%;margin-top:12px">기록 저장</button>
+          <p class="msg" id="recMsg"></p>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">TIMELINE</span> 타임라인</h2><span class="hint" id="tlHint"></span></div>
+          <div class="tl" id="timeline"></div>
+        </div>
+      </div>
+
+      <!-- ---------- 허스번드리 ---------- -->
+      <div id="tab-husbandry" hidden>
+        <div class="sec" style="margin-top:0">
+          <div class="sec-h"><h2><span class="idx">BREEDING</span> 번식 캘린더</h2><span class="hint" id="hwHint"></span></div>
+          <div id="husbandry"></div>
+        </div>
+        <p class="tiny" style="margin-top:10px">
+          메이팅 후 <b>21~45일</b>이 산란 예정창, 산란 후 <b>60일(55~75일)</b>이 해칭 예정입니다(25℃ 기준, 70일이 넘으면 확인 권장).
+          기록은 내 개체함에만 저장되며, 크루 공유를 켠 개체만 센터 크루가 볼 수 있습니다.
+        </p>
+      </div>
+
+      <!-- ---------- QR 라벨 ---------- -->
+      <div id="tab-labels" hidden>
+        <div class="sec" style="margin-top:0">
+          <div class="sec-h"><h2><span class="idx">SIZE</span> 규격</h2><span class="hint">네모닉 감열 203dpi</span></div>
+          <div class="lbl-sizes" id="lbSizes"></div>
+          <div class="lbl-custom" id="lbCustom" hidden>
+            <label>가로 (mm)<input class="inp" id="lbW" type="number" min="20" max="210" step="1" value="60"></label>
+            <label>세로 (mm)<input class="inp" id="lbH" type="number" min="10" max="297" step="1" value="40"></label>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">PICK</span> 개체</h2><span class="hint" id="lbCount"></span></div>
+          <div id="lbList"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">PREVIEW</span> 미리보기</h2></div>
+          <div id="lbPreview"></div>
+          <div class="lbl-acts">
+            <button class="btn btn--primary" id="lbPrint" type="button">🖨️ 인쇄</button>
+            <button class="btn btn--ghost" id="lbPng" type="button">PNG 저장</button>
+          </div>
+          <p class="tiny" style="margin-top:10px">게코도니아 개체는 QR을 찍으면 개체 프로필이 열리고, 개인 개체는 내 개체함으로 연결됩니다(로그인한 본인만 열람).</p>
+        </div>
+      </div>
+
+      <!-- ---------- 설정 ---------- -->
+      <div id="tab-settings" hidden>
+        <div class="sec" style="margin-top:0">
+          <div class="sec-h"><h2><span class="idx">PROFILE</span> 내 정보</h2><span class="hint">크루 상담 시 연락처로 쓰입니다</span></div>
+          <div class="field"><label for="setName">이름</label><input class="inp" id="setName" maxlength="40" autocomplete="name"></div>
+          <div class="field"><label for="setPhone">연락처 <span class="opt">선택</span></label><input class="inp" id="setPhone" inputmode="tel" maxlength="30" placeholder="010-0000-0000" autocomplete="tel"></div>
+          <button type="button" class="btn btn--primary" id="setSave" style="width:100%;margin-top:12px">저장</button>
+          <p class="msg" id="setMsg"></p>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">PRIVACY</span> 내 정보는 이렇게 보관됩니다</h2></div>
+          <ul class="tiny" style="display:grid;gap:7px">
+            <li>· 내 개체와 기록은 <b>내 구글 계정(sub)</b>에만 묶여 저장되고, 다른 손님에게는 보이지 않습니다.</li>
+            <li>· 직접 등록한 개체는 <b>기본 비공개</b>. 크루 공유를 켠 개체만 센터 크루가 상담·호텔링 목적으로 봅니다.</li>
+            <li>· 게코도니아에서 분양받은 개체(개체 코드 연동)는 원래 센터가 관리하는 개체라 <b>기본 공유</b>입니다. 원하시면 끌 수 있습니다.</li>
+            <li>· 로그아웃하면 이 기기에 저장된 로그인 토큰이 지워집니다.</li>
+          </ul>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><h2><span class="idx">ACCOUNT</span> 계정</h2></div>
+          <p class="tiny" id="setAccount">—</p>
+          <div class="btn-row" style="margin-top:12px">
+            <button type="button" class="btn btn--ghost" id="logoutBtn2">로그아웃</button>
+            <a class="btn btn--ghost" href="../consult/">건강상담·호텔링</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="my-foot">
+  <div class="wrap">
+    <div class="brandline">
+      <img src="../assets/gk_white_t.png" alt="GECKODONIA">
+      <span style="opacity:.4">|</span>
+      <img src="../assets/petko_logo_white.png" alt="펫코도니아">
+    </div>
+    <p><b>GECKODONIA IN 펫코도니아 파충류센터</b> · 6F · 10:00 – 21:00 · <a href="tel:01081036240">010-8103-6240</a></p>
+    <p style="margin-top:6px">내 개체함 · 사육 기록은 손님 계정에 저장됩니다. <a href="../g/">개체 QR 열기</a> · <a href="../consult/">상담 문의</a></p>
+  </div>
+</footer>
+
+<!-- 라벨/모달 -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-h">
+      <h2 id="sheetTitle">—</h2>
+      <button type="button" class="x" id="sheetClose" aria-label="닫기">✕</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="lb-toast" id="lbToast" role="status" aria-live="polite"></div>
+<div id="printArea" class="lb-print-area" aria-hidden="true"></div>
+<style id="printStyle"></style>
+
+<script src="config.js?v=20261207a"></script>
+<script src="../crew/qr.js"></script>
+<script src="../g/label.js?v=20261207a"></script>
+<script src="dist/app.min.js?v=20261207a"></script>
+</body>
+</html>
