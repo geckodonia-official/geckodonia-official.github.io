@@ -481,6 +481,29 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> toast("파일을 저장하지 못했습니다"));
             }
         }
+
+        @JavascriptInterface
+        public void saveDataUrl(String dataUrl, String mime, String fileName) {
+            try {
+                saveDataUrl(dataUrl, mime, fileName);
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("파일을 저장하지 못했습니다"));
+            }
+        }
+    }
+
+    private String lastSaveKey;
+    private long lastSaveAt;
+
+    /** DownloadListener 와 JS 브리지가 같은 파일을 두 번 저장하지 않도록 막는다. */
+    private boolean isDuplicateSave(String dataUrl, String fileName) {
+        String key = (fileName == null ? "" : fileName) + "|" + (dataUrl == null ? 0 : dataUrl.length())
+                + "|" + (dataUrl == null || dataUrl.length() < 96 ? dataUrl : dataUrl.substring(0, 96));
+        long now = System.currentTimeMillis();
+        boolean dup = key.equals(lastSaveKey) && now - lastSaveAt < 2000;
+        lastSaveKey = key;
+        lastSaveAt = now;
+        return dup;
     }
 
     private void injectNativeHelpers(WebView view) {
@@ -502,6 +525,19 @@ public class MainActivity extends Activity {
                 + "      fr.readAsDataURL(b);"
                 + "    }).catch(function(){});}catch(e){}"
                 + "  };"
+                + "}catch(e){}"
+                + "try{"
+                + "  document.addEventListener('click',function(ev){"
+                + "    try{"
+                + "      var t=ev.target;"
+                + "      var a=(t&&t.closest)?t.closest('a[download]'):null;"
+                + "      if(!a)return;"
+                + "      var href=a.getAttribute('href')||'';"
+                + "      var name=a.getAttribute('download')||'';"
+                + "      if(href.indexOf('data:')===0){ev.preventDefault();ev.stopPropagation();GeoCrew.saveDataUrl(href,'',name);}"
+                + "      else if(href.indexOf('blob:')===0){ev.preventDefault();ev.stopPropagation();window.__geoCrewBlobDownload(href,name);}"
+                + "    }catch(e){}"
+                + "  },true);"
                 + "}catch(e){}"
                 + "})();";
         view.evaluateJavascript(js, null);
@@ -584,6 +620,7 @@ public class MainActivity extends Activity {
     /** data:...;base64,XXX 를 저장한다. (라벨 PNG 등) */
     private void saveDataUrl(String dataUrl, String mimeHint, String fileName) throws Exception {
         if (dataUrl == null || !dataUrl.startsWith("data:")) throw new IllegalArgumentException("not data url");
+        if (isDuplicateSave(dataUrl, fileName)) return;
         int comma = dataUrl.indexOf(',');
         if (comma < 0) throw new IllegalArgumentException("bad data url");
         String meta = dataUrl.substring(5, comma);
