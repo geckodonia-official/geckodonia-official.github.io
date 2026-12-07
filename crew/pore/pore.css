@@ -353,9 +353,9 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
 .live-hint.warn small{opacity:.75}
 /* 화면이 낮은 기기에서는 가이드·코칭·셔터가 겹치지 않게 간격을 줄인다 */
 @media (max-height:660px){
-  .live-hint{top:calc(100% + 26px);padding:6px 11px;font-size:11.5px;max-width:min(84vw,300px)}
-  .live-hint small{font-size:9.5px}
-  .live-guide span{bottom:-26px}
+  .live-hint{top:calc(100% + 20px);padding:5px 10px;font-size:11px;max-width:min(86vw,300px)}
+  .live-hint small{font-size:9px;margin-top:1px}
+  .live-guide span{bottom:-24px}
 }
 .live-foot{
   position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;
