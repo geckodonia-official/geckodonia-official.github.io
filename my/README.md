@@ -13,6 +13,8 @@
 
 `config.js`의 `GOOGLE_CLIENT_ID` 한 줄이 비어 있으면 로그인 버튼이 나오지 않고, 화면에는 안내 배너와 **미리보기**가 뜹니다.
 
+> **2026-12-07 설정 완료.** 클라이언트 ID `186688307664-mgcvtshj3tmoa5cff0ri3fgu85d39rmc.apps.googleusercontent.com` (프로젝트 `Geckodonia My Portal`)을 `config.js`와 Apps Script `My.gs`(배포 v9) 양쪽에 넣었습니다. 아래는 나중에 클라이언트를 다시 발급할 때를 위한 순서입니다.
+
 발급 순서 (센터장 계정 `eunseok.ji@petkodonia.com`):
 
 1. <https://console.cloud.google.com/> → 프로젝트 선택(없으면 새로 만들기)
