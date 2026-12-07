@@ -283,6 +283,7 @@
           S.zoom = 1; S.tx = 0; S.ty = 0;
           S.img = true;
           S.edge = null;
+          resetJudgment();
           $('empty').hidden = true;
           ['zoomRow', 'chips', 'porebar', 'checks', 'resultSect', 'savebar'].forEach(function (id) { $(id).hidden = false; });
           $('reticle').hidden = false;
@@ -611,6 +612,14 @@
     });
 
     /* ---------------- result ---------------- */
+    function resetJudgment() {
+      S.result = ''; S.spur = ''; S.bulge = ''; S.note = '';
+      $('memo').value = '';
+      document.querySelectorAll('#seg [data-r], #spurRow [data-spur], #bulgeRow [data-bulge]')
+        .forEach(function (x) { x.classList.remove('on'); });
+      try { sessionStorage.removeItem(LS_DRAFT); } catch (e) {}
+      updateSaveState();
+    }
     $('seg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-r]');
       if (!b) return;
