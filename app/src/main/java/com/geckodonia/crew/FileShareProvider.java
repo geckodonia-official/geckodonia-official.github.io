@@ -59,7 +59,7 @@ public class FileShareProvider extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         File file = fileFor(uri);
-        if (file == null || !file.exists()) return null;
+        if (file == null) return null;
         String[] cols = projection != null ? projection
                 : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
         MatrixCursor cursor = new MatrixCursor(cols, 1);
@@ -68,7 +68,7 @@ public class FileShareProvider extends ContentProvider {
             if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) {
                 row[i] = file.getName();
             } else if (OpenableColumns.SIZE.equals(cols[i])) {
-                row[i] = file.length();
+                row[i] = file.exists() ? file.length() : 0;
             } else {
                 row[i] = null;
             }

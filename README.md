@@ -1,7 +1,6 @@
 # 게코도니아 크루 Android APK
 
 게코도니아 크루 포털(https://geckodonia-official.github.io/crew/)을 WebView 로 감싼 사이드로드용 안드로이드 앱입니다.
-GitHub Actions 에서 Gradle 로 서명된 release APK 를 빌드합니다.
 
 ## 앱 정보
 
@@ -10,30 +9,59 @@ GitHub Actions 에서 Gradle 로 서명된 release APK 를 빌드합니다.
 | 앱 이름 | 게코도니아 크루 |
 | 패키지명 | com.geckodonia.crew |
 | 버전 | 1.0.0 (versionCode 1) |
-| minSdk / targetSdk | 24 / 34 |
+| minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
 | 시작 URL | https://geckodonia-official.github.io/crew/ |
+| 실행 Activity | com.geckodonia.crew.MainActivity |
 
 ## 지원 기능
 
-- 카메라/마이크 권한 자동 승인 (`onPermissionRequest` + 런타임 CAMERA/RECORD_AUDIO)
-- 파일 선택 및 카메라 촬영 업로드 (`onShowFileChooser`, `capture="user"` → ACTION_IMAGE_CAPTURE)
-- 다운로드: http(s) → DownloadManager(`Download/Geckodonia`), data:/blob: → `Pictures/Geckodonia`·`Download/Geckodonia` 저장
-- 인쇄: 사이트의 `window.print()` 를 Android 인쇄 프레임워크로 연결 (`PrintManager`)
-- `tel:`, `mailto:`, `sms:`, `intent:` 등 외부 스킴은 외부 앱으로 전달
-- 뒤로가기 → WebView 히스토리
-- 연결 실패 시 안내 화면 + 다시 시도 버튼
-- DOM Storage, JS, Mixed Content 허용, `mediaPlaybackRequiresUserGesture(false)`
+- **카메라/마이크**: `INTERNET`, `CAMERA`, `RECORD_AUDIO` 권한 + 런타임 요청.
+  `WebChromeClient.onPermissionRequest` 에서 `RESOURCE_VIDEO_CAPTURE` 를 자동 승인 → 성별스캐너(`/crew/pore/`) `getUserMedia` 실시간 카메라 동작.
+- **파일 선택 / 카메라 촬영 업로드**: `onShowFileChooser` 구현. `accept` 값으로 MIME 지정, `capture="user"`(=`isCaptureEnabled()`)면 `ACTION_IMAGE_CAPTURE` 로 카메라를 바로 열고, 결과 파일은 `FileShareProvider`(content://)로 WebView 에 전달. 카메라 앱이 없으면 앨범 선택으로 자동 대체.
+- **다운로드**
+  - http(s): `DownloadManager` → `Download/Geckodonia/<파일명>`, 완료 알림.
+  - `data:` (라벨 PNG 저장): base64 디코드 후 `Pictures/Geckodonia`(이미지) 또는 `Download/Geckodonia` 에 저장 (Android 10+ MediaStore, 9 이하 공용 폴더 + 미디어 스캔).
+  - `blob:`: 주입한 JS(`fetch` → FileReader)로 base64 변환 후 위 경로에 저장.
+- **인쇄**: 사이트의 `window.print()` 를 주입 JS로 가로채 Android 인쇄 프레임워크(`PrintManager` + `createPrintDocumentAdapter`)로 연결. 라벨 인쇄용 `@media print`/`@page` CSS 가 그대로 적용됩니다.
+- **외부 스킴**: `tel:`, `mailto:`, `sms:`, `intent:` 등은 외부 앱으로 전달. http/https 는 앱 안에서 유지(뒤로가기로 복귀).
+- **뒤로가기**: WebView 히스토리 뒤로가기, 첫 페이지에서만 앱 종료.
+- **연결 오류**: 메인 프레임 로드 실패 시 안내 화면 + `다시 시도` 버튼.
+- **WebSettings**: `javaScriptEnabled`, `domStorageEnabled`, `databaseEnabled`, `mediaPlaybackRequiresUserGesture(false)`, `mixedContentMode = ALWAYS_ALLOW`, 쿠키/3rd-party 쿠키 허용.
+- **편의**: `navigator.clipboard.writeText` → 네이티브 클립보드 브리지(링크 복사 버튼), 지오로케이션 자동 허용, 상단 얇은 로딩 바.
+
+## 아이콘
+
+`assets/crew-icon-512.png`(게코도니아 공식 사이트 로고)에서 생성한 런처 아이콘.
+`mipmap-*/ic_launcher.png`(48~192px), `ic_launcher_round.png`(원형), `ic_launcher_foreground.png`(adaptive, 108dp) + `mipmap-anydpi-v26/ic_launcher.xml`.
 
 ## 빌드
 
-`main` 브랜치에 푸시하면 GitHub Actions(`.github/workflows/android.yml`)가 자동으로 빌드하고
-`geckodonia-crew-apk` 아티팩트로 APK 를 남깁니다.
+### 1) 수동 빌드 (이번 APK 생성에 사용)
 
-키스토어(`keystore/release.jks`)는 첫 빌드 때 생성되어 저장소에 커밋되므로, 이후 빌드도 같은 키로 서명됩니다.
-(.apk 업데이트 설치가 가능하도록 유지)
+JDK 17 + Android SDK build-tools 34 + platform android-34 만 있으면 Gradle 없이 빌드됩니다.
+
+```bash
+JAVA_HOME=/path/to/jdk-17 \
+BT=/path/to/build-tools/34.0.0 \
+ANDROID_JAR=/path/to/platforms/android-34/android.jar \
+./tools/build_apk.sh
+```
+
+`tools/build_apk.sh` 는 aapt2 compile/link → javac → d8 → classes.dex 삽입 → zipalign → apksigner(v1+v2+v3) 서명 → 검증 순서로 실행하고
+`build-apk/geckodonia-crew.apk` 를 만듭니다. 키스토어는 `keystore/release.jks`(없으면 생성).
+
+### 2) GitHub Actions
+
+`ci/github-actions-android.yml` 에 Gradle 빌드 워크플로우를 준비해 두었습니다.
+GitHub App 토큰에 `workflows` 쓰기 권한이 없어 `.github/workflows/` 로 직접 푸시할 수 없었습니다.
+권한을 켠 뒤 아래처럼 옮기면 `main` 푸시마다 서명된 APK 가 아티팩트로 생성됩니다.
+
+```bash
+mkdir -p .github/workflows && git mv ci/github-actions-android.yml .github/workflows/android.yml
+```
 
 ## 설치
 
 1. 폰에서 APK 파일을 내려받습니다.
 2. 설정 → 보안 → "출처를 알 수 없는 앱 설치"에서 파일/브라우저 앱을 허용합니다.
-3. APK 를 눌러 설치합니다.
+3. APK 를 눌러 설치합니다. (같은 키로 서명되므로 이후 버전은 덮어쓰기 설치 가능)

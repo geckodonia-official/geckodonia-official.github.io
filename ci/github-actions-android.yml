@@ -2,7 +2,7 @@ name: Build signed release APK
 
 on:
   push:
-    branches: [ android-apk ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
