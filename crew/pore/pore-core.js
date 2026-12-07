@@ -167,7 +167,7 @@
   + '    </div>'
   + '    <div class="meas" id="meas">'
   + '      <div class="fldm"><label for="wWeight">중량 <span>g</span></label><input id="wWeight" type="number" inputmode="decimal" step="0.1" min="0" placeholder="예: 6.5"></div>'
-  + '      <div class="fldm"><label for="wHatch">해칭일 <em id="wAge"></em></label><input id="wHatch" type="date"></div>'
+  + '      <div class="fldm"><label for="wHatch">해칭일 <em id="wAge"></em></label><input id="wHatch" type="text" inputmode="numeric" autocomplete="off" placeholder="2026-07-28"></div>'
   + '    </div>'
   + '    <textarea id="memo" rows="2" maxlength="120" placeholder="관찰 메모 (예: 8쌍 뚜렷, 가운데 2개 흐림)"></textarea>'
   + '    <p class="caveat" id="caveat">※ 천공·스퍼 판독은 100% 확정이 아니며, 성장·개체차에 따라 달라질 수 있습니다.</p>'
@@ -1055,8 +1055,22 @@
     $('wWeight').addEventListener('input', function () {
       S.weight = numVal(this.value); renderRec(); updateSaveState();
     });
-    $('wHatch').addEventListener('input', function () {
-      S.hatch = toDateVal(this.value) || this.value; renderRec(); updateSaveState();
+    /* 날짜는 숫자만 쳐도 되게 한다: 20260728 · 260728 · 2026.7.28 모두 받는다 */
+    function hatchTyped() {
+      var raw = this.value;
+      if (!/[-.\/]/.test(raw)) {
+        var dg = raw.replace(/\D/g, '');
+        if (dg.length === 8) raw = dg.slice(0, 4) + '-' + dg.slice(4, 6) + '-' + dg.slice(6, 8);
+        else if (dg.length === 6) raw = '20' + dg.slice(0, 2) + '-' + dg.slice(2, 4) + '-' + dg.slice(4, 6);
+        if (raw !== this.value && toDateVal(raw)) this.value = raw;
+      }
+      S.hatch = toDateVal(raw) || raw;
+      renderRec(); updateSaveState();
+    }
+    $('wHatch').addEventListener('input', hatchTyped);
+    $('wHatch').addEventListener('blur', function () {
+      var iso = toDateVal(this.value);
+      if (iso && iso !== this.value) { this.value = iso; S.hatch = iso; renderRec(); }
     });
 
     function pickOne(rowId, attr, key, val) {
