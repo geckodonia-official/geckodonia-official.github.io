@@ -1185,12 +1185,12 @@
       if (!S.show) { S.show = true; }
       updateMarks(); draw();
     }
-    /* STEP 3 안내는 사진이 올라온 뒤, 사용자가 천공·스퍼·돌출을 한 번이라도
-       건드리면 접어서 화면을 가볍게 둔다 */
+    /* STEP 3 안내는 사진이 올라온 뒤 보이고, 천공을 찍고 스퍼·돌출까지
+       고르면 접어서 화면을 가볍게 둔다 */
     function syncStep3() {
       var el = $('step3');
       if (!el) return;
-      el.hidden = !S.img || S.markers.length > 0 || !!S.spur || !!S.bulge;
+      el.hidden = !S.img || (S.markers.length > 0 && (!!S.spur || !!S.bulge));
     }
 
     function updateMarks() {
