@@ -147,7 +147,8 @@
 
   function consultHref() {
     var sig = signalsOf();
-    var q = 'care=1&code=' + encodeURIComponent(S.code) + '&name=' + encodeURIComponent(S.name);
+    var q = 'care=1&code=' + encodeURIComponent(S.code);
+    if (S.name && S.name !== S.code) q += '&name=' + encodeURIComponent(S.name);
     if (sig.length) q += '&signals=' + encodeURIComponent(sig.join(' / '));
     var ws = weightSeries();
     if (ws.length) q += '&weight=' + encodeURIComponent(ws[ws.length - 1].w + 'g');

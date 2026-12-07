@@ -293,7 +293,7 @@
         var url = await svgToPng(labelSVG(it, p), p.w, p.h);
         var a = document.createElement("a");
         a.href = url;
-        a.download = "geckodonia-label-" + String(it.name || "gecko").replace(/[^\w.-]+/g, "_") + "-" + p.w + "x" + p.h + "mm.png";
+        a.download = "geckodonia-label-" + String(it.name || "gecko").replace(/[\\/:*?"<>|\s]+/g, "_") + "-" + p.w + "x" + p.h + "mm.png";
         document.body.appendChild(a);
         a.click();
         a.remove();
