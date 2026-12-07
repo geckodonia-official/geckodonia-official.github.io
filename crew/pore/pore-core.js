@@ -46,7 +46,7 @@
   /* memo: one format in both hosts and in app.py */
   function composeMemo(base, sex, count, note, spur, bulge) {
     var lbl = sex === 'male' ? '수컷' : sex === 'female' ? '암컷' : '미구분';
-    var tag = '천공확인 ' + mmdd(new Date()) + ' · ' + lbl + (count > 0 ? ' ' + count + '개' : '');
+    var tag = '천공확인 ' + mmdd(new Date()) + ' · ' + lbl + (count > 0 ? ' (' + count + '개)' : '');
     if (spur && SPUR[spur]) tag += ' · ' + SPUR[spur];
     if (bulge && BULGE[bulge]) tag += ' · ' + BULGE[bulge];
     var n = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -171,6 +171,7 @@
   + '  <div class="grab"></div>'
   + '  <div class="sheet-h"><h3>개체 선택</h3><button class="x" data-close>' + ICON.x + '</button></div>'
   + '  <div class="sheet-b">'
+  + '    <div class="listhead"><span id="itemMeta">—</span><button id="itemRefresh">목록 새로고침</button></div>'
   + '    <div class="fld"><input type="search" id="itemQ" placeholder="개체코드 · 모프 · 부모로 검색" autocomplete="off"></div>'
   + '    <div class="itemlist" id="itemList"></div>'
   + '  </div>'
@@ -689,6 +690,7 @@
       clearTimeout(qT);
       qT = setTimeout(function () { loadItems(q); }, 260);
     });
+    $('itemRefresh').addEventListener('click', function () { loadItems($('itemQ').value, true); });
 
     function renderList(state, msg) {
       var box = $('itemList');
@@ -717,16 +719,17 @@
       toast((it.name || '') + ' 선택 · 현재 성별 ' + sexLabel(it.sex));
     }
 
-    function loadItems(q) {
+    function loadItems(q, refresh) {
       if (searching) return;
       searching = true;
-      renderList('wait', '불러오는 중…');
+      renderList('wait', refresh ? '시트에서 새로 받는 중… (5초 정도 걸립니다)' : '불러오는 중…');
       Promise.resolve()
-        .then(function () { return data.list(q); })
+        .then(function () { return data.list(q, !!refresh); })
         .then(function (res) {
           if (!res || res.ok !== true) throw new Error((res && res.error) || '개체 목록을 불러오지 못했습니다.');
           items = res.items || [];
           itemsAt = Date.now();
+          $('itemMeta').textContent = res.syncedAt ? '시트 ' + res.syncedAt + ' 기준' : '시트 실시간';
           renderList(null);
           if (res.total && res.total > items.length) {
             $('itemList').insertAdjacentHTML('beforeend',
