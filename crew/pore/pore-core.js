@@ -370,7 +370,7 @@
     var BASE_MS = 600;      /* 카메라를 켜고 기준 배경을 잡는 시간 */
     var LIT_MIN = 55;       /* 이보다 어두우면 조명을 켜라고 안내 */
     var LIT_MAX = 225;      /* 이보다 밝으면 과노출·반사로 본다 */
-    var GLARE_MAX = 0.16;   /* 하이라이트가 날아간 픽셀 비율 */
+    var GLARE_MAX = 0.22;   /* 하이라이트가 날아간 픽셀 비율 */
     var SOFT_MS = 1100;     /* 초점이 이만큼 계속 흐리면 렌즈·바닥을 닦으라고 안내 */
     var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
                last: 0, stillAt: 0, softAt: 0, cv: null, ctx: null, prev: null, gray: null,
