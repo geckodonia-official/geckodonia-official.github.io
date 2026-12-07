@@ -306,6 +306,32 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
 .lv-toggle.on i{background:#77F052;box-shadow:0 0 8px rgba(119,240,82,.8)}
 #torch{grid-column:3;justify-self:end}
 
+/* ---------- 동영상 베스트 컷 ---------- */
+.bc{position:fixed;inset:0;z-index:46;background:#070907;display:flex;flex-direction:column;overflow:hidden}
+.bc[hidden]{display:none}
+.bc-head{display:flex;align-items:flex-start;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px}
+.bc-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bc-head b{font-size:15px;font-weight:800;color:#EEF4EA}
+.bc-head span{font-size:11px;color:#8C9789}
+.bc-stage{position:relative;flex:1;min-height:0;background:#000;display:grid;place-items:center;overflow:hidden}
+.bc-stage video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000}
+.bc-badge{
+  position:absolute;top:10px;left:10px;font-family:var(--mono);font-size:10px;font-weight:700;
+  letter-spacing:.1em;color:#0F1A0C;background:#77F052;border-radius:6px;padding:3px 7px;
+}
+.bc-badge[hidden]{display:none}
+.bc-ctrl{padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:#0C0F0B;border-top:1px solid rgba(255,255,255,.08)}
+.bc-ctrl input[type=range]{width:100%}
+.bc-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:2px}
+.bc-step{
+  width:44px;height:36px;border-radius:9px;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink);font-size:13px;font-weight:700;
+}
+.bc-time{font-family:var(--mono);font-size:12px;color:#C6D2C1;min-width:64px;text-align:center}
+.bc-hint{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:#95A192;text-align:center;min-height:34px}
+.bc-acts{display:flex;gap:8px;margin-top:8px}
+.bc-acts .btn{flex:1;padding:12px 10px;font-size:13.5px}
+
 /* ---------- save bar ---------- */
 .savebar{
   margin-top:18px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel-2),var(--panel));

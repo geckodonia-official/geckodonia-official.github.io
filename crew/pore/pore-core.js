@@ -102,11 +102,11 @@
   + '      <div class="acts">'
   + '        <button class="btn primary" id="pickLive">' + ICON.focus + ' 자동인식 촬영</button>'
   + '        <button class="btn" id="pickCamera">' + ICON.camera + ' 일반수동촬영</button>'
-  + '        <button class="btn" id="pickAlbum">' + ICON.image + ' 기존 사진 업로드</button>'
+  + '        <button class="btn" id="pickAlbum">' + ICON.image + ' 기존 사진·동영상</button>'
   + '      </div>'
   + '    </div>'
   + '  </section>'
-  + '  <input type="file" id="fileAlbum" accept="image/*" hidden>'
+  + '  <input type="file" id="fileAlbum" accept="image/*,video/*" hidden>'
   + '  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>'
 
   + '  <div class="zoomrow" id="zoomRow" hidden>'
@@ -245,6 +245,26 @@
   + '    <button class="lv-shutter" id="shutter" aria-label="지금 촬영"></button>'
   + '    <button class="lv-btn" id="torch" aria-label="플래시" hidden>' + ICON.bolt + '</button>'
   + '  </div>'
+  + '</div>'
+
+  + '<div class="bc" id="bcSheet" hidden>'
+  + '  <div class="bc-head"><div><b>동영상 베스트 컷</b><span>가장 선명한 프레임을 찾아 판독합니다</span></div>'
+  + '    <button class="lv-btn" id="bcClose" aria-label="닫기">' + ICON.x + '</button></div>'
+  + '  <div class="bc-stage"><video id="bcVideo" playsinline muted preload="auto"></video>'
+  + '    <div class="bc-badge" id="bcBadge" hidden>BEST</div></div>'
+  + '  <div class="bc-ctrl">'
+  + '    <input type="range" id="bcRange" min="0" max="1" step="0.02" value="0" aria-label="재생 위치">'
+  + '    <div class="bc-row">'
+  + '      <button class="bc-step" id="bcPrev" aria-label="한 프레임 전">◀</button>'
+  + '      <span class="bc-time" id="bcTime">0.00s</span>'
+  + '      <button class="bc-step" id="bcNext" aria-label="한 프레임 후">▶</button>'
+  + '    </div>'
+  + '    <p class="bc-hint" id="bcHint">영상을 읽는 중…</p>'
+  + '    <div class="bc-acts">'
+  + '      <button class="btn" id="bcBest">베스트 컷</button>'
+  + '      <button class="btn primary" id="bcUse" disabled>이 프레임으로 판독</button>'
+  + '    </div>'
+  + '  </div>'
   + '</div>';
 
   function mount(opts) {
@@ -323,7 +343,9 @@
     function onFilePicked() {
       var f = this.files && this.files[0];
       this.value = '';
-      if (f) loadFile(f);
+      if (!f) return;
+      if (/^video\//i.test(f.type) || /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(f.name || '')) openBestCut(f);
+      else loadFile(f);
     }
     $('fileCamera').addEventListener('change', onFilePicked);
     $('fileAlbum').addEventListener('change', onFilePicked);
@@ -551,8 +573,185 @@
       }
     }
 
-    $('pickLive').addEventListener('click', openLive);
-    $('liveClose').addEventListener('click', closeLive);
+        /* ---------------- 동영상 베스트 컷 ----------------
+       동영상을 0.2초 간격(최대 36프레임)으로 훑으며 가이드 영역의 라플라시안
+       선명도를 재고, 가장 선명한 시점으로 이동한다. 이후 슬라이더·프레임
+       이동으로 미세 조정해 그 프레임을 판독 화면으로 넘긴다. */
+    var BC = { url: '', dur: 0, best: 0, bestScore: 0, busy: false, cv: null, ctx: null, seekT: 0 };
+
+    function sharpnessOf(src, sx, sy, sw, sh) {
+      if (!BC.cv) {
+        BC.cv = document.createElement('canvas');
+        BC.ctx = BC.cv.getContext('2d', { willReadFrequently: true });
+      }
+      var w = 160, h = 128;
+      BC.cv.width = w; BC.cv.height = h;
+      var c = BC.ctx;
+      try { c.drawImage(src, sx, sy, sw, sh, 0, 0, w, h); } catch (e) { return 0; }
+      var d;
+      try { d = c.getImageData(0, 0, w, h).data; } catch (e) { return 0; }
+      var g = new Float32Array(w * h), i, j;
+      for (i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      var sum = 0, sum2 = 0, n = 0;
+      for (var y = 1; y < h - 1; y++) {
+        for (var x = 1; x < w - 1; x++) {
+          var k = y * w + x;
+          var lap = 4 * g[k] - g[k - 1] - g[k + 1] - g[k - w] - g[k + w];
+          sum += lap; sum2 += lap * lap; n++;
+        }
+      }
+      var mean = n ? sum / n : 0;
+      return n ? Math.max(0, sum2 / n - mean * mean) : 0;
+    }
+
+    function videoScore(v) {
+      var vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw || !vh) return 0;
+      var gw = vw * 0.62, gh = vh * 0.5;
+      return sharpnessOf(v, (vw - gw) / 2, (vh - gh) / 2, gw, gh);
+    }
+
+    function openBestCut(file) {
+      closeLive();
+      BC.url = URL.createObjectURL(file);
+      BC.dur = 0; BC.best = 0; BC.bestScore = 0; BC.busy = false;
+      var v = $('bcVideo');
+      v.src = BC.url;
+      $('bcSheet').hidden = false;
+      $('bcBadge').hidden = true;
+      $('bcUse').disabled = true;
+      $('bcRange').value = 0;
+      $('bcTime').textContent = '0.00s';
+      $('bcHint').textContent = '영상을 읽는 중…';
+      document.body.style.overflow = 'hidden';
+      v.onloadedmetadata = function () {
+        BC.dur = v.duration || 0;
+        $('bcRange').max = Math.max(0.2, BC.dur || 0.2);
+        scanBestCut();
+      };
+      v.onerror = function () {
+        $('bcHint').textContent = '이 동영상을 브라우저에서 읽을 수 없습니다. 다른 파일로 시도해 주세요.';
+      };
+    }
+
+    function closeBestCut() {
+      BC.busy = false;
+      clearTimeout(BC.seekT);
+      var v = $('bcVideo');
+      try { v.pause(); } catch (e) {}
+      try { v.removeAttribute('src'); v.load(); } catch (e) {}
+      if (BC.url) { try { URL.revokeObjectURL(BC.url); } catch (e) {} BC.url = ''; }
+      $('bcSheet').hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function bcSeek(t, wait) {
+      var v = $('bcVideo');
+      return new Promise(function (res) {
+        var done = false;
+        function fin() {
+          if (done) return;
+          done = true;
+          v.removeEventListener('seeked', fin);
+          setTimeout(res, wait || 40);
+        }
+        v.addEventListener('seeked', fin);
+        setTimeout(fin, 1400);
+        try { v.currentTime = Math.max(0, Math.min(BC.dur || v.duration || 0, t)); }
+        catch (e) { fin(); }
+      });
+    }
+
+    function bcSync() {
+      var v = $('bcVideo');
+      var t = v.currentTime || 0;
+      $('bcTime').textContent = t.toFixed(2) + 's';
+      $('bcRange').value = t;
+      $('bcBadge').hidden = !(BC.bestScore > 0 && Math.abs(t - BC.best) < 0.06);
+    }
+
+    function scanBestCut() {
+      var v = $('bcVideo');
+      if (!BC.dur || !isFinite(BC.dur)) {
+        $('bcHint').textContent = '영상 길이를 알 수 없어요 · 슬라이더로 골라 주세요';
+        $('bcUse').disabled = false;
+        return;
+      }
+      BC.busy = true;
+      var n = Math.max(8, Math.min(36, Math.round(BC.dur / 0.2) || 8));
+      var step = BC.dur / n;
+      var i = 0;
+      (function next() {
+        if (!BC.busy) return;
+        if (i >= n) {
+          BC.busy = false;
+          $('bcUse').disabled = false;
+          bcSeek(BC.best, 60).then(function () {
+            bcSync();
+            $('bcHint').textContent = '베스트 컷 ' + BC.best.toFixed(2) + 's (선명도 ' + Math.round(BC.bestScore)
+              + ') · 슬라이더로 미세 조정하세요';
+          });
+          return;
+        }
+        var t = Math.min(BC.dur - 0.02, i * step + 0.05);
+        i++;
+        $('bcHint').textContent = '베스트 컷 찾는 중… ' + i + '/' + n;
+        bcSeek(t).then(function () {
+          var sc = videoScore(v);
+          if (sc > BC.bestScore) { BC.bestScore = sc; BC.best = Math.max(0, v.currentTime || t); }
+          bcSync();
+          next();
+        });
+      })();
+    }
+
+    function useBestCut() {
+      var v = $('bcVideo');
+      if (!v.videoWidth) { toast('아직 영상을 읽는 중입니다', 'err'); return; }
+      var c = document.createElement('canvas');
+      var k = Math.min(1, MAXDIM / Math.max(v.videoWidth, v.videoHeight));
+      c.width = Math.max(1, Math.round(v.videoWidth * k));
+      c.height = Math.max(1, Math.round(v.videoHeight * k));
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(function (b) {
+        if (!b) { toast('프레임을 만들지 못했습니다', 'err'); return; }
+        var f;
+        try { f = new File([b], 'pore-frame.jpg', { type: 'image/jpeg' }); }
+        catch (e) { f = b; f.name = 'pore-frame.jpg'; }
+        closeBestCut();
+        loadFile(f);
+      }, 'image/jpeg', 0.94);
+    }
+
+    $('bcClose').addEventListener('click', closeBestCut);
+    $('bcUse').addEventListener('click', useBestCut);
+    $('bcBest').addEventListener('click', function () {
+      if (!BC.bestScore) { scanBestCut(); return; }
+      bcSeek(BC.best, 60).then(bcSync);
+    });
+    $('bcPrev').addEventListener('click', function () {
+      var v = $('bcVideo');
+      if (!v.videoWidth) return;
+      bcSeek((v.currentTime || 0) - 0.04, 30).then(bcSync);
+    });
+    $('bcNext').addEventListener('click', function () {
+      var v = $('bcVideo');
+      if (!v.videoWidth) return;
+      bcSeek((v.currentTime || 0) + 0.04, 30).then(bcSync);
+    });
+    $('bcRange').addEventListener('input', function () {
+      var v = $('bcVideo');
+      if (!v.videoWidth) return;
+      var t = parseFloat(this.value) || 0;
+      $('bcTime').textContent = t.toFixed(2) + 's';
+      clearTimeout(BC.seekT);
+      BC.seekT = setTimeout(function () {
+        bcSeek(t, 20).then(bcSync);
+      }, 60);
+    });
+    $('bcVideo').addEventListener('seeked', bcSync);
+
+    $('pickLive').addEventListener('click', openLive);    $('liveClose').addEventListener('click', closeLive);
     $('shutter').addEventListener('click', function () { captureFromLive(); });
     $('autoShot').addEventListener('click', function () {
       LV.on = !LV.on;
@@ -573,7 +772,9 @@
       } catch (e) { toast('플래시를 바꿀 수 없습니다', 'err'); }
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && LV.alive) closeLive();
+      if (e.key !== 'Escape') return;
+      if (LV.alive) closeLive();
+      else if (!$('bcSheet').hidden) closeBestCut();
     });
 
     function loadFile(file) {
