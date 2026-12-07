@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>손님 개체 조회 | 게코도니아 크루</title>
+<meta name="theme-color" content="#0B0B0B">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="../../manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#0B0B0B;--ink:#111;--gray-900:#222;--gray-700:#3A3A3A;--gray-600:#6B6B6B;--gray-400:#9A9A9A;
+  --line:#E2E2DF;--line-soft:#EDEAE4;--paper:#fff;--bg:#F5F5F2;--lime:#77F052;--lime-deep:#5EDB38;--lime-ink:#2F7A1D;--red:#D6402F;
+  --sans:"Noto Sans KR","Apple SD Gothic Neo",-apple-system,system-ui,sans-serif;--display:"Archivo","Noto Sans KR",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:20;background:var(--black);color:#fff}
+header .wrap{display:flex;align-items:center;gap:10px;min-height:56px}
+header .b{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:900;font-size:14px;letter-spacing:-.02em}
+header .b i{width:24px;height:24px;border-radius:8px;background:var(--lime);color:#0B0B0B;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900}
+header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.24);padding:7px 11px;border-radius:999px}
+.hero{padding:16px 0 4px}
+.hero h1{font-size:20px;font-weight:900;letter-spacing:-.03em;margin:0}
+.hero p{margin:5px 0 0;font-size:12px;color:var(--gray-600);line-height:1.6}
+.search{display:flex;gap:8px;margin:12px 0 4px}
+.search input{flex:1;padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper);font-size:15px}
+.search input:focus{outline:none;border-color:var(--black)}
+.search button{padding:0 16px;border-radius:11px;border:1.5px solid var(--black);background:var(--black);color:#fff;font-weight:800;font-size:13px}
+.rule{margin:10px 0 0;font-size:11px;color:var(--gray-600);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:9px 11px;line-height:1.55}
+.list{display:grid;gap:10px;margin:12px 0 30px}
+.card{background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:13px}
+.card .top{display:flex;gap:11px;align-items:center}
+.card .ph{flex:none;width:54px;height:54px;border-radius:10px;overflow:hidden;background:#F2F2EE;display:grid;place-items:center;font-size:22px;color:#bbb}
+.card .ph img{width:100%;height:100%;object-fit:cover}
+.card h3{margin:0;font-family:var(--display);font-size:15px;font-weight:900;letter-spacing:-.01em;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card .meta{font-size:11.5px;color:var(--gray-600);margin-top:2px}
+.badge{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--gray-700)}
+.badge.link{background:#F1FFEA;border-color:#BFE9AB;color:var(--lime-ink)}
+.badge.share{background:var(--black);border-color:var(--black);color:var(--lime)}
+.owner{margin-top:9px;font-size:12px;color:var(--gray-700);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.owner b{color:var(--ink)}
+.owner a{font-weight:800;color:var(--lime-ink)}
+.recs{margin-top:9px;border-top:1px solid var(--line-soft);padding-top:8px;display:grid;gap:5px}
+.rec{font-size:12px;color:var(--gray-700);display:flex;gap:8px}
+.rec .d{flex:none;width:44px;color:var(--gray-400);font-weight:800;font-family:var(--display);font-size:10.5px;padding-top:2px}
+.rec b{font-weight:800;color:var(--gray-900)}
+.empty{padding:40px 12px;text-align:center;color:var(--gray-600);font-size:13px;line-height:1.7}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:11px;border:1.5px solid var(--black);background:#fff;font-weight:800;font-size:13px}
+.btn.primary{background:var(--lime)}
+.busy{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--black);color:#fff;font-size:12px;font-weight:800;padding:10px 16px;border-radius:999px;display:none}
+.busy.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="b"><i>MY</i> 손님 개체 조회</span>
+    <a class="back" href="../">크루 포털</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>손님이 공개한 개체</h1>
+    <p>상담·호텔링 때 손님 개체의 사육 기록을 확인합니다.</p>
+  </div>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="개체명 · 모프 · 보호자 이름" autocomplete="off">
+    <button id="qBtn" type="button">검색</button>
+  </div>
+  <p class="rule">🔒 <b>게코도니아 연동 개체</b>와 손님이 <b>크루 공개를 켠 개체</b>만 보입니다. 비공개 개인 개체는 손님 계정에만 남고 이 화면에 나오지 않습니다.</p>
+
+  <div class="list" id="list"></div>
+  <div id="state"></div>
+</div>
+
+<div class="busy" id="busy">불러오는 중…</div>
+
+<script>
+(function(){
+  'use strict';
+  var LS_TOKEN='gd_staff_token', LS_API='gd_api';
+  var API=(new URLSearchParams(location.search).get('api')||localStorage.getItem(LS_API)||'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec').replace(/\/+$/,'');
+  var TOKEN=localStorage.getItem(LS_TOKEN)||'';
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function busy(on){$('busy').className='busy'+(on?' on':'')}
+  function fmt(d){return String(d||'').replace(/^(\d{4})-(\d{2})-(\d{2})/,function(_,y,m,dd){return y+'.'+m+'.'+dd})}
+  function sex(v){v=String(v||'').toLowerCase();return v==='male'?'수컷':(v==='female'?'암컷':'미구분')}
+  var TYPES={feeding:'급여',weight:'체중',shed:'탈피',mating:'메이팅',laying:'산란',hatching:'해칭',note:'메모'};
+
+  function recLine(r){
+    var p=r.payload||{}, t=TYPES[r.type]||r.type, d='';
+    if(r.type==='feeding') d=[p.food,p.amount,p.reaction].filter(Boolean).join(' · ');
+    else if(r.type==='weight') d=(p.weight_g||'?')+'g';
+    else if(r.type==='shed') d=[p.state,p.body].filter(Boolean).join(' · ');
+    else if(r.type==='mating') d=[p.partner,p.method].filter(Boolean).join(' · ');
+    else if(r.type==='laying') d=[(p.eggs||'')+'개',p.clutch_no,p.egg_status].filter(Boolean).join(' · ');
+    else if(r.type==='hatching') d=[(p.hatched||'')+'마리',p.clutch_no,p.morph].filter(Boolean).join(' · ');
+    else d=String(p.text||'');
+    return '<div class="rec"><span class="d">'+esc(fmt(r.date)).slice(5)+'</span><span><b>'+esc(t)+'</b> '+esc(d)+'</span></div>';
+  }
+
+  function card(g){
+    var recs=(g.records||[]).slice(0,4).map(recLine).join('');
+    var meta=[g.morph,sex(g.sex),g.weight_g?g.weight_g+'g':'',g.hatch_date?fmt(g.hatch_date)+' 해칭':''].filter(Boolean).join(' · ');
+    return '<article class="card">'+
+      '<div class="top"><div class="ph">'+(g.photo_url?'<img src="'+esc(g.photo_url)+'" alt="" loading="lazy">':'🦎')+'</div>'+
+      '<div style="min-width:0;flex:1"><h3>'+esc(g.name||'-')+
+        (g.linked?'<span class="badge link">연동 '+esc(g.linked_geckodonia_id||'')+'</span>':'<span class="badge">개인</span>')+
+        (g.share_with_crew?'<span class="badge share">공유</span>':'')+
+      '</h3><div class="meta">'+esc(meta||'—')+'</div></div></div>'+
+      '<div class="owner">👤 <b>'+esc((g.owner&&g.owner.name)||'보호자 미입력')+'</b>'+
+        (g.owner&&g.owner.phone?' · <a href="tel:'+esc(g.owner.phone)+'">'+esc(g.owner.phone)+'</a>':'')+
+        (g.linked?' · <a href="../../g/?id='+encodeURIComponent(g.linked_geckodonia_id)+'" target="_blank" rel="noopener">개체 프로필 →</a>':'')+
+      '</div>'+
+      (recs?'<div class="recs">'+recs+'</div>':'<div class="recs"><div class="rec"><span>아직 기록이 없습니다.</span></div></div>')+
+    '</article>';
+  }
+
+  function fail(msg){
+    $('list').innerHTML='';
+    $('state').innerHTML='<div class="empty"><b>불러오지 못했습니다</b>'+esc(msg)+
+      '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
+  }
+
+  function load(){
+    if(!TOKEN){ fail('크루 포털에서 먼저 로그인해 주세요.'); return; }
+    busy(true);
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'my_crew_geckos',token:TOKEN,q:$('q').value.trim()}),redirect:'follow'})
+    .then(function(r){return r.text()})
+    .then(function(t){
+      var d; try{d=JSON.parse(t)}catch(e){throw new Error('서버 응답을 읽을 수 없습니다.')}
+      if(!d.ok) throw new Error(d.error||'요청을 처리하지 못했습니다.');
+      $('state').innerHTML='';
+      $('list').innerHTML = d.total ? d.items.map(card).join('') :
+        '<div class="empty"><b>공개된 손님 개체가 없습니다</b>손님이 크루 공개를 켜거나 게코도니아 개체를 연동하면 여기에 나옵니다.</div>';
+    })
+    .catch(function(e){ fail(e.message); })
+    .then(function(){ busy(false); });
+  }
+
+  $('qBtn').onclick=load;
+  $('q').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); load(); } });
+  load();
+})();
+</script>
+</body>
+</html>
