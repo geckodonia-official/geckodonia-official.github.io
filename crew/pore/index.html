@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pore.css?v=20261207e">
+<link rel="stylesheet" href="pore.css?v=20261207f">
 </head>
 <body>
 <div id="app"></div>
-<script src="pore-core.js?v=20261207e"></script>
+<script src="pore-core.js?v=20261207f"></script>
 <script>
 /* 천공확인 — 크루 포털용 페이지.
    크루 포털(/crew/)에서 로그인해 둔 토큰을 같은 출처의 localStorage에서 읽어
@@ -68,7 +68,8 @@
     return {
       source: it.source || 'own', row: it.row, no: it.no || '', name: it.name || '',
       morph: it.morph || '', sex: it.sex || '', size: it.size || '', status: it.status || '',
-      sire: it.sire || '', dam: it.dam || '', memo: it.memo || ''
+      sire: it.sire || '', dam: it.dam || '', memo: it.memo || '',
+      borned: it.borned || '', weight: it.weight || ''
     };
   }
 
@@ -103,7 +104,7 @@
       apply: function (p) {
         var tk = token();
         if (!tk) return Promise.resolve({ ok: false, error: '크루 포털에서 로그인해 주세요.' });
-        var memo = PORE.composeMemo(p.baseMemo || '', p.sex, p.count, p.memo, p.spur, p.bulge);
+        var memo = PORE.composeMemo(p.baseMemo || '', p.sex, p.count, p.memo, p.spur, p.bulge, p.weight, p.hatch);
         return call({
           action: 'update', token: tk, source: p.source, row: p.row,
           fields: { sex: p.sex, memo: memo },

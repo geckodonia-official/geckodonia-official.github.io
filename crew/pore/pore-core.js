@@ -10,7 +10,7 @@
   var LS_DRAFT = 'pore:draft';
 
   var RES = {
-    male:   { label: '수컷 확정', sub: '천공 확인' },
+    male:   { label: '수컷', sub: '천공 확인' },
     unseen: { label: '미구분',   sub: '추후 재확인' },
     female: { label: '암컷 추정', sub: '무천공' }
   };
@@ -21,6 +21,7 @@
 
   var ICON = {
     camera: '<svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+    image: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.6" cy="8.6" r="1.6"/><path d="M21 15.5l-4.4-4.4L6 21.5"/></svg>',
     chev: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
     undo: '<svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M3.5 13a9 9 0 1 0 2.3-9.3L3 7"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -42,15 +43,34 @@
   function stamp(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function sexLabel(s) { return s === 'male' ? '수컷' : s === 'female' ? '암컷' : s === 'unseen' ? '미구분' : '미기록'; }
   function sexBadge(s) { return s === 'male' ? 'M' : s === 'female' ? 'F' : s === 'unseen' ? '–' : ''; }
+  /* '2026.07.28' · '26.07.28' · '2026-7-28' → 'YYYY-MM-DD' (date 입력값) */
+  function toDateVal(s) {
+    var m = String(s == null ? '' : s).match(/(\d{2,4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (!m) return '';
+    var y = parseInt(m[1], 10);
+    if (y < 100) y += 2000;
+    var mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return '';
+    return y + '-' + pad(mo) + '-' + pad(d);
+  }
+  /* '6.5g' → '6.5' */
+  function numVal(s) {
+    var m = String(s == null ? '' : s).match(/\d+(\.\d+)?/);
+    return m ? m[0] : '';
+  }
 
   /* memo: one format in both hosts and in app.py */
-  function composeMemo(base, sex, count, note, spur, bulge) {
+  function composeMemo(base, sex, count, note, spur, bulge, weight, hatch) {
     var lbl = sex === 'male' ? '수컷' : sex === 'female' ? '암컷' : '미구분';
     var tag = '천공확인 ' + mmdd(new Date()) + ' · ' + lbl + (count > 0 ? ' (' + count + '개)' : '');
     if (spur && SPUR[spur]) tag += ' · ' + SPUR[spur];
     if (bulge && BULGE[bulge]) tag += ' · ' + BULGE[bulge];
     var n = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (n) tag += ' · ' + n;
+    var w = numVal(weight);
+    var h = toDateVal(hatch);
+    if (w) tag += ' · ' + w + 'g';
+    if (h) tag += ' · ' + h.slice(2).replace(/-/g, '.') + '생';
     var b = String(base || '').trim();
     var out = b ? b + ' · ' + tag : tag;
     if (out.length > 480) out = tag + ' · ' + b.slice(0, Math.max(0, 480 - tag.length - 3));
@@ -77,10 +97,14 @@
   + '    <div class="empty" id="empty">'
   + '      <div class="ico">' + ICON.camera + '</div>'
   + '      <p><b>배를 위로, 밝은 곳에서.</b><br>항문 바로 앞 두 줄의 천공을 확인합니다.</p>'
-  + '      <button class="btn primary" id="pickPhoto">' + ICON.camera + ' 사진 촬영 · 앨범</button>'
+  + '      <div class="acts">'
+  + '        <button class="btn primary" id="pickCamera">' + ICON.camera + ' 사진 촬영</button>'
+  + '        <button class="btn" id="pickAlbum">' + ICON.image + ' 기존 사진 업로드</button>'
+  + '      </div>'
   + '    </div>'
   + '  </section>'
-  + '  <input type="file" id="file" accept="image/*" capture="environment" hidden>'
+  + '  <input type="file" id="fileAlbum" accept="image/*" hidden>'
+  + '  <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>'
 
   + '  <div class="zoomrow" id="zoomRow" hidden>'
   + '    <button class="zstep" id="zOut" aria-label="축소">−</button>'
@@ -90,6 +114,7 @@
   + '  </div>'
 
   + '  <div class="chips" id="chips" hidden>'
+  + '    <button class="chip" id="pickAnother">' + ICON.image + ' 다른 사진</button>'
   + '    <button class="chip" data-f="panel">' + ICON.tune + ' 보정<i hidden></i></button>'
   + '    <button class="chip" data-f="grayscale">흑백</button>'
   + '    <button class="chip" data-f="invert">반전</button>'
@@ -128,12 +153,21 @@
 
   + '  <section class="sect" id="resultSect" hidden>'
   + '    <div class="sect-h"><h3>판독 결과</h3><span>개체 DB의 성별 값을 바꿉니다</span></div>'
+  + '    <div class="rec" id="rec" hidden>'
+  + '      <div class="rec-h"><span class="rec-k">자동 구분</span><b id="recName">—</b><button id="recApply" type="button" hidden>이 추천으로</button></div>'
+  + '      <p id="recWhy"></p>'
+  + '    </div>'
   + '    <div class="seg" id="seg">'
-  + '      <button data-r="male"><b>수컷 확정</b><small>천공 확인</small></button>'
-  + '      <button data-r="unseen"><b>미구분</b><small>추후 재확인</small></button>'
-  + '      <button data-r="female"><b>암컷 추정</b><small>무천공</small></button>'
+  + '      <button data-r="unseen"><b>미구분</b><small>성장 후 재확인</small></button>'
+  + '      <button data-r="female"><b>암컷</b><small>무천공 · 성숙</small></button>'
+  + '      <button data-r="male"><b>수컷</b><small>천공 확인</small></button>'
+  + '    </div>'
+  + '    <div class="meas" id="meas">'
+  + '      <div class="fldm"><label for="wWeight">중량 <span>g</span></label><input id="wWeight" type="number" inputmode="decimal" step="0.1" min="0" placeholder="예: 6.5"></div>'
+  + '      <div class="fldm"><label for="wHatch">해칭일 <em id="wAge"></em></label><input id="wHatch" type="date"></div>'
   + '    </div>'
   + '    <textarea id="memo" rows="2" maxlength="120" placeholder="관찰 메모 (예: 8쌍 뚜렷, 가운데 2개 흐림)"></textarea>'
+  + '    <p class="caveat" id="caveat">※ 천공·스퍼 판독은 100% 확정이 아니며, 성장·개체차에 따라 달라질 수 있습니다.</p>'
   + '  </section>'
 
   + '  <div class="savebar" id="savebar" hidden>'
@@ -182,6 +216,7 @@
   + '  <div class="sheet-h"><h3>개체 DB에 반영</h3><button class="x" data-close>' + ICON.x + '</button></div>'
   + '  <div class="sheet-b">'
   + '    <div class="confirm" id="confirmBody"></div>'
+  + '    <p class="caveat">※ 천공·스퍼 판독은 100% 확정이 아니며, 성장·개체차에 따라 달라질 수 있습니다.</p>'
   + '    <div style="display:flex;gap:8px;margin-top:16px">'
   + '      <button class="btn ghost" data-close style="flex:0 0 96px">취소</button>'
   + '      <button class="btn primary" id="confirmGo" style="flex:1">저장</button>'
@@ -216,7 +251,8 @@
       img: false,
       markers: [], show: true,
       f: { bright: 100, contrast: 100, gamma: 1, gray: 0, inv: 0, sharp: 0 },
-      result: '', note: '', spur: '', bulge: '',
+      result: '', note: '', spur: '', bulge: '', weight: '', hatch: '',
+      manual: false, rec: null,
       item: null,
       saving: false
     };
@@ -258,12 +294,19 @@
     });
 
     /* ---------------- image ---------------- */
-    $('pickPhoto').addEventListener('click', function () { $('file').click(); });
-    $('file').addEventListener('change', function () {
+    /* 사진 촬영(capture)과 기존 사진·앨범(파일 선택)을 나눈다.
+       capture 속성이 있는 입력은 안드로이드에서 카메라만 열리므로
+       앨범·갤러리는 capture 없는 #fileAlbum으로 연다. */
+    $('pickCamera').addEventListener('click', function () { $('fileCamera').click(); });
+    $('pickAlbum').addEventListener('click', function () { $('fileAlbum').click(); });
+    $('pickAnother').addEventListener('click', function () { $('fileAlbum').click(); });
+    function onFilePicked() {
       var f = this.files && this.files[0];
       this.value = '';
       if (f) loadFile(f);
-    });
+    }
+    $('fileCamera').addEventListener('change', onFilePicked);
+    $('fileAlbum').addEventListener('change', onFilePicked);
 
     function loadFile(file) {
       busy(true, '사진 불러오는 중…');
@@ -549,6 +592,7 @@
       var hb = $('hideMarks');
       hb.innerHTML = S.show ? ICON.eye : ICON.eyeoff;
       hb.setAttribute('aria-label', S.show ? '표시 숨기기' : '표시 보기');
+      if (S.img) renderRec();
       updateSaveState();
     }
     $('undo').addEventListener('click', function () { S.markers.pop(); updateMarks(); draw(); });
@@ -612,8 +656,101 @@
     });
 
     /* ---------------- result ---------------- */
+    /* 자동 구분 — 천공 개수 + 스퍼 + 돌출 + 중량·일령으로 미구분/암컷/수컷을 가른다.
+       천공이 보이면 수컷 방향. 안 보이면 체중·일령이 충분한지로 암컷과 미구분을 나눈다:
+       10g 미만이거나 5개월(150일) 미만, 또는 중량·해칭일이 비어 있으면 천공이 늦게
+       올라오는 수컷일 수 있어 암컷으로 단정하지 않고 '미구분'으로 둔다. */
+    var MATURE_G = 10, MATURE_DAYS = 150;
+
+    function ageDays(iso) {
+      var d = toDateVal(iso);
+      if (!d) return null;
+      var t = Date.parse(d + 'T00:00:00');
+      if (isNaN(t)) return null;
+      var now = new Date();
+      now.setHours(0, 0, 0, 0);
+      var n = Math.round((now.getTime() - t) / 86400000);
+      return n >= 0 ? n : null;
+    }
+    function ageText(days) {
+      if (days == null) return '';
+      if (days < 60) return days + '일';
+      return days + '일 · 약 ' + Math.floor(days / 30.44) + '개월';
+    }
+    function weightNum() {
+      var v = parseFloat(numVal(S.weight));
+      return isNaN(v) ? null : v;
+    }
+    function recommend() {
+      var n = S.markers.length;
+      var w = weightNum();
+      var days = ageDays(S.hatch);
+      var wt = w == null ? '' : String(w).replace(/\.0$/, '') + 'g';
+      var at = ageText(days);
+      var mature = (w != null && w >= MATURE_G) && (days != null && days >= MATURE_DAYS);
+
+      if (n >= 1) {
+        return {
+          key: 'male',
+          why: '천공 ' + n + '개가 보여요 · 수컷 가능성이 높습니다'
+            + (wt ? ' (' + wt + ')' : '') + ' · 스퍼·돌출도 함께 봐 주세요'
+        };
+      }
+
+      /* 무천공 — 여기서 미구분과 암컷을 가른다 */
+      if (!mature) {
+        var miss = [];
+        if (w == null) miss.push('중량 미입력');
+        else if (w < MATURE_G) miss.push(wt + ' 저체중');
+        if (days == null) miss.push('해칭일 미입력');
+        else if (days < MATURE_DAYS) miss.push(at);
+        return {
+          key: 'unseen',
+          why: '무천공 · ' + miss.join(' · ') + ' — 아직 판단 일러요. 천공이 늦게 올라오는 수컷이 있어요. 성장 후 재확인'
+        };
+      }
+      if (S.bulge === 'out') {
+        return { key: 'unseen', why: '무천공인데 돌출 있음 · 지표가 엇갈려요. 천공을 한 번 더 확인하세요' };
+      }
+      if (S.spur === 'thick') {
+        return { key: 'unseen', why: '무천공인데 스퍼 굵음 · 천공을 한 번 더 확인하세요' };
+      }
+      return {
+        key: 'female',
+        why: '무천공 · ' + wt + ' · ' + at + ' 성숙'
+          + (S.bulge === 'flat' ? ' · 돌출 평평' : '') + (S.spur === 'small' ? ' · 스퍼 작음' : '')
+          + ' — 암컷 가능성이 높습니다 (드물게 늦게 발현되는 개체가 있어요)'
+      };
+    }
+
+    function setResult(key, fromUser) {
+      S.result = key || '';
+      document.querySelectorAll('#seg [data-r]').forEach(function (x) {
+        x.classList.toggle('on', x.getAttribute('data-r') === S.result);
+      });
+      if (fromUser) S.manual = true;
+      saveDraft();
+      updateSaveState();
+    }
+
+    function renderRec() {
+      var r = recommend();
+      S.rec = r;
+      var box = $('rec');
+      box.hidden = false;
+      box.className = 'rec ' + r.key;
+      $('recName').textContent = sexLabel(r.key);
+      $('recWhy').textContent = r.why;
+      if (!S.manual) setResult(r.key, false);
+      $('recApply').hidden = !(S.manual && S.result !== r.key);
+      var days = ageDays(S.hatch);
+      $('wAge').textContent = days == null ? '' : '· ' + ageText(days);
+      return r;
+    }
+
     function resetJudgment() {
       S.result = ''; S.spur = ''; S.bulge = ''; S.note = '';
+      S.manual = false;
       $('memo').value = '';
       document.querySelectorAll('#seg [data-r], #spurRow [data-spur], #bulgeRow [data-bulge]')
         .forEach(function (x) { x.classList.remove('on'); });
@@ -623,12 +760,23 @@
     $('seg').addEventListener('click', function (e) {
       var b = e.target.closest('[data-r]');
       if (!b) return;
-      S.result = b.getAttribute('data-r');
-      document.querySelectorAll('#seg [data-r]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      saveDraft();
-      updateSaveState();
+      setResult(b.getAttribute('data-r'), true);
+      renderRec();
+    });
+    $('recApply').addEventListener('click', function () {
+      S.manual = false;
+      setResult(S.rec ? S.rec.key : '', false);
+      renderRec();
     });
     $('memo').addEventListener('input', function () { S.note = this.value; saveDraft(); updateSaveState(); });
+    /* 중량·해칭일 — 개체를 고르면 DB 값을 채우지만 언제든 직접 고칠 수 있다.
+       시트에는 성별·메모만 쓰므로 이 값들은 판독 메모에만 남긴다. */
+    $('wWeight').addEventListener('input', function () {
+      S.weight = numVal(this.value); renderRec(); updateSaveState();
+    });
+    $('wHatch').addEventListener('input', function () {
+      S.hatch = toDateVal(this.value) || this.value; renderRec(); updateSaveState();
+    });
 
     function pickOne(rowId, attr, key, val) {
       S[key] = S[key] === val ? '' : val;
@@ -636,6 +784,7 @@
         x.classList.toggle('on', x.getAttribute(attr) === S[key]);
       });
       saveDraft();
+      renderRec();
       updateSaveState();
     }
     $('spurRow').addEventListener('click', function (e) {
@@ -659,6 +808,7 @@
       if (d && d.spur) S.spur = d.spur;
       if (d && d.bulge) S.bulge = d.bulge;
       if (S.result) {
+        S.manual = true;
         document.querySelectorAll('#seg [data-r]').forEach(function (x) {
           x.classList.toggle('on', x.getAttribute('data-r') === S.result);
         });
@@ -673,6 +823,13 @@
 
     /* ---------------- item ---------------- */
     var items = [], itemsAt = 0, searching = false;
+
+    /* ?id=개체코드 · ?code=개체코드 로 들어오면 그 개체를 자동 선택한다. */
+    var wantId = '';
+    try {
+      var qs = new URLSearchParams(location.search);
+      wantId = String(qs.get('id') || qs.get('code') || '').replace(/^\s+|\s+$/g, '');
+    } catch (e) { wantId = ''; }
 
     function whoBar() {
       var b = $('whoBtn'), n = $('whoName');
@@ -722,8 +879,14 @@
     function pickItem(it) {
       if (!it) return;
       S.item = it;
+      /* 기존 중량·해칭일이 있으면 채워 준다(없으면 비운다). */
+      S.weight = numVal(it.weight);
+      S.hatch = toDateVal(it.borned || it.hatch || it.hatched);
+      $('wWeight').value = S.weight;
+      $('wHatch').value = S.hatch;
       whoBar();
       closeSheets();
+      if (S.img) renderRec();
       updateSaveState();
       toast((it.name || '') + ' 선택 · 현재 성별 ' + sexLabel(it.sex));
     }
@@ -740,6 +903,18 @@
           itemsAt = Date.now();
           $('itemMeta').textContent = res.syncedAt ? '시트 ' + res.syncedAt + ' 기준' : '시트 실시간';
           renderList(null);
+          if (wantId) {
+            var want = wantId.toLowerCase();
+            var hit = items.filter(function (it) {
+              return String(it.name || '').toLowerCase() === want || String(it.no || '').toLowerCase() === want;
+            })[0];
+            if (!hit) hit = items.filter(function (it) {
+              var nm = String(it.name || '').toLowerCase(), no = String(it.no || '').toLowerCase();
+              return nm.indexOf(want) >= 0 || no.indexOf(want) >= 0;
+            })[0];
+            if (hit) { wantId = ''; pickItem(hit); }
+            else if (q) { wantId = ''; toast('개체를 찾지 못했습니다: ' + q, 'err'); }
+          }
           if (res.total && res.total > items.length) {
             $('itemList').insertAdjacentHTML('beforeend',
               '<div class="listnote">전체 ' + res.total + '마리 중 ' + items.length + '마리만 표시합니다. 검색어를 넣어 좁혀 주세요.</div>');
@@ -765,7 +940,7 @@
 
     $('saveBtn').addEventListener('click', function () {
       if (!S.item || !S.result) return;
-      var preview = composeMemo(S.item.memo, S.result, S.markers.length, S.note, S.spur, S.bulge);
+      var preview = composeMemo(S.item.memo, S.result, S.markers.length, S.note, S.spur, S.bulge, S.weight, S.hatch);
       var body = $('confirmBody');
       body.innerHTML = ''
         + '<div class="kv"><span>개체</span><b>' + esc(S.item.name) + (S.item.morph ? ' · ' + esc(S.item.morph) : '') + '</b></div>'
@@ -773,6 +948,8 @@
         + '<div class="kv"><span>천공</span><b>' + S.markers.length + '개 표시</b></div>'
         + (S.spur ? '<div class="kv"><span>스퍼</span><b>' + esc(SPUR[S.spur]) + '</b></div>' : '')
         + (S.bulge ? '<div class="kv"><span>돌출</span><b>' + esc(BULGE[S.bulge]) + '</b></div>' : '')
+        + (numVal(S.weight) ? '<div class="kv"><span>중량</span><b>' + esc(numVal(S.weight)) + 'g</b></div>' : '')
+        + (toDateVal(S.hatch) ? '<div class="kv"><span>해칭일</span><b>' + esc(toDateVal(S.hatch)) + '</b></div>' : '')
         + '<div class="kv" style="border:0;padding-bottom:2px"><span>메모</span><b style="flex:1"></b></div>'
         + '<div class="memo">' + esc(preview) + '</div>';
       $('confirmGo').disabled = false;
@@ -790,13 +967,14 @@
         source: S.item.source, row: S.item.row, name: S.item.name,
         sex: S.result, count: S.markers.length, memo: S.note,
         spur: S.spur, bulge: S.bulge,
+        weight: numVal(S.weight), hatch: toDateVal(S.hatch),
         baseMemo: S.item.memo || ''
       };
       Promise.resolve()
         .then(function () { return data.apply(payload); })
         .then(function (res) {
           if (!res || res.ok !== true) throw new Error((res && res.error) || '저장하지 못했습니다.');
-          var memo = res.memo || composeMemo(S.item.memo, S.result, S.markers.length, S.note, S.spur, S.bulge);
+          var memo = res.memo || composeMemo(S.item.memo, S.result, S.markers.length, S.note, S.spur, S.bulge, S.weight, S.hatch);
           S.item.sex = S.result;
           S.item.memo = memo;
           whoBar();
@@ -871,12 +1049,13 @@
     updateSaveState();
     syncFilters();
     syncZoom();
+    if (wantId) loadItems(wantId);
     if (opts.notice) {
       setTimeout(function () { toast(opts.notice, 'err'); }, 500);
     }
 
     /* expose a little for testing */
-    window.__pore = { state: S, draw: draw, loadFile: loadFile, composeMemo: composeMemo };
+    window.__pore = { state: S, draw: draw, loadFile: loadFile, composeMemo: composeMemo, recommend: recommend, renderRec: renderRec };
   }
 
   window.PORE = { mount: mount, composeMemo: composeMemo };
