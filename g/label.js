@@ -266,7 +266,6 @@
     b.className = print.className || "g-btn";
     b.textContent = "📱 크루 앱으로 열어 네모닉 출력";
     b.title = "설치된 게코도니아 크루 앱에서 이 화면을 열어 네모닉 프린터로 바로 출력합니다";
-    b.style.display = "block";
     b.style.width = "100%";
     b.style.marginTop = "8px";
     b.addEventListener("click", function (e) {
