@@ -340,6 +340,10 @@
 
   /* ---------------- SVG → 203dpi PNG ---------------- */
 
+  function sleep(ms) {
+    return new Promise(function (r) { setTimeout(r, ms); });
+  }
+
   function svgToPng(svgMarkup, mmW, mmH) {
     return new Promise(function (resolve, reject) {
       var pxW = PRINT_WIDTH;
@@ -400,6 +404,7 @@
       if (opts.onProgress) { try { opts.onProgress(i, jobs.length, job.name); } catch (e) { } }
       var png = await svgToPng(job.svg, job.w, job.h);
       await printOne(png, opts.quality, job.copies || 1, opts.dither);
+      if (i < jobs.length - 1) await sleep(400);
     }
     if (opts.onProgress) { try { opts.onProgress(jobs.length, jobs.length, ""); } catch (e) { } }
     toast("네모닉 출력 완료 · " + jobs.length + "장", "ok");
