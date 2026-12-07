@@ -537,5 +537,41 @@
     decorateList();
   };
 
+  /* ---------------- 네모닉(MIP-001L) 직결 출력 ---------------- */
+  function printNemonic() {
+    if (!window.GDNEMONIC || !window.GDNEMONIC.available()) {
+      toast("네모닉 직결 출력은 크루 앱에서만 됩니다", "err");
+      return;
+    }
+    var picked = pickedList();
+    if (!picked.length) { toast("라벨로 뽑을 개체를 먼저 선택해 주세요", "err"); return; }
+    var p = currentPreset();
+    if (p.style === "a4") { toast("네모닉은 A4 규격을 인쇄할 수 없습니다 · 3인치/1인치를 골라 주세요", "err"); return; }
+
+    var jobs = [];
+    picked.forEach(function (it) {
+      var svg = labelSVG(it, p);
+      for (var i = 0, n = copiesOf(it); i < n; i++) {
+        jobs.push({ svg: svg, w: p.w, h: p.h, name: it.name, copies: 1 });
+      }
+    });
+
+    var btn = $("lbNemonic");
+    if (btn) { btn.disabled = true; btn.textContent = "🖨️ 출력 준비…"; }
+    window.GDNEMONIC.printLabels(jobs, {
+      quality: "MIDDLE",
+      onProgress: function (done, total) {
+        if (btn) btn.textContent = done < total ? ("🖨️ 출력 중 " + (done + 1) + "/" + total) : "🖨️ 네모닉 바로 출력";
+      }
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "🖨️ 네모닉 바로 출력"; }
+    }).catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "🖨️ 네모닉 바로 출력"; }
+      var m = String((e && e.message) || e);
+      if (m !== "canceled") toast(m, "err");
+    });
+  }
+  window.GDNEMONIC_REQUEST_PRINT = printNemonic;
+
   window.GD_LABELS = { init: initLabels, openFor: openLabelsFor, preset: function () { return currentPreset(); } };
 })();
