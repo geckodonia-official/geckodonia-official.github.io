@@ -29,7 +29,9 @@
     trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
     tune: '<svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>',
     sliders: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg>',
-    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    focus: '<svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg>'
   };
 
   function $(id) { return document.getElementById(id); }
@@ -98,7 +100,8 @@
   + '      <div class="ico">' + ICON.camera + '</div>'
   + '      <p><b>배를 위로, 밝은 곳에서.</b><br>항문 바로 앞 두 줄의 천공을 확인합니다.</p>'
   + '      <div class="acts">'
-  + '        <button class="btn primary" id="pickCamera">' + ICON.camera + ' 사진 촬영</button>'
+  + '        <button class="btn primary" id="pickLive">' + ICON.focus + ' 자동인식 촬영</button>'
+  + '        <button class="btn" id="pickCamera">' + ICON.camera + ' 일반수동촬영</button>'
   + '        <button class="btn" id="pickAlbum">' + ICON.image + ' 기존 사진 업로드</button>'
   + '      </div>'
   + '    </div>'
@@ -225,7 +228,22 @@
   + '</div>'
 
   + '<div class="toast" id="toast"></div>'
-  + '<div class="busy" id="busy"><div><span class="spin"></span><span id="busyTxt">불러오는 중…</span></div></div>';
+  + '<div class="busy" id="busy"><div><span class="spin"></span><span id="busyTxt">불러오는 중…</span></div></div>'
+
+  + '<div class="live" id="liveCam" hidden>'
+  + '  <video id="liveVideo" playsinline autoplay muted></video>'
+  + '  <div class="live-guide" id="liveGuide"><span>항문 · 천공 두 줄</span></div>'
+  + '  <div class="live-head">'
+  + '    <button class="lv-btn" id="liveClose" aria-label="닫기">' + ICON.x + '</button>'
+  + '    <div class="lv-meter" id="liveScore"><i></i><b>—</b></div>'
+  + '  </div>'
+  + '  <p class="live-hint" id="liveHint">카메라를 여는 중…</p>'
+  + '  <div class="live-foot">'
+  + '    <button class="lv-toggle on" id="autoShot" aria-pressed="true"><i></i>자동인식</button>'
+  + '    <button class="lv-shutter" id="shutter" aria-label="지금 촬영"></button>'
+  + '    <button class="lv-btn" id="torch" aria-label="플래시" hidden>' + ICON.bolt + '</button>'
+  + '  </div>'
+  + '</div>';
 
   function mount(opts) {
     opts = opts || {};
@@ -307,6 +325,215 @@
     }
     $('fileCamera').addEventListener('change', onFilePicked);
     $('fileAlbum').addEventListener('change', onFilePicked);
+
+    /* ---------------- 실시간 자동초점 촬영 ----------------
+       후면 카메라 미리보기에서 가이드 영역의 라플라시안 선명도와 프레임 흔들림을
+       재서, 초점이 맞고 손떨림이 일정 시간 멈추면 자동으로 찍는다.
+       권한 거부·미지원이면 기존 파일 카메라(input capture)로 내려간다. */
+    var SHARP_MIN = 55;     /* 라플라시안 분산 — 낮으면 흐림 */
+    var MOTION_MAX = 7;     /* 프레임 간 평균 차이 — 높으면 흔들림 */
+    var STILL_MS = 620;     /* 초점·정지 유지 시간 */
+    var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
+               last: 0, stillAt: 0, cv: null, ctx: null, prev: null, gray: null };
+
+    function liveHint(txt) { $('liveHint').textContent = txt; }
+
+    function openLive() {
+      var md = navigator.mediaDevices;
+      if (!md || !md.getUserMedia) {
+        toast('이 기기에서는 실시간 카메라를 열 수 없습니다 · 기본 카메라로 엽니다', 'err');
+        setTimeout(function () { $('fileCamera').click(); }, 350);
+        return;
+      }
+      LV.alive = true;
+      LV.stillAt = 0; LV.prev = null; LV.busy = false; LV.last = 0;
+      $('liveCam').hidden = false;
+      document.body.style.overflow = 'hidden';
+      liveHint('카메라를 여는 중…');
+      $('liveGuide').classList.remove('lock');
+      md.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 }, height: { ideal: 1080 },
+          focusMode: { ideal: 'continuous' }
+        }
+      }).then(function (st) {
+        if (!LV.alive) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        LV.stream = st;
+        var v = $('liveVideo');
+        v.srcObject = st;
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+        var tr = st.getVideoTracks()[0];
+        try {
+          var cap = tr.getCapabilities ? tr.getCapabilities() : {};
+          if (cap.torch) $('torch').hidden = false;
+          if (cap.focusMode && String(cap.focusMode).indexOf('continuous') >= 0) {
+            var ac = tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+            if (ac && ac.catch) ac.catch(function () {});
+          }
+        } catch (e) {}
+        tick();
+      }).catch(function () {
+        closeLive();
+        toast('카메라를 열 수 없습니다 · 기본 카메라로 엽니다', 'err');
+        setTimeout(function () { $('fileCamera').click(); }, 350);
+      });
+    }
+
+    function closeLive() {
+      LV.alive = false;
+      if (LV.raf) { cancelAnimationFrame(LV.raf); LV.raf = 0; }
+      if (LV.stream) {
+        try { LV.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        LV.stream = null;
+      }
+      var v = $('liveVideo');
+      try { v.pause(); } catch (e) {}
+      try { v.srcObject = null; } catch (e) {}
+      $('liveCam').hidden = true;
+      $('torch').hidden = true;
+      $('torch').classList.remove('on');
+      document.body.style.overflow = '';
+    }
+
+    function tick() {
+      if (!LV.alive) return;
+      LV.raf = requestAnimationFrame(tick);
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - LV.last < 150) return;
+      LV.last = now;
+      analyze(now);
+    }
+
+    function analyze(now) {
+      var v = $('liveVideo');
+      var vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw || !vh) return;
+      var w = 180, h = 136;
+      if (!LV.cv) {
+        LV.cv = document.createElement('canvas');
+        LV.ctx = LV.cv.getContext('2d', { willReadFrequently: true });
+      }
+      LV.cv.width = w; LV.cv.height = h;
+      var gw = vw * 0.62, gh = vh * 0.5;
+      var gx = (vw - gw) / 2, gy = (vh - gh) / 2;
+      var c = LV.ctx;
+      c.drawImage(v, gx, gy, gw, gh, 0, 0, w, h);
+      var d;
+      try { d = c.getImageData(0, 0, w, h).data; } catch (e) { return; }
+
+      if (!LV.gray) LV.gray = new Float32Array(w * h);
+      var g = LV.gray, lum = 0, i, j;
+      for (i = 0, j = 0; i < d.length; i += 4, j++) {
+        var gv = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        g[j] = gv; lum += gv;
+      }
+      lum /= (w * h);
+
+      /* 라플라시안 분산 = 초점 점수 */
+      var sum = 0, sum2 = 0, n = 0;
+      for (var y = 1; y < h - 1; y++) {
+        for (var x = 1; x < w - 1; x++) {
+          var k = y * w + x;
+          var lap = 4 * g[k] - g[k - 1] - g[k + 1] - g[k - w] - g[k + w];
+          sum += lap; sum2 += lap * lap; n++;
+        }
+      }
+      var mean = n ? sum / n : 0;
+      var score = n ? Math.max(0, sum2 / n - mean * mean) : 0;
+
+      /* 프레임 간 흔들림 */
+      var motion = 0;
+      if (LV.prev) {
+        var acc = 0;
+        for (i = 0; i < g.length; i++) acc += Math.abs(g[i] - LV.prev[i]);
+        motion = acc / g.length;
+      }
+      LV.prev = new Float32Array(g);
+
+      var lit = lum > 26 && lum < 236;
+      var sharp = score >= SHARP_MIN;
+      var steady = motion <= MOTION_MAX;
+      var ok = lit && sharp && steady;
+
+      /* 표시 */
+      var guide = $('liveGuide');
+      guide.classList.toggle('lock', ok);
+      var meter = $('liveScore');
+      meter.className = 'lv-meter' + (ok ? ' ok' : (lit ? '' : ' dim'));
+      meter.querySelector('b').textContent = Math.round(score);
+      meter.querySelector('i').style.width = Math.min(100, Math.round(score / 1.6)) + '%';
+
+      if (!lit) { liveHint('어둡습니다 · 밝은 곳이나 플래시를 써 주세요'); LV.stillAt = 0; return; }
+      if (!sharp) { liveHint('초점 맞추는 중… 가이드 안에 배를 맞춰 주세요'); LV.stillAt = 0; return; }
+      if (!steady) { liveHint('손떨림 · 잠시 멈춰 주세요'); LV.stillAt = 0; return; }
+
+      if (!LV.stillAt) LV.stillAt = now;
+      var held = now - LV.stillAt;
+      if (held < STILL_MS) {
+        liveHint('좋아요 · ' + (Math.max(0, STILL_MS - held) / 1000).toFixed(1) + '초만 더 고정');
+        return;
+      }
+      liveHint('초점 확인 · 촬영');
+      if (LV.on && !LV.busy) captureFromLive();
+    }
+
+    function captureFromLive() {
+      var v = $('liveVideo');
+      if (!v.videoWidth || LV.busy) return;
+      LV.busy = true;
+      var c = document.createElement('canvas');
+      var k = Math.min(1, MAXDIM / Math.max(v.videoWidth, v.videoHeight));
+      c.width = Math.max(1, Math.round(v.videoWidth * k));
+      c.height = Math.max(1, Math.round(v.videoHeight * k));
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      var finish = function (blob) {
+        LV.busy = false;
+        if (!blob) { toast('사진을 만들지 못했습니다', 'err'); return; }
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+        var f;
+        try { f = new File([blob], 'pore-' + Date.now() + '.jpg', { type: 'image/jpeg' }); }
+        catch (e) { f = blob; f.name = 'pore-' + Date.now() + '.jpg'; }
+        closeLive();
+        loadFile(f);
+      };
+      if (c.toBlob) c.toBlob(finish, 'image/jpeg', 0.92);
+      else {
+        try {
+          var url = c.toDataURL('image/jpeg', 0.92);
+          var bin = atob(url.split(',')[1]);
+          var arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          finish(new Blob([arr], { type: 'image/jpeg' }));
+        } catch (e) { finish(null); }
+      }
+    }
+
+    $('pickLive').addEventListener('click', openLive);
+    $('liveClose').addEventListener('click', closeLive);
+    $('shutter').addEventListener('click', function () { captureFromLive(); });
+    $('autoShot').addEventListener('click', function () {
+      LV.on = !LV.on;
+      this.classList.toggle('on', LV.on);
+      this.setAttribute('aria-pressed', LV.on ? 'true' : 'false');
+      LV.stillAt = 0;
+      toast(LV.on ? '자동인식 켜짐 · 초점과 정지가 맞으면 자동으로 찍어요' : '자동인식 꺼짐 · 셔터로 찍으세요');
+    });
+    $('torch').addEventListener('click', function () {
+      var st = LV.stream; if (!st) return;
+      var tr = st.getVideoTracks()[0];
+      var want = !this.classList.contains('on');
+      var self = this;
+      try {
+        var ac = tr.applyConstraints({ advanced: [{ torch: want }] });
+        if (ac && ac.then) ac.then(function () { self.classList.toggle('on', want); }).catch(function () { toast('플래시를 바꿀 수 없습니다', 'err'); });
+        else self.classList.toggle('on', want);
+      } catch (e) { toast('플래시를 바꿀 수 없습니다', 'err'); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && LV.alive) closeLive();
+    });
 
     function loadFile(file) {
       busy(true, '사진 불러오는 중…');

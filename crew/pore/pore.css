@@ -105,8 +105,10 @@ svg{display:block}
 .empty .ico svg{width:26px;height:26px;stroke:var(--lime);stroke-width:1.8;fill:none;stroke-linecap:round}
 .empty p{margin:0;font-size:12.5px;line-height:1.6;color:var(--muted);max-width:270px}
 .empty p b{color:var(--ink);font-weight:700}
-.empty .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
-.empty .acts .btn{padding:11px 15px;font-size:13.5px}
+.empty .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;width:100%;max-width:330px}
+.empty .acts .btn{padding:11px 13px;font-size:13px;flex:1 1 44%;min-width:0}
+.empty .acts .btn.primary{flex:1 1 100%;font-size:13.5px}
+.empty .acts .btn svg{width:15px;height:15px}
 .empty .acts .btn:not(.primary){background:var(--panel);border-color:var(--line-2);color:#C9D2C7}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
@@ -246,6 +248,63 @@ textarea#memo:focus{outline:none;border-color:rgba(119,240,82,.45)}
 .rec.female b{color:var(--female)}
 .rec.unseen{border-color:var(--line-2)}
 .rec.unseen b{color:var(--unseen)}
+
+/* ---------- 실시간 자동인식 촬영 ---------- */
+.live{position:fixed;inset:0;z-index:45;background:#050705;display:flex;flex-direction:column;overflow:hidden}
+.live[hidden]{display:none}
+.live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.live-guide{
+  position:absolute;left:18%;right:18%;top:24%;bottom:29%;
+  border:2px solid rgba(255,255,255,.5);border-radius:20px;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.3);
+  transition:border-color .16s,box-shadow .16s;
+}
+.live-guide span{
+  position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);white-space:nowrap;
+  font-size:11px;font-weight:700;color:#DCE6D8;background:rgba(6,10,5,.62);
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 9px;
+}
+.live-guide.lock{border-color:#77F052;box-shadow:0 0 0 100vmax rgba(0,0,0,.3),0 0 0 4px rgba(119,240,82,.18),0 0 24px rgba(119,240,82,.5)}
+.live-guide.lock span{color:#0F1A0C;background:#77F052;border-color:#77F052}
+.live-head{
+  position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+}
+.lv-btn{
+  width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:rgba(6,10,5,.62);border:1px solid rgba(255,255,255,.18);color:#EAF2E7;
+}
+.lv-btn svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lv-btn.on{background:#77F052;border-color:#77F052;color:#0F1A0C}
+.lv-meter{
+  margin-left:auto;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;
+  background:rgba(6,10,5,.62);border:1px solid rgba(255,255,255,.14);
+}
+.lv-meter i{display:block;width:0;height:4px;border-radius:2px;background:#8A9487;transition:width .15s}
+.lv-meter b{font-family:var(--mono);font-size:11px;color:#D9E2D5;min-width:24px;text-align:right}
+.lv-meter.ok i{background:#77F052}
+.lv-meter.ok b{color:#77F052}
+.live-hint{
+  position:absolute;left:0;right:0;bottom:calc(118px + env(safe-area-inset-bottom));margin:0;padding:0 24px;
+  text-align:center;font-size:12.5px;font-weight:700;color:#E6EEE3;text-shadow:0 1px 6px rgba(0,0,0,.65);
+}
+.live-foot{
+  position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;padding:0 16px calc(22px + env(safe-area-inset-bottom));
+}
+.lv-shutter{
+  grid-column:2;justify-self:center;width:70px;height:70px;border-radius:50%;background:#fff;
+  border:4px solid rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(6,10,5,.45);
+}
+.lv-shutter:active{transform:scale(.95)}
+.lv-toggle{
+  grid-column:1;justify-self:start;display:flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:800;color:#EAF2E7;background:rgba(6,10,5,.62);
+  border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;
+}
+.lv-toggle i{width:7px;height:7px;border-radius:50%;background:#6E786B}
+.lv-toggle.on i{background:#77F052;box-shadow:0 0 8px rgba(119,240,82,.8)}
+#torch{grid-column:3;justify-self:end}
 
 /* ---------- save bar ---------- */
 .savebar{
