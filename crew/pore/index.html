@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>천공확인 | 게코도니아 크루</title>
+<meta name="theme-color" content="#0A0C0A">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pore.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="pore-core.js"></script>
+<script>
+/* 천공확인 — 크루 포털용 페이지.
+   크루 포털(/crew/)에서 로그인해 둔 토큰을 같은 출처의 localStorage에서 읽어
+   Apps Script 웹앱을 직접 호출한다. 로그인이 없으면 확대·천공 표시만 되고
+   개체 DB 반영은 잠긴다. */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
+  var LS_TOKEN = 'gd_staff_token';
+
+  function token() {
+    try { return localStorage.getItem(LS_TOKEN) || ''; } catch (e) { return ''; }
+  }
+
+  function jsonp(body) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'porecb_' + Math.random().toString(36).slice(2);
+      var q = Object.keys(body).map(function (k) {
+        var v = body[k];
+        if (v && typeof v === 'object') v = JSON.stringify(v);
+        return encodeURIComponent(k) + '=' + encodeURIComponent(v == null ? '' : v);
+      }).join('&');
+      var s = document.createElement('script');
+      var to = setTimeout(function () { cleanup(); reject(new Error('서버 응답이 없습니다.')); }, 20000);
+      function cleanup() {
+        clearTimeout(to);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+      }
+      window[cb] = function (r) { cleanup(); resolve(r); };
+      s.onerror = function () { cleanup(); reject(new Error('서버에 연결하지 못했습니다.')); };
+      s.src = API + '?callback=' + cb + '&' + q;
+      document.body.appendChild(s);
+    });
+  }
+
+  function call(body) {
+    return fetch(API, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body), redirect: 'follow'
+    }).then(function (r) { return r.text(); }).then(function (txt) {
+      try { return JSON.parse(txt); }
+      catch (e) { throw new Error('서버 응답을 읽을 수 없습니다. (' + txt.slice(0, 40) + ')'); }
+    }).catch(function (err) {
+      if (err && /서버 응답을 읽을 수 없습니다/.test(String(err.message))) throw err;
+      return jsonp(body);
+    });
+  }
+
+  function slim(it) {
+    return {
+      source: it.source || 'own', row: it.row, no: it.no || '', name: it.name || '',
+      morph: it.morph || '', sex: it.sex || '', size: it.size || '', status: it.status || '',
+      sire: it.sire || '', dam: it.dam || '', memo: it.memo || ''
+    };
+  }
+
+  function guard(r) {
+    if (!r || r.ok !== true) {
+      var msg = (r && r.error) || '요청을 처리하지 못했습니다.';
+      if (/로그인/.test(msg)) msg += ' 크루 포털에서 다시 로그인해 주세요.';
+      throw new Error(msg);
+    }
+    return r;
+  }
+
+  PORE.mount({
+    backHref: '../',
+    backLabel: '크루 포털',
+    data: {
+      list: function (q) {
+        var tk = token();
+        if (!tk) return Promise.resolve({ ok: false, error: '크루 포털에서 로그인하면 개체를 불러올 수 있습니다.' });
+        var base = { action: 'list', token: tk, source: 'all', limit: 200, q: q || '' };
+        return call(base).then(guard).then(function (r) {
+          var items = (r.items || []).map(slim);
+          if (q || !(r.total > items.length)) return { ok: true, items: items, total: r.total };
+          return call(Object.assign({}, base, { offset: 200 })).then(guard).then(function (r2) {
+            return { ok: true, items: items.concat((r2.items || []).map(slim)), total: r.total };
+          }).catch(function () { return { ok: true, items: items, total: r.total }; });
+        }).catch(function (e) { return { ok: false, error: e.message }; });
+      },
+      apply: function (p) {
+        var tk = token();
+        if (!tk) return Promise.resolve({ ok: false, error: '크루 포털에서 로그인해 주세요.' });
+        var memo = PORE.composeMemo(p.baseMemo || '', p.sex, p.count, p.memo, p.spur, p.bulge);
+        return call({
+          action: 'update', token: tk, source: p.source, row: p.row,
+          fields: { sex: p.sex, memo: memo },
+          requestId: 'pore_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)
+        }).then(guard).then(function (r) {
+          return { ok: true, memo: memo, changed: r.changed || 0 };
+        }).catch(function (e) { return { ok: false, error: e.message }; });
+      }
+    },
+    notice: token() ? '' : '크루 포털에서 로그인하면 개체를 찾아 성별을 반영할 수 있습니다.'
+  });
+})();
+</script>
+</body>
+</html>

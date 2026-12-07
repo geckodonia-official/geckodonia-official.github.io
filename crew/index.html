@@ -935,6 +935,7 @@ const AREAS = [
   { tab: 'contract', no: '04', name: '매매계약서', desc: '계약서 폼 · 사전입력 링크', icon: 'doc' },
   { tab: 'transfer', no: '05', name: '양도·양수 신고', desc: 'WIMS 절차와 신고 대상', icon: 'shield' },
   { tab: 'report', no: '06', name: '브리더 리포트 · 시장 동향', desc: '혈통·시세 자료', icon: 'chart' },
+  { tab: 'pore', no: '08', name: '천공확인', desc: '성별 판독 · 천공 확대 카운트', icon: 'pore', href: 'pore/' },
   { tab: 'office', no: '07', name: '다우오피스 · 슬랙', desc: '센터장 전용', icon: 'brief', admin: true }
 ];
 const ICONS = {
@@ -948,7 +949,8 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11a3 3 0 1 0 0-6"/><path d="M17.5 20a5.5 5.5 0 0 0-3-4.9"/>',
   tag: '<path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
-  link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'
+  link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  pore: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/><circle cx="11" cy="11" r="1.6"/>'
 };
 
 const LS_TOKEN = 'gd_staff_token';
@@ -1105,13 +1107,16 @@ document.addEventListener('click', (e) => {
 function renderMenu() {
   const admin = state.user && state.user.admin;
   const list = AREAS.filter(a => !a.admin || admin);
-  $('homeMenu').innerHTML = list.map(a =>
-    '<button class="mi" data-go="' + a.tab + '">' +
+  $('homeMenu').innerHTML = list.map(a => {
+    const inner =
       '<span class="no">' + a.no + '</span>' +
       '<span class="ico">' + icon(a.icon) + '</span>' +
       '<span class="tx"><b>' + esc(a.name) + '</b><span>' + esc(a.desc) + '</span></span>' +
-      '<span class="tag gray" data-tag="' + a.tab + '">열기</span>' +
-    '</button>').join('');
+      '<span class="tag gray" data-tag="' + a.tab + '">' + (a.href ? '바로가기' : '열기') + '</span>';
+    return a.href
+      ? '<a class="mi" href="' + a.href + '">' + inner + '</a>'
+      : '<button class="mi" data-go="' + a.tab + '">' + inner + '</button>';
+  }).join('');
 
   const extra = [
     { tab: 'links', name: '자료실', desc: '상담·시트·WIMS 바로가기', icon: 'link' },
@@ -1119,11 +1124,14 @@ function renderMenu() {
     { tab: 'staff', name: '직원 관리', desc: '승인·정지', icon: 'users', admin: true }
   ].filter(x => !x.admin || admin);
 
-  $('moreMenu').innerHTML = list.map(a =>
-    '<button class="mi" data-go="' + a.tab + '">' +
+  $('moreMenu').innerHTML = list.map(a => {
+    const inner =
       '<span class="no">' + a.no + '</span><span class="ico">' + icon(a.icon) + '</span>' +
-      '<span class="tx"><b>' + esc(a.name) + '</b><span>' + esc(a.desc) + '</span></span><span class="arw">›</span>' +
-    '</button>').join('') +
+      '<span class="tx"><b>' + esc(a.name) + '</b><span>' + esc(a.desc) + '</span></span><span class="arw">›</span>';
+    return a.href
+      ? '<a class="mi" href="' + a.href + '">' + inner + '</a>'
+      : '<button class="mi" data-go="' + a.tab + '">' + inner + '</button>';
+  }).join('') +
     extra.map(a =>
     '<button class="mi" data-go="' + a.tab + '">' +
       '<span class="no">·</span><span class="ico">' + icon(a.icon) + '</span>' +
