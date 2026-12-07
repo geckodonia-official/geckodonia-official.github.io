@@ -95,10 +95,10 @@
   + '    <canvas id="marks"></canvas>'
   + '    <div class="reticle" id="reticle" hidden></div>'
   + '    <div class="zoomBadge" id="zoomBadge" hidden><b id="zoomTxt">1.0</b>×</div>'
-  + '    <div class="hintbar" id="hintbar" hidden><span>두 손가락으로 확대</span><span>탭해서 천공 표시</span></div>'
+  + '    <div class="hintbar" id="hintbar" hidden><div class="step-h"><i class="step-b">STEP 2</i><p>두 손가락으로 확대해 항문 앞을 크게 보고, 희미하면 <b>흑백 · 선명</b> 버튼을 눌러 보세요.</p></div></div>'
   + '    <div class="empty" id="empty">'
   + '      <div class="ico">' + ICON.camera + '</div>'
-  + '      <p><b>배를 위로, 밝은 곳에서.</b><br>항문 바로 앞 두 줄의 천공을 확인합니다.</p>'
+  + '      <div class="step-h center"><i class="step-b">STEP 1</i><p>밝은 곳에서 <b>배(항문 바로 앞)</b>가 중앙에 오게 찍거나 기존 사진·짧은 영상을 올려 주세요.</p></div>'
   + '      <div class="acts">'
   + '        <button class="btn primary" id="pickLive">' + ICON.focus + ' 자동인식 촬영</button>'
   + '        <button class="btn" id="pickCamera">' + ICON.camera + ' 일반수동촬영</button>'
@@ -125,6 +125,7 @@
   + '    <button class="chip" data-f="reset">' + ICON.undo + ' 리셋</button>'
   + '  </div>'
 
+  + '  <div class="step-h mt" id="step3" hidden><i class="step-b">STEP 3</i><p>줄지어 난 미세한 구멍(천공)을 탭해 표시하고, 아래 <b>스퍼·돌출</b> 상태도 함께 골라 주세요.</p></div>'
   + '  <div class="porebar" id="porebar" hidden>'
   + '    <div class="count"><b id="pCount">0</b><small>천공</small></div>'
   + '    <div class="porerow" id="poreDots"></div>'
@@ -155,7 +156,8 @@
   + '  </div>'
 
   + '  <section class="sect" id="resultSect" hidden>'
-  + '    <div class="sect-h"><h3>판독 결과</h3><span>개체 DB의 성별 값을 바꿉니다</span></div>'
+  + '    <div class="sect-h"><h3>판독 결과</h3></div>'
+  + '    <div class="step-h"><i class="step-b">STEP 4</i><p><b>중량(g)·해칭일</b>을 넣으면 <b>미구분/암컷/수컷</b>이 자동 구분됩니다. 상단 <b>개체 선택</b> 후 저장하세요. <em>(※ 100% 확정이 아닌 참고용)</em></p></div>'
   + '    <div class="rec" id="rec" hidden>'
   + '      <div class="rec-h"><span class="rec-k">자동 구분</span><b id="recName">—</b><button id="recApply" type="button" hidden>이 추천으로</button></div>'
   + '      <p id="recWhy"></p>'
@@ -234,14 +236,21 @@
 
   + '<div class="live" id="liveCam" hidden>'
   + '  <video id="liveVideo" playsinline autoplay muted></video>'
-  + '  <div class="live-guide" id="liveGuide"><span>항문 · 천공 두 줄</span></div>'
+  + '  <div class="live-frame">'
+  + '    <div class="live-guide" id="liveGuide"><span><i class="step-b">STEP 1</i> 배를 위로 · 항문 두 줄</span></div>'
+  + '    <div class="live-target" id="liveTarget"><b>배 중앙</b></div>'
+  + '    <p class="live-hint" id="liveHint">카메라를 여는 중…</p>'
+  + '  </div>'
+  + '  <div class="focus-ring" id="focusRing" hidden></div>'
   + '  <div class="live-head">'
   + '    <button class="lv-btn" id="liveClose" aria-label="닫기">' + ICON.x + '</button>'
   + '    <div class="lv-meter" id="liveScore"><i></i><b>—</b></div>'
   + '  </div>'
-  + '  <p class="live-hint" id="liveHint">카메라를 여는 중…</p>'
   + '  <div class="live-foot">'
-  + '    <button class="lv-toggle on" id="autoShot" aria-pressed="true"><i></i>자동인식</button>'
+  + '    <div class="lv-side">'
+  + '      <button class="lv-focus" id="refocus">🎯 초점 다시 잡기</button>'
+  + '      <button class="lv-toggle on" id="autoShot" aria-pressed="true"><i></i>자동인식</button>'
+  + '    </div>'
   + '    <button class="lv-shutter" id="shutter" aria-label="지금 촬영"></button>'
   + '    <button class="lv-btn" id="torch" aria-label="플래시" hidden>' + ICON.bolt + '</button>'
   + '  </div>'
@@ -359,11 +368,38 @@
     var STILL_MS = 170;     /* 초점·정지 유지 시간 (60ms 간격 3프레임 ≈ 0.18초) */
     var FRAME_MS = 60;      /* 분석 간격 — 약 16fps, 게코가 움직이기 전에 잡는다 */
     var BASE_MS = 600;      /* 카메라를 켜고 기준 배경을 잡는 시간 */
+    var LIT_MIN = 55;       /* 이보다 어두우면 조명을 켜라고 안내 */
+    var LIT_MAX = 225;      /* 이보다 밝으면 과노출·반사로 본다 */
+    var GLARE_MAX = 0.16;   /* 하이라이트가 날아간 픽셀 비율 */
+    var SOFT_MS = 1100;     /* 초점이 이만큼 계속 흐리면 렌즈·바닥을 닦으라고 안내 */
     var LV = { stream: null, raf: 0, on: true, alive: false, busy: false,
-               last: 0, stillAt: 0, cv: null, ctx: null, prev: null, gray: null,
+               last: 0, stillAt: 0, softAt: 0, cv: null, ctx: null, prev: null, gray: null,
                base: null, baseScore: 0, baseAt: 0, t0: 0 };
 
-    function liveHint(txt) { $('liveHint').textContent = txt; }
+    /* 실시간 코칭 멘트 — 분석값에 따라 카메라 가이드 바로 아래에 띄운다.
+       포토박스에서는 카메라–아크릴 거리가 고정이라 거리 조절 대신
+       조명·렌즈·포토박스 바닥을 짚어 준다. */
+    var MSG = {
+      open:   '카메라를 여는 중…',
+      dark:   '조명이 어두워요<small>조명을 켜거나 밝은 곳에서 촬영해 보세요</small>',
+      blown:  '빛 반사가 강해요<small>조명 각도를 살짝 조절해 보세요</small>',
+      base:   '기준 배경 잡는 중…<small>잠시만요</small>',
+      wait:   '개체를 가이드 중앙에<small>가져다 대세요 · 지금 찍으려면 셔터</small>',
+      focus:  '초점 맞추는 중…',
+      soft:   '초점이 흐려요<small>카메라 렌즈나 포토박스 바닥(배변·이물질)을 닦고 중앙에 맞춰 주세요</small>',
+      motion: '개체가 움직이고 있어요<small>잠깐 멈추면 자동 촬영됩니다</small>',
+      ready:  '초점 좋아요!<small>곧 자동 촬영됩니다</small>',
+      manual: '준비됐어요<small>셔터를 눌러 주세요</small>',
+      shot:   '촬영합니다…'
+    };
+
+    var hintHtml = '';
+    function coach(html, tone) {
+      var el = $('liveHint');
+      if (html !== hintHtml) { el.innerHTML = html; hintHtml = html; }
+      el.className = 'live-hint' + (tone ? ' ' + tone : '');
+    }
+    function liveHint(txt) { coach(txt, ''); }
 
     function openLive() {
       var md = navigator.mediaDevices;
@@ -373,12 +409,13 @@
         return;
       }
       LV.alive = true;
-      LV.stillAt = 0; LV.prev = null; LV.busy = false; LV.last = 0;
+      LV.stillAt = 0; LV.softAt = 0; LV.prev = null; LV.busy = false; LV.last = 0;
       LV.base = null; LV.baseScore = 0; LV.baseAt = 0; LV.t0 = 0;
       $('liveCam').hidden = false;
       document.body.style.overflow = 'hidden';
-      liveHint('카메라를 여는 중…');
+      liveHint(MSG.open);
       $('liveGuide').classList.remove('lock');
+      $('liveTarget').classList.remove('lock');
       md.getUserMedia({
         audio: false,
         video: {
@@ -452,12 +489,16 @@
       try { d = c.getImageData(0, 0, w, h).data; } catch (e) { return; }
 
       if (!LV.gray) LV.gray = new Float32Array(w * h);
-      var g = LV.gray, lum = 0, i, j;
+      var g = LV.gray, lum = 0, hot = 0, i, j;
       for (i = 0, j = 0; i < d.length; i += 4, j++) {
-        var gv = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        var r = d[i], gg = d[i + 1], bb = d[i + 2];
+        var gv = r * 0.299 + gg * 0.587 + bb * 0.114;
         g[j] = gv; lum += gv;
+        /* 하이라이트가 날아간 픽셀 — 빛 반사 판단 */
+        if (r > 245 && gg > 245 && bb > 245) hot++;
       }
       lum /= (w * h);
+      var glare = hot / (w * h);
 
       /* 라플라시안 분산 = 초점 점수 */
       var sum = 0, sum2 = 0, n = 0;
@@ -480,13 +521,26 @@
       }
       LV.prev = new Float32Array(g);
 
+      /* 너무 어둡거나 빛이 반사되면 기준 배경을 잡기 전에 먼저 코칭한다 */
+      var dark = lum < LIT_MIN;
+      var blown = lum > LIT_MAX || glare > GLARE_MAX;
+      if (dark || blown) {
+        LV.stillAt = 0; LV.softAt = 0;
+        $('liveGuide').classList.remove('lock');
+        $('liveTarget').classList.remove('lock');
+        setMeter(score, false, false);
+        coach(dark ? MSG.dark : MSG.blown, 'warn');
+        return;
+      }
+
       /* 카메라를 켜자마자 1초 기준 배경을 잡는다.
          가이드 안에 개체가 들어와 장면이 바뀔 때만 자동 촬영이 가능하다. */
       if (!LV.base) {
         if (!LV.t0) LV.t0 = now;
         if (now - LV.t0 < BASE_MS) {
-          liveHint('기준 배경 잡는 중… 잠시만요');
+          coach(MSG.base);
           $('liveGuide').classList.remove('lock');
+          $('liveTarget').classList.remove('lock');
           setMeter(score, false);
           return;
         }
@@ -494,7 +548,7 @@
         LV.baseScore = score;
         LV.baseAt = now;
         LV.stillAt = 0;
-        liveHint('개체를 가이드 안에 가져다 대세요 · 자동 대기 중');
+        coach(MSG.wait);
         return;
       }
       /* 오래 기다리는 동안 폰이나 배경을 옮길 수 있으니 15초마다 기준을 다시 잡는다 */
@@ -511,28 +565,39 @@
       var edgeUp = score > LV.baseScore * 1.35 && score - LV.baseScore > 12;
       var present = diff >= 9 || edgeUp;
 
-      var lit = lum > 26 && lum < 236;
+      var lit = !dark && !blown;
       var sharp = score >= SHARP_MIN;
       var steady = motion <= MOTION_MAX;
       var ok = lit && present && sharp && steady;
 
       /* 표시 */
       $('liveGuide').classList.toggle('lock', ok);
+      $('liveTarget').classList.toggle('lock', ok);
       setMeter(score, ok, lit);
 
-      if (!lit) { liveHint('어둡습니다 · 밝은 곳이나 플래시를 써 주세요'); LV.stillAt = 0; return; }
-      if (!present) { liveHint('자동 대기 중 · 개체를 가이드 안에 가져다 대세요 (지금 찍으려면 셔터)'); LV.stillAt = 0; return; }
-      if (!sharp) { liveHint('개체 감지 · 초점 맞추는 중…'); LV.stillAt = 0; return; }
-      if (!steady) { liveHint('손떨림 · 잠시 멈춰 주세요'); LV.stillAt = 0; return; }
+      if (!present) { coach(MSG.wait); LV.stillAt = 0; LV.softAt = 0; return; }
+      if (!sharp) {
+        /* 초점이 계속 흐리면 렌즈·포토박스 바닥을 짚어 준다 */
+        if (!LV.softAt) LV.softAt = now;
+        coach(now - LV.softAt > SOFT_MS ? MSG.soft : MSG.focus);
+        LV.stillAt = 0;
+        return;
+      }
+      LV.softAt = 0;
+      if (!steady) { coach(MSG.motion); LV.stillAt = 0; return; }
 
       if (!LV.stillAt) LV.stillAt = now;
       var held = now - LV.stillAt;
       if (held < STILL_MS) {
-        liveHint('초점 맞춤! · 잠금…');
+        coach(MSG.ready, 'ok');
         return;
       }
-      liveHint('초점 확인 · 촬영');
-      if (LV.on && !LV.busy) captureFromLive();
+      if (LV.on && !LV.busy) {
+        coach(MSG.shot, 'ok');
+        captureFromLive();
+      } else {
+        coach(MSG.manual, 'ok');
+      }
     }
 
     function setMeter(score, ok, lit) {
@@ -760,6 +825,68 @@
       LV.stillAt = 0;
       toast(LV.on ? '자동인식 켜짐 · 초점과 정지가 맞으면 자동으로 찍어요' : '자동인식 꺼짐 · 셔터로 찍으세요');
     });
+
+    /* ---------------- 초점 유도 ----------------
+       프리뷰를 탭하거나 '초점 다시 잡기'를 누르면 그 지점(기본 가운데)으로 한 번
+       초점을 잡는다. pointsOfInterest·focusMode를 지원하는 기기에서만 시도하고,
+       잡은 뒤에는 다시 continuous로 돌려 둔다. 미지원 기기에서는 조용히 넘어가고
+       가운데 가이드에 맞추라는 안내만 한 번 띄운다. */
+    function lvTrack() { return LV.stream ? LV.stream.getVideoTracks()[0] : null; }
+
+    function ringAt(cx, cy) {
+      var ring = $('focusRing');
+      ring.hidden = true;
+      void ring.offsetWidth;   /* 애니메이션 재시작 */
+      ring.style.left = cx + 'px';
+      ring.style.top = cy + 'px';
+      ring.hidden = false;
+    }
+
+    function focusAt(cx, cy) {
+      ringAt(cx, cy);
+      var v = $('liveVideo'), tr = lvTrack();
+      if (!v || !tr) return;
+      var r = v.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var x = Math.min(1, Math.max(0, (cx - r.left) / r.width));
+      var y = Math.min(1, Math.max(0, (cy - r.top) / r.height));
+      var caps = {};
+      try { caps = tr.getCapabilities ? tr.getCapabilities() : {}; } catch (e) { caps = {}; }
+      var adv = {}, can = false, modes = [];
+      if (caps.focusMode) modes = [].concat(caps.focusMode);
+      if (caps.pointsOfInterest) { adv.pointsOfInterest = [{ x: x, y: y }]; can = true; }
+      if (modes.indexOf('single-shot') >= 0) { adv.focusMode = 'single-shot'; can = true; }
+      if (!can) {
+        if (!LV.focusTip) {
+          LV.focusTip = true;
+          toast('이 기기는 탭 초점이 안 됩니다 · 개체를 가운데 가이드에 맞춰 주세요');
+        }
+        return;
+      }
+      try {
+        var p = tr.applyConstraints({ advanced: [adv] });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+      /* 한 번 잡은 초점은 잠시 뒤 연속 초점으로 되돌린다 */
+      setTimeout(function () {
+        if (!LV.stream || lvTrack() !== tr) return;
+        if ([].concat(caps.focusMode || []).indexOf('continuous') < 0) return;
+        try {
+          var q = tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          if (q && q.catch) q.catch(function () {});
+        } catch (e) {}
+      }, 1400);
+    }
+
+    $('liveVideo').addEventListener('pointerdown', function (e) {
+      if (!LV.alive) return;
+      focusAt(e.clientX, e.clientY);
+    });
+    $('refocus').addEventListener('click', function (e) {
+      e.preventDefault();
+      var v = $('liveVideo'), r = v.getBoundingClientRect();
+      focusAt(r.left + r.width / 2, r.top + r.height / 2);
+    });
     $('torch').addEventListener('click', function () {
       var st = LV.stream; if (!st) return;
       var tr = st.getVideoTracks()[0];
@@ -801,7 +928,8 @@
           $('reticle').hidden = false;
           $('zoomBadge').hidden = false;
           $('hintbar').hidden = false;
-          setTimeout(function () { $('hintbar').hidden = true; }, 5200);
+          setTimeout(function () { $('hintbar').hidden = true; }, 6800);
+          syncStep3();
           measure();
           process();
           updateMarks();
@@ -1057,6 +1185,14 @@
       if (!S.show) { S.show = true; }
       updateMarks(); draw();
     }
+    /* STEP 3 안내는 사진이 올라온 뒤, 사용자가 천공·스퍼·돌출을 한 번이라도
+       건드리면 접어서 화면을 가볍게 둔다 */
+    function syncStep3() {
+      var el = $('step3');
+      if (!el) return;
+      el.hidden = !S.img || S.markers.length > 0 || !!S.spur || !!S.bulge;
+    }
+
     function updateMarks() {
       var n = S.markers.length;
       $('pCount').textContent = n;
@@ -1067,13 +1203,13 @@
       var html = '';
       for (var i = 0; i < show; i++) html += '<s></s>';
       if (n > 24) html += '<em>+' + (n - 24) + '</em>';
-      if (!n) html += '<span style="font-size:11px;color:#5F695E">사진을 탭해 천공을 하나씩 표시하세요</span>';
       dots.innerHTML = html;
       var hb = $('hideMarks');
       hb.innerHTML = S.show ? ICON.eye : ICON.eyeoff;
       hb.setAttribute('aria-label', S.show ? '표시 숨기기' : '표시 보기');
       if (S.img) renderRec();
       updateSaveState();
+      syncStep3();
     }
     $('undo').addEventListener('click', function () { S.markers.pop(); updateMarks(); draw(); });
     $('hideMarks').addEventListener('click', function () { S.show = !S.show; updateMarks(); draw(); });
@@ -1284,6 +1420,7 @@
       saveDraft();
       renderRec();
       updateSaveState();
+      syncStep3();
     }
     $('spurRow').addEventListener('click', function (e) {
       var b = e.target.closest('[data-spur]');
