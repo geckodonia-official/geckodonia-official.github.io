@@ -137,42 +137,43 @@
       return s.join("");
     }
 
-    /* 정사각·패널형 */
+    /* 정사각·패널형 (높이가 낮으면 전체를 비례 축소해 겹치지 않게) */
     var isBig = H >= 60;
+    var k = isBig ? 1 : Math.max(0.6, Math.min(1, H / 50));
     var qs2 = Math.min(W * 0.42, H * 0.42);
     var qx2 = W - qs2 - 3.2;
     var qy2 = H - qs2 - 3.2;
     var leftW = W - 6.8;
 
-    var fsCode = fit(code, leftW * 0.9, isBig ? 13 : 9, 3.4);
-    var yCode = fsCode + 3.6;
+    var fsCode = fit(code, leftW * 0.9, (isBig ? 13 : 9 * k), 3.4 * k);
+    var yCode = fsCode + (isBig ? 3.6 : 3.4 * k);
     s.push('<text x="3.4" y="' + yCode.toFixed(2) + '" font-family="' + FD + '" font-weight="900" font-size="' + fsCode.toFixed(2) + '" fill="#000">' + esc(code) + "</text>");
 
-    var metaY = yCode + (isBig ? 5.4 : 4.6);
+    var metaY = yCode + (isBig ? 5.4 : 4.6 * k);
     s.push('<text x="3.4" y="' + metaY.toFixed(2) + '" font-family="' + FF + '">' +
-      '<tspan font-weight="900" font-size="' + (isBig ? 4.6 : 4) + '" fill="#000">' + esc(sex) + "</tspan>" +
-      (born ? '<tspan font-weight="800" font-size="' + (isBig ? 3.5 : 3) + '" dx="2" fill="#000">HATCH ' + esc(born) + "</tspan>" : "") +
+      '<tspan font-weight="900" font-size="' + (isBig ? 4.6 : 4 * k).toFixed(2) + '" fill="#000">' + esc(sex) + "</tspan>" +
+      (born ? '<tspan font-weight="800" font-size="' + (isBig ? 3.5 : 3 * k).toFixed(2) + '" dx="2" fill="#000">HATCH ' + esc(born) + "</tspan>" : "") +
       "</text>");
-    var lineY = metaY + 2.4;
+    var lineY = metaY + 2.4 * k;
     s.push('<line x1="3.4" y1="' + lineY.toFixed(2) + '" x2="' + (W - 3.4) + '" y2="' + lineY.toFixed(2) + '" stroke="#000" stroke-width="0.4"/>');
 
-    var rowH = isBig ? 7.4 : 6;
-    var y1 = lineY + (isBig ? 6.4 : 5.4);
+    var rowH = isBig ? 7.4 : 6 * k;
+    var y1 = lineY + (isBig ? 6.4 : 5.4 * k);
     s.push('<text x="3.4" y="' + y1.toFixed(2) + '" font-family="' + FF + '">' +
-      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">PAPA </tspan>' +
-      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4) + '" fill="#000">' + esc(sire) + "</tspan></text>");
+      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8 * k).toFixed(2) + '" letter-spacing="0.3" fill="#000">PAPA </tspan>' +
+      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4 * k).toFixed(2) + '" fill="#000">' + esc(sire) + "</tspan></text>");
     var y2 = y1 + rowH;
     s.push('<text x="3.4" y="' + y2.toFixed(2) + '" font-family="' + FF + '">' +
-      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">MAMA </tspan>' +
-      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4) + '" fill="#000">' + esc(dam) + "</tspan></text>");
+      '<tspan font-weight="900" font-size="' + (isBig ? 3.2 : 2.8 * k).toFixed(2) + '" letter-spacing="0.3" fill="#000">MAMA </tspan>' +
+      '<tspan font-weight="800" font-size="' + (isBig ? 5.4 : 4.4 * k).toFixed(2) + '" fill="#000">' + esc(dam) + "</tspan></text>");
     var y3 = y2 + rowH;
     s.push('<text x="3.4" y="' + y3.toFixed(2) + '" font-family="' + FF + '" font-weight="800" font-size="' +
-      fit(morph, Math.min(leftW, qx2 - 3.4), isBig ? 4.8 : 4, 2.4).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
+      fit(morph, Math.min(leftW, qx2 - 3.4), (isBig ? 4.8 : 4 * k), 2.4 * k).toFixed(2) + '" fill="#000">' + esc(morph) + "</text>");
 
     s.push(qrPath(url, qx2, qy2, qs2));
 
-    s.push('<text x="3.4" y="' + (H - 6).toFixed(2) + '" font-family="' + FD + '" font-weight="900" font-size="' + (isBig ? 3.2 : 2.8) + '" letter-spacing="0.3" fill="#000">GECKODONIA</text>');
-    s.push('<text x="3.4" y="' + (H - 2.8).toFixed(2) + '" font-family="' + FF + '" font-weight="700" font-size="' + (isBig ? 2.4 : 2.1) + '" fill="#000">IN 펫코도니아 파충류센터</text>');
+    s.push('<text x="3.4" y="' + (H - 6 * k).toFixed(2) + '" font-family="' + FD + '" font-weight="900" font-size="' + (isBig ? 3.2 : 2.8 * k).toFixed(2) + '" letter-spacing="0.3" fill="#000">GECKODONIA</text>');
+    s.push('<text x="3.4" y="' + (H - 2.8 * k).toFixed(2) + '" font-family="' + FF + '" font-weight="700" font-size="' + (isBig ? 2.4 : 2.1 * k).toFixed(2) + '" fill="#000">IN 펫코도니아 파충류센터</text>');
 
     s.push("</svg>");
     return s.join("");
