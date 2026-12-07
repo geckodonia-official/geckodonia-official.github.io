@@ -1,4 +1,4 @@
-/* 천공확인(PREANAL PORE SEXING) core
+/* 크레스티드게코 성별스캐너 (천공확인 · PREANAL PORE SEXING) core
    Shared by the Pickle mini-app and the crew portal page.
    PORE.mount({ data:{list,apply}, backHref, mode, notice }) */
 (function () {
@@ -84,7 +84,7 @@
   + '  <header class="hd">'
   + '    <div class="hd-l">'
   + '      <a class="back" id="backLink" hidden></a>'
-  + '      <div class="ttl"><b>천공확인</b><span>PREANAL PORE SEXING</span></div>'
+  + '      <div class="ttl"><b>성별스캐너</b><span>CRESTED GECKO SEX SCANNER</span></div>'
   + '    </div>'
   + '    <div class="hd-sp"></div>'
   + '    <button class="who" id="whoBtn"><i class="dot"></i><b id="whoName">개체 선택</b>' + ICON.chev + '</button>'
