@@ -4,6 +4,7 @@
 게코도니아 통합 QR(`/g/`)과 같은 Apps Script·같은 구글 시트 계정을 쓰되, **손님 계정별로 데이터가 분리**됩니다.
 
 - 주소: <https://geckodonia-official.github.io/my/>
+- 미리보기(로그인 없이 화면만): <https://geckodonia-official.github.io/my/?demo=1>
 - 백엔드: `work/geckodonia-staff-gas/My.gs` (Apps Script 프로젝트 `게코도니아 직원포털 API`의 별도 파일)
 - 데이터: 스프레드시트 **`게코도니아 내 개체함 (/my/)`** — 탭 `고객개체함` / `고객등록개체` / `고객사육기록`
   (기존 `/g/`의 `고객사육수첩`·`고객등록개체` 탭은 **건드리지 않습니다**)
