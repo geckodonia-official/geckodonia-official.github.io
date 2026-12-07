@@ -237,7 +237,48 @@
     $("lbPrint").textContent = "🖨️ 인쇄" + (totalSheets() ? " (" + totalSheets() + "장)" : "");
   }
 
-  function refresh() { renderList(); renderPreview(); }
+  function refresh() { renderList(); renderPreview(); ensureAppButton(); }
+
+  /* ---------------- 크루 앱 전환 (일반 브라우저 + Android) ----------------
+     폰 카메라로 QR을 찍어 크롬으로 들어온 경우, 설치된 「게코도니아 크루」 앱에서
+     이 화면을 그대로 열어 네모닉 프린터로 바로 출력할 수 있게 한다. */
+  function crewAppIntent() {
+    var host = location.host;
+    var path = location.pathname + location.search;
+    return "intent://" + host + path + "#Intent;scheme=https;package=com.geckodonia.crew" +
+      ";S.browser_fallback_url=" + encodeURIComponent("https://" + host + path) + ";end";
+  }
+
+  function ensureAppButton() {
+    if (document.getElementById("lbOpenApp")) return;
+    /* nemonic.js 가 있으면 같은 버튼을 만들도록 맡긴다 (id lbOpenApp 으로 중복 방지) */
+    if (window.GDNEMONIC && typeof window.GDNEMONIC.addAppButton === "function") {
+      window.GDNEMONIC.addAppButton();
+      if (document.getElementById("lbOpenApp")) return;
+    }
+    if (window.GDNEMONIC && typeof window.GDNEMONIC.available === "function" && window.GDNEMONIC.available()) return;
+    if (!/Android/i.test(String(navigator.userAgent || ""))) return;
+    var print = $("lbPrint");
+    if (!print || !print.parentNode) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.id = "lbOpenApp";
+    b.className = print.className || "g-btn";
+    b.textContent = "📱 크루 앱으로 열어 네모닉 출력";
+    b.title = "설치된 게코도니아 크루 앱에서 이 화면을 열어 네모닉 프린터로 바로 출력합니다";
+    b.style.display = "block";
+    b.style.width = "100%";
+    b.style.marginTop = "8px";
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.location.href = crewAppIntent();
+    });
+    var row = null;
+    try { row = print.closest ? print.closest(".lbl-acts") : null; } catch (err) { row = null; }
+    if (row && row.parentNode) row.parentNode.insertBefore(b, row.nextSibling);
+    else print.parentNode.insertBefore(b, print.nextSibling);
+  }
 
   /* ---------------- 인쇄 · PNG ---------------- */
   function buildPrint() {
@@ -335,6 +376,7 @@
     renderSizes();
     setItems(items || [], focusKey);
     L.ready = true;
+    ensureAppButton();
   }
 
   document.addEventListener("click", function (e) {
@@ -407,6 +449,7 @@
     setItems: setItems,
     svg: labelSVG,
     urlOf: urlOf,
-    preset: currentPreset
+    preset: currentPreset,
+    appIntent: crewAppIntent
   };
 })();

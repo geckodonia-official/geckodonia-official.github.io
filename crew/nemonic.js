@@ -413,6 +413,36 @@
 
   /* ---------------- 버튼 주입 ---------------- */
 
+  /* 일반 브라우저(폰 카메라로 QR 스캔 → 크롬)에서 크루 앱으로 넘기는 딥링크 */
+  var APP_PACKAGE = "com.geckodonia.crew";
+  var APP_HOST_SAFE = /^geckodonia-official\.github\.io$/;
+
+  function isAndroid() {
+    try { return /Android/i.test(String(navigator.userAgent || "")); } catch (e) { return false; }
+  }
+
+  function pageUrl() {
+    return "https://" + location.host + location.pathname + location.search;
+  }
+
+  /**
+   * intent://<host><path>#Intent;scheme=https;package=com.geckodonia.crew;S.browser_fallback_url=…;end
+   * 앱이 설치돼 있으면 그 주소로 앱이 열리고, 없으면 browser_fallback_url(지금 페이지)로 남는다.
+   */
+  function appIntentUrl() {
+    var host = location.host;
+    var path = location.pathname + location.search;
+    var fallback = encodeURIComponent("https://" + host + path);
+    return "intent://" + host + path +
+      "#Intent;scheme=https;package=" + APP_PACKAGE +
+      ";S.browser_fallback_url=" + fallback + ";end";
+  }
+
+  function openInApp() {
+    var url = appIntentUrl();
+    try { window.location.href = url; } catch (e) { window.location.href = pageUrl(); }
+  }
+
   function addButton() {
     if (!available()) return;
     if (document.getElementById("lbNemonic")) return;
@@ -432,7 +462,41 @@
     print.parentNode.insertBefore(b, print.nextSibling);
   }
 
+  /**
+   * 앱 브리지가 없는 일반 브라우저 + Android 일 때만 「📱 크루 앱으로 열어 네모닉 출력」 버튼.
+   * 인쇄 버튼 줄(.lbl-actions / .lbl-acts) 바로 아래에 전체 폭으로 붙는다.
+   * 앱 안에서는 available() === true 라 이 버튼은 나오지 않고 「🖨️ 네모닉 바로 출력」만 남는다.
+   */
+  function addAppButton() {
+    if (available() || !isAndroid()) return;
+    if (document.getElementById("lbOpenApp")) return;
+    if (!APP_HOST_SAFE.test(location.host)) return;
+    var print = document.getElementById("lbPrint");
+    if (!print || !print.parentNode) return;
+
+    var b = document.createElement("button");
+    b.type = "button";
+    b.id = "lbOpenApp";
+    b.className = print.className || "btn";
+    b.textContent = "📱 크루 앱으로 열어 네모닉 출력";
+    b.title = "설치된 게코도니아 크루 앱에서 이 화면을 열어 네모닉 프린터로 바로 출력합니다";
+    b.style.display = "block";
+    b.style.width = "100%";
+    b.style.marginTop = "8px";
+    b.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openInApp();
+    });
+
+    var row = null;
+    try { row = print.closest ? print.closest(".lbl-actions, .lbl-acts") : null; } catch (err) { row = null; }
+    if (row && row.parentNode) row.parentNode.insertBefore(b, row.nextSibling);
+    else print.parentNode.insertBefore(b, print.nextSibling);
+  }
+
   function ready() {
+    addAppButton();
     if (!available()) return;
     ensureStyle();
     addButton();
@@ -459,6 +523,9 @@
     available: available,
     status: status,
     ready: ready,
+    addAppButton: addAppButton,
+    appIntentUrl: appIntentUrl,
+    openInApp: openInApp,
     ensure: ensurePrinter,
     printLabels: printLabels,
     printDataUrl: printOne,
