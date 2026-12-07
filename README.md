@@ -8,7 +8,7 @@
 | --- | --- |
 | 앱 이름 | 게코도니아 크루 |
 | 패키지명 | com.geckodonia.crew |
-| 버전 | 1.0.0 (versionCode 1) |
+| 버전 | 1.1.0 (versionCode 2) |
 | minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
 | 시작 URL | https://geckodonia-official.github.io/crew/ |
 | 실행 Activity | com.geckodonia.crew.MainActivity |
@@ -23,6 +23,13 @@
   - `data:` (라벨 PNG 저장): base64 디코드 후 `Pictures/Geckodonia`(이미지) 또는 `Download/Geckodonia` 에 저장 (Android 10+ MediaStore, 9 이하 공용 폴더 + 미디어 스캔).
   - `blob:`: 주입한 JS(`fetch` → FileReader)로 base64 변환 후 위 경로에 저장.
 - **인쇄**: 사이트의 `window.print()` 를 주입 JS로 가로채 Android 인쇄 프레임워크(`PrintManager` + `createPrintDocumentAdapter`)로 연결. 라벨 인쇄용 `@media print`/`@page` CSS 가 그대로 적용됩니다.
+- **네모닉(MIP-001L) 블루투스 직결**: MANGOSLAB 공식 Android SDK `NemonicSdk.aar` V2.0.0(`app/libs/`)을 포함.
+  - `NPrinterScanController` 로 BLE 프린터 검색, `NPrinterController` 로 연결·출력.
+  - JS 브리지(`GeoCrew`): `nemonicStatus()`, `nemonicScan()`, `nemonicStopScan()`, `nemonicConnect(name, mac, type)`, `nemonicConnectSaved()`, `nemonicDisconnect()`, `nemonicForget()`, `nemonicRequestPermissions()`, `nemonicPrintBase64(dataUrl, quality, copies, dither)`.
+  - 결과는 `window.__gcNemonic({type:'printer'|'connect'|'print'|'disconnect'|'permission', …})` 로 페이지에 전달.
+  - 웹 쪽 래퍼는 사이트의 `crew/nemonic.js` — 브리지가 있을 때만 “🖨️ 네모닉 바로 출력” 버튼을 만들고, 라벨 SVG 를 576px(203dpi) PNG 로 바꿔 한 장씩 출력합니다. 일반 브라우저에서는 버튼이 나타나지 않습니다.
+  - 권한: Android 12+ `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`, 11 이하 `ACCESS_FINE_LOCATION`. 앱 실행 중 필요할 때 요청합니다.
+  - SDK 가 참조하는 `androidx.core.content.ContextCompat.checkSelfPermission` 하나만 `app/src/main/java/androidx/core/content/ContextCompat.java` 로 최소 구현(AndroidX 전체를 넣지 않는 빌드라서).
 - **외부 스킴**: `tel:`, `mailto:`, `sms:`, `intent:` 등은 외부 앱으로 전달. http/https 는 앱 안에서 유지(뒤로가기로 복귀).
 - **뒤로가기**: WebView 히스토리 뒤로가기, 첫 페이지에서만 앱 종료.
 - **연결 오류**: 메인 프레임 로드 실패 시 안내 화면 + `다시 시도` 버튼.
@@ -49,6 +56,9 @@ ANDROID_JAR=/path/to/platforms/android-34/android.jar \
 
 `tools/build_apk.sh` 는 aapt2 compile/link → javac → d8 → classes.dex 삽입 → zipalign → apksigner(v1+v2+v3) 서명 → 검증 순서로 실행하고
 `build-apk/geckodonia-crew.apk` 를 만듭니다. 키스토어는 `keystore/release.jks`(없으면 생성).
+
+`app/libs/NemonicSdk.aar` 가 있으면 스크립트가 `classes.jar` 를 풀어 javac 클래스패스와 d8 입력에 자동으로 넣습니다.
+(라이선스: `app/libs/NemonicSdk-LICENSE.txt`, © MANGOSLAB Co.,Ltd.)
 
 ### 2) GitHub Actions
 

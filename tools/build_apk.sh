@@ -22,10 +22,13 @@ OUT="$ROOT/build-apk"
 KS="$ROOT/keystore/release.jks"
 KS_PASS="geckodonia2026"
 KEY_ALIAS="geckodonia"
-VERSION_CODE=1
-VERSION_NAME="1.0.0"
+VERSION_CODE=2
+VERSION_NAME="1.1.0"
 MIN_SDK=24
 TARGET_SDK=34
+
+# 네모닉(MANGOSLAB) 공식 Android SDK 2.0.0 — MIP-001L 블루투스 직결
+SDK_AAR="$ROOT/app/libs/NemonicSdk.aar"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/compiled" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/manifest" "$ROOT/keystore"
@@ -56,12 +59,24 @@ PY
   --auto-add-overlay \
   "$OUT/compiled/res.zip"
 
-# 4) 자바 컴파일
-find "$APP/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
-javac --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt"
+# 4) 자바 컴파일 (네모닉 SDK classes.jar 를 클래스패스에 포함)
+if [ -f "$SDK_AAR" ]; then
+  mkdir -p "$OUT/aar"
+  python3 - "$SDK_AAR" "$OUT/aar" <<'PY'
+import sys, zipfile
+zipfile.ZipFile(sys.argv[1]).extract('classes.jar', sys.argv[2])
+zipfile.ZipFile(sys.argv[2] + '/classes.jar').extractall(sys.argv[2] + '/classes')
+PY
+fi
 
-# 5) dex 생성
+find "$APP/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
+javac --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR:$OUT/aar/classes.jar" -d "$OUT/classes" @"$OUT/sources.txt"
+
+# 5) dex 생성 (앱 클래스 + 네모닉 SDK 클래스)
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
+if [ -d "$OUT/aar/classes" ]; then
+  find "$OUT/aar/classes" -name '*.class' >> "$OUT/classes.txt"
+fi
 "$BT/d8" --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" --output "$OUT/dex" @"$OUT/classes.txt"
 
 # 6) classes.dex 를 APK 에 넣기
@@ -97,6 +112,9 @@ fi
 "$BT/apksigner" verify --verbose --print-certs "$OUT/geckodonia-crew.apk"
 echo "--- v1(JAR) 시그니처 포함 확인 (min-sdk 21 기준 검증) ---"
 "$BT/apksigner" verify --verbose --min-sdk-version 21 "$OUT/geckodonia-crew.apk" | head -5
+echo "--- 네모닉 SDK 클래스 포함 확인 ---"
+"$BT/dexdump" -f "$OUT/dex/classes.dex" 2>/dev/null | grep -c "com/mangoslab/nemonicsdk" || true
+"$BT/aapt" dump permissions "$OUT/geckodonia-crew.apk" | head -20
 "$BT/aapt" dump badging "$OUT/geckodonia-crew.apk" | head -20
 echo "APK: $OUT/geckodonia-crew.apk"
 ls -lh "$OUT/geckodonia-crew.apk"

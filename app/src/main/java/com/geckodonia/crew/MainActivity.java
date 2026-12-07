@@ -62,8 +62,10 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_CAMERA_CAPTURE = 1002;
     private static final int REQ_PERMISSION = 1003;
+    static final int REQ_NEMONIC_PERMISSION = 1004;
 
     private WebView web;
+    private NemonicPrinter nemonic;
     private ProgressBar progress;
     private LinearLayout errorView;
     private TextView errorDetail;
@@ -107,6 +109,8 @@ public class MainActivity extends Activity {
         root.addView(errorView);
         setContentView(root);
 
+        nemonic = new NemonicPrinter(this, web);
+
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
@@ -139,7 +143,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " GeckodoniaCrewApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " GeckodoniaCrewApp/1.1");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(view, true);
@@ -322,6 +326,10 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NEMONIC_PERMISSION) {
+            if (nemonic != null) nemonic.onPermissionResult();
+            return;
+        }
         if (requestCode != REQ_PERMISSION) return;
         PermissionRequest pending = pendingPermissionRequest;
         pendingPermissionRequest = null;
@@ -489,6 +497,53 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() -> toast("파일을 저장하지 못했습니다"));
             }
+        }
+
+        /* ---------------- 네모닉(MIP-001L) 블루투스 직결 ---------------- */
+
+        @JavascriptInterface
+        public String nemonicStatus() {
+            return nemonic == null ? "{\"available\":false}" : nemonic.status().toString();
+        }
+
+        @JavascriptInterface
+        public String nemonicScan() {
+            return nemonic == null ? "{\"ok\":false}" : nemonic.scan(false).toString();
+        }
+
+        @JavascriptInterface
+        public void nemonicStopScan() {
+            if (nemonic != null) nemonic.stopScan();
+        }
+
+        @JavascriptInterface
+        public String nemonicConnect(String name, String mac, String type) {
+            return nemonic == null ? "{\"ok\":false}" : nemonic.connect(name, mac, type).toString();
+        }
+
+        @JavascriptInterface
+        public String nemonicConnectSaved() {
+            return nemonic == null ? "{\"ok\":false}" : nemonic.connectSaved().toString();
+        }
+
+        @JavascriptInterface
+        public void nemonicDisconnect() {
+            if (nemonic != null) nemonic.disconnect();
+        }
+
+        @JavascriptInterface
+        public void nemonicForget() {
+            if (nemonic != null) nemonic.forget();
+        }
+
+        @JavascriptInterface
+        public String nemonicRequestPermissions() {
+            return nemonic == null ? "{\"ok\":false}" : nemonic.requestPermissions().toString();
+        }
+
+        @JavascriptInterface
+        public String nemonicPrintBase64(String dataUrl, String quality, int copies, boolean dither) {
+            return nemonic == null ? "{\"ok\":false}" : nemonic.printBase64(dataUrl, quality, copies, dither).toString();
         }
     }
 
@@ -822,6 +877,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (nemonic != null) {
+            nemonic.release();
+            nemonic = null;
+        }
         if (web != null) {
             web.setWebChromeClient(null);
             web.destroy();
