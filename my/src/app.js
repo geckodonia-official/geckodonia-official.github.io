@@ -290,7 +290,7 @@
       var lr = lastRecord(g);
       var bits = [];
       if (g.morph) bits.push(esc(g.morph));
-      bits.push(sexText(g.sex) + ' ' + sexMark(g.sex));
+      bits.push(sexText(g.sex));
       if (g.weight_g) bits.push('<b>' + esc(g.weight_g) + 'g</b>');
       if (g.hatch_date) bits.push(fmtDot(g.hatch_date) + ' 해칭');
       return '<article class="gcard" data-id="' + esc(g.gecko_id) + '">' +
@@ -337,7 +337,7 @@
         '<div class="ph">' + (g.photo_url ? '<img src="' + esc(g.photo_url) + '" alt="">' : '🦎') + '</div>' +
         '<div style="min-width:0">' +
           '<div class="code">' + esc(g.name || '이름 없음') + '</div>' +
-          '<div class="sub">' + esc([g.morph, sexText(g.sex) + ' ' + sexMark(g.sex), g.hatch_date ? fmtDot(g.hatch_date) + ' 해칭' : ''].filter(Boolean).join(' · ') || '—') + '</div>' +
+          '<div class="sub">' + esc([g.morph, sexText(g.sex), g.hatch_date ? fmtDot(g.hatch_date) + ' 해칭' : ''].filter(Boolean).join(' · ') || '—') + '</div>' +
           '<div class="bs">' +
             (g.linked ? '<span class="badge badge--link">게코도니아 ' + esc(g.linked_geckodonia_id) + '</span>' : '<span class="badge badge--private">개인 개체</span>') +
             (g.share_with_crew ? '<span class="badge badge--shared">크루 공유중</span>' : '<span class="badge badge--private">비공개</span>') +
@@ -348,7 +348,7 @@
         '<div class="sec-h"><h2><span class="idx">INFO</span> 기본정보</h2><span class="hint">' + (recs.length ? '기록 ' + recs.length + '건' : '기록 없음') + '</span></div>' +
         '<dl class="kv">' +
           '<dt>모프</dt><dd>' + esc(g.morph || '—') + '</dd>' +
-          '<dt>성별</dt><dd>' + sexText(g.sex) + ' ' + sexMark(g.sex) + '</dd>' +
+          '<dt>성별</dt><dd>' + sexText(g.sex) + '</dd>' +
           '<dt>체중</dt><dd>' + (g.weight_g ? esc(g.weight_g) + ' g' : '—') + '</dd>' +
           '<dt>해칭일</dt><dd>' + (g.hatch_date ? fmtDot(g.hatch_date) + ' (' + Math.max(0, daysBetween(g.hatch_date, todayISO()) || 0) + '일령)' : '—') + '</dd>' +
           (p.sire || p.dam ? '<dt>부모</dt><dd>부 ' + esc(p.sire || '—') + ' · 모 ' + esc(p.dam || '—') + '</dd>' : '') +
@@ -512,7 +512,7 @@
       out.due = due;
       out.window = [addDays(laying.date, HATCH_MIN), addDays(laying.date, HATCH_MAX)];
       out.since = since;
-      out.dday = dday(due);
+      out.dday = since <= HATCH_DUE ? 'D-' + (HATCH_DUE - since) : 'D+' + (since - HATCH_DUE);
       out.level = since > 90 ? 'alert' : (since > HATCH_WARN ? 'warn' : '');
       out.pct = Math.max(0, Math.min(100, Math.round(since / HATCH_DUE * 100)));
       out.label = since > HATCH_MAX ? '해칭 예정 지남' : '해칭 예정';
@@ -521,7 +521,7 @@
       var passed = daysBetween(mating.date, todayISO());
       out.state = 'laying';
       out.start = start; out.end = end; out.since = passed;
-      out.dday = dday(start);
+      out.dday = passed < LAY_FROM ? 'D-' + (LAY_FROM - passed) : '창 ' + (passed - LAY_FROM + 1) + '일째';
       out.level = passed > LAY_TO ? 'alert' : '';
       out.pct = Math.max(0, Math.min(100, Math.round((passed - LAY_FROM) / (LAY_TO - LAY_FROM) * 100)));
       out.label = passed > LAY_TO ? '산란창 지남' : (passed >= LAY_FROM ? '산란 예정창' : '산란 대기');
@@ -557,7 +557,7 @@
               : '예정창 ' + fmtDot(b.window[0]) + '~' + fmtDot(b.window[1]) + ' · 25℃ 기준 60±5일')) + '</p>';
       }
       return '<div class="hw-card ' + (b.level || '') + '">' +
-        '<div class="hw-top"><h3>' + sexMark(g.sex) + ' ' + esc(g.name) + '</h3>' +
+        '<div class="hw-top"><h3>' + sexText(g.sex) + ' ' + esc(g.name) + '</h3>' +
           '<span class="dd">' + esc(b.dday || '') + '</span></div>' +
         rows +
         '<div class="btn-row" style="margin-top:10px">' +
@@ -586,7 +586,7 @@
   function renderLabels() {
     if (!window.GD_LABEL) return;
     if (!$('lbSizes')) return;
-    window.GD_LABEL.init(labelItems(), S.labelFocus || '');
+    window.GD_LABEL.init(labelItems(), S.labelFocus || ((S.geckos[0] && S.geckos[0].gecko_id) || ''));
     S.labelFocus = '';
   }
 
@@ -819,7 +819,7 @@
       { record_id: 'r7', gecko_id: 'demo-linked', type: 'note', date: d(-1), payload: { text: '산란 자리 파고 있음' }, created_at: '' }
     ];
     recs.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    return { owner: { display_name: '미리보기', email: 'preview@geckodonia', phone: '' }, geckos: [g1, g2, g3], records: recs };
+    return { owner: { display_name: '미리보기 모드', email: 'preview@geckodonia', phone: '' }, geckos: [g1, g2, g3], records: recs };
   }
 
   function startDemo() {
@@ -920,6 +920,7 @@
     }
 
     var q = new URLSearchParams(location.search);
+    if (q.get('demo') === '1' && !auth) startDemo();
     var gid = q.get('g');
     if (gid) {
       var tryOpen = setInterval(function () {
