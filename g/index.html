@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>개체 프로필 | GECKODONIA IN 펫코도니아 파충류센터</title>
-<meta name="description" content="게코도니아 개체 프로필 — 모프·혈통·부모 정보와 분양 안내. QR로 바로 확인하세요.">
+<meta name="description" content="게코도니아 개체 프로필 — 모프·혈통·사육 수첩·QR 라벨. QR로 바로 확인하세요.">
 <meta name="theme-color" content="#0B0B0B">
 <meta name="robots" content="noindex,follow">
 <link rel="manifest" href="../manifest.json">
@@ -27,7 +27,7 @@
     background-size:auto,64px 64px,64px 64px;
     mask-image:radial-gradient(100% 70% at 80% 0%,#000,transparent 70%);
     -webkit-mask-image:radial-gradient(100% 70% at 80% 0%,#000,transparent 70%)}
-  .g-hero .g-wrap{position:relative;z-index:1}
+  .g-hero .g-wrap{position:relative;z-index:1;padding-bottom:0}
   .g-eyebrow{font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.24em;color:var(--lime);text-transform:uppercase;display:flex;align-items:center;gap:8px}
   .g-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(119,240,82,.18)}
   .g-code{font-family:var(--font-display);font-size:clamp(34px,8vw,56px);font-weight:900;letter-spacing:-.03em;line-height:1;margin:12px 0 0;color:#fff;word-break:break-all}
@@ -77,7 +77,7 @@
   .g-actions{display:grid;gap:10px;margin-top:16px}
   .g-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px 18px;border-radius:10px;
     font-size:15.5px;font-weight:800;letter-spacing:-.01em;border:1.5px solid var(--black);background:#fff;color:var(--black);
-    transition:transform .12s ease,box-shadow .15s ease;text-decoration:none}
+    transition:transform .12s ease,box-shadow .15s ease;text-decoration:none;font-family:inherit;cursor:pointer}
   .g-btn:active{transform:translateY(1px)}
   .g-btn--primary{background:var(--lime);box-shadow:5px 5px 0 rgba(11,11,11,.9)}
   .g-btn--primary:hover{box-shadow:7px 7px 0 rgba(11,11,11,1)}
@@ -86,12 +86,22 @@
   .g-btn--ghost{background:transparent;border-color:var(--line);color:var(--gray-900);font-weight:700;font-size:14px}
   .g-note{text-align:center;font-size:11.5px;color:var(--gray-600);margin-top:2px;line-height:1.6}
 
+  /* 탭 */
+  .g-tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;align-items:center;overflow-x:auto;
+    background:var(--black);border-bottom:1.5px solid #1d1d1d;padding:8px 12px;scrollbar-width:none}
+  .g-tabs::-webkit-scrollbar{display:none}
+  .g-tabs button,.g-tabs a{flex:0 0 auto;appearance:none;border:1.5px solid rgba(255,255,255,.18);background:transparent;
+    color:rgba(255,255,255,.72);font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.01em;
+    padding:9px 14px;border-radius:999px;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .g-tabs button.on{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+  .g-tabs a{margin-left:auto;border-color:rgba(119,240,82,.5);color:var(--lime)}
+
   /* 크루 패널 */
   .crew-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;
     padding-top:16px;border-top:1px dashed var(--line)}
   .crew-bar .t{font-size:11.5px;color:var(--gray-600);font-weight:600}
   .crew-toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink);
-    padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff}
+    padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-family:inherit;cursor:pointer}
   .crew-toggle.on{background:var(--black);color:var(--lime);border-color:var(--black)}
   .crew-panel{display:none;margin-top:14px;border:1.5px solid var(--black);border-radius:10px;padding:16px;background:#fff}
   .crew-panel.on{display:block}
@@ -104,7 +114,7 @@
   .inp:focus{border-color:var(--black);box-shadow:0 0 0 3px rgba(119,240,82,.25)}
   textarea.inp{min-height:74px;resize:vertical;line-height:1.55}
   .statpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
-  .statpick button{padding:9px 6px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:800;color:var(--gray-700)}
+  .statpick button{padding:9px 6px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:800;color:var(--gray-700);font-family:inherit;cursor:pointer}
   .statpick button.on{background:var(--black);color:var(--lime);border-color:var(--black)}
   .crew-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
   .crew-acts .g-btn{width:auto;flex:1 1 140px;padding:11px 14px;font-size:13.5px;border-radius:9px;box-shadow:none}
@@ -113,6 +123,82 @@
   .crew-msg.ok{color:#2E7D32}
   .mini-login{display:grid;gap:9px;margin-top:4px}
 
+  /* ── 사육 수첩 ── */
+  .care-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:18px 0 4px;flex-wrap:wrap}
+  .care-title{font-family:var(--font-display);font-size:26px;font-weight:900;letter-spacing:-.03em;margin:6px 0 0;color:var(--black)}
+  .care-who{font-size:12.5px;color:var(--gray-600);margin-top:5px}
+  .care-call{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;
+    padding:10px 14px;border-radius:999px;background:var(--black);color:var(--lime);text-decoration:none;border:1.5px solid var(--black)}
+  .care-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  @media(max-width:560px){.care-stats{grid-template-columns:repeat(2,1fr)}}
+  .care-stat{background:var(--paper);border:1.5px solid var(--black);border-radius:9px;padding:11px 12px}
+  .care-stat span{display:block;font-size:10.5px;font-weight:800;color:var(--gray-600);letter-spacing:.01em}
+  .care-stat b{display:block;font-family:var(--font-display);font-size:20px;font-weight:900;letter-spacing:-.03em;margin-top:5px;color:var(--black)}
+  .care-stat i{display:block;font-style:normal;font-size:10.5px;color:var(--gray-600);margin-top:3px}
+  .care-alert{display:flex;gap:12px;margin-top:16px;padding:15px 16px;border-radius:10px;
+    border:1.5px solid var(--black);background:#FFF7E6}
+  .care-alert[hidden]{display:none}
+  .care-alert .ca-ic{font-size:20px;line-height:1.2}
+  .care-alert .ca-tx b{font-size:13.5px;font-weight:900;display:block;margin-bottom:4px}
+  .care-alert ul{margin:0 0 6px;padding-left:16px}
+  .care-alert li{font-size:12px;font-weight:700;color:#8A5A00;line-height:1.7}
+  .care-alert p{font-size:11.5px;color:var(--gray-700);line-height:1.6;margin:0 0 10px}
+  .care-alert .ca-btn{display:inline-flex;align-items:center;gap:6px;background:var(--black);color:var(--lime);
+    font-size:12.5px;font-weight:900;padding:9px 13px;border-radius:999px;text-decoration:none}
+  .care-form{margin-top:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .c-chip-btn{appearance:none;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--gray-700);
+    background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:8px 13px;cursor:pointer}
+  .c-chip-btn.on{background:var(--black);border-color:var(--black);color:var(--lime)}
+  .chips--sub .c-chip-btn{font-size:12px;padding:7px 11px}
+  .care-inline{margin-bottom:8px}
+  .care-who-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.care-who-row{grid-template-columns:1fr}}
+  .care-item{border-top:1px solid var(--line);padding:13px 0}
+  .care-item:first-child{border-top:0;padding-top:0}
+  .care-item-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .care-item-h b{font-family:var(--font-display);font-size:13.5px;font-weight:900;letter-spacing:-.01em}
+  .care-item-h span{font-size:11px;color:var(--gray-400);font-weight:700}
+  .care-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .c-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink);
+    background:var(--paper-soft);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+  .care-memo{font-size:12.5px;color:var(--gray-700);line-height:1.65;margin:7px 0 0;word-break:keep-all}
+  .care-svg{width:100%;height:auto;display:block}
+  .care-chart-cap{font-size:11px;color:var(--gray-600);margin:6px 0 0;font-weight:700}
+  .empty{border:1.5px dashed var(--line);border-radius:9px;padding:22px 16px;text-align:center;
+    font-size:12px;color:var(--gray-600);line-height:1.7}
+  .empty b{display:block;font-size:13px;font-weight:900;color:var(--ink);margin-bottom:4px}
+
+  /* ── 라벨 ── */
+  .lbl-sizes{display:grid;gap:8px}
+  .lbl-chip{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;
+    border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:11px 13px;cursor:pointer;font-family:inherit}
+  .lbl-chip b{font-size:13.5px;font-weight:900;color:var(--black)}
+  .lbl-chip span{font-size:11.5px;color:var(--gray-600);font-weight:600}
+  .lbl-chip.on{border-color:var(--black);background:var(--lime)}
+  .lbl-custom{display:flex;gap:10px;margin-top:10px}
+  .lbl-custom[hidden]{display:none}
+  .lbl-custom label{flex:1;font-size:11.5px;font-weight:800;color:var(--gray-700);display:flex;flex-direction:column;gap:5px}
+  .lbl-row{display:flex;align-items:center;gap:11px;border-top:1px solid var(--line);padding:11px 0}
+  .lbl-row:first-child{border-top:0}
+  .lbl-row.on{background:#FAFFF5}
+  .lbl-ck{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--line);background:#fff;
+    font-size:13px;font-weight:900;color:var(--lime-ink);cursor:pointer;font-family:inherit}
+  .lbl-row.on .lbl-ck{background:var(--lime);border-color:var(--black)}
+  .lbl-tx{flex:1;min-width:0}
+  .lbl-tx b{display:block;font-size:13.5px;font-weight:900;letter-spacing:-.01em;color:var(--black);word-break:break-all}
+  .lbl-tx span{display:block;font-size:11px;color:var(--gray-600);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lbl-cp{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--gray-600);display:flex;align-items:center;gap:5px}
+  .lbl-cp input{width:48px;padding:6px 6px;border:1.5px solid var(--line);border-radius:6px;font:inherit;font-size:12.5px;text-align:center}
+  .lbl-prev-wrap{margin:0 auto;border:1px solid var(--line);background:#fff;padding:4px}
+  .lbl-prev-wrap svg{display:block}
+  .lbl-prev-cap{text-align:center;font-size:11px;color:var(--gray-600);font-weight:700;margin-top:8px}
+  .lbl-acts{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:14px}
+  .lb-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);background:var(--black);color:#fff;
+    font-size:12.5px;font-weight:800;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;z-index:80;max-width:90vw;text-align:center}
+  .lb-toast.on{opacity:1;transform:translate(-50%,0)}
+
   .g-state{max-width:520px;margin:52px auto;text-align:center;padding:0 16px}
   .g-state .ic{font-size:34px;margin-bottom:12px}
   .g-state h1{font-size:20px;font-weight:900;margin-bottom:8px}
@@ -120,6 +206,17 @@
   .g-state .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
   .skl{height:76px;border-radius:10px;background:linear-gradient(90deg,#EFEFEB 25%,#F7F7F4 37%,#EFEFEB 63%);background-size:400% 100%;animation:sh 1.3s ease infinite;margin-top:12px}
   @keyframes sh{0%{background-position:100% 0}100%{background-position:0 0}}
+
+  /* 인쇄 (라벨) */
+  .lb-print-area{display:none}
+  @media print{
+    body{background:#fff}
+    body>*{display:none !important}
+    body>.lb-print-area{display:block !important}
+    .lb-print-area .lb-page{break-after:page;page-break-after:always;width:100%}
+    .lb-print-area .lb-page:last-child{break-after:auto;page-break-after:auto}
+    .lb-print-area svg{display:block;width:100%;height:auto}
+  }
 </style>
 </head>
 <body id="top">
@@ -141,6 +238,9 @@
   </div>
 </header>
 
+<div id="printArea" class="lb-print-area" aria-hidden="true"></div>
+<style id="printStyle"></style>
+
 <main id="main">
   <div id="loading" class="g-wrap"><div class="skl"></div><div class="skl"></div><div class="skl"></div></div>
 
@@ -150,95 +250,198 @@
     <p id="nfText">QR 코드에 담긴 개체 코드를 확인해 주세요. 라벨이 오래되었다면 센터로 문의해 주시면 최신 코드를 안내드립니다.</p>
     <div class="acts">
       <a class="g-btn g-btn--primary" style="width:auto;padding:12px 18px" href="../consult/">상담 문의하기</a>
-      <a class="g-btn g-btn--ghost" style="width:auto;padding:12px 18px" href="tel:01081036240">전화 문의</a>
+      <a class="g-btn g-btn--ghost" style="width:auto;padding:12px 18px" href="register/">내 개체 등록</a>
     </div>
   </div>
 
   <div id="profile" hidden>
     <section class="g-hero">
       <div class="g-wrap">
-        <p class="g-eyebrow">Geckodonia · Individual Profile</p>
+        <p class="g-eyebrow" id="gEyebrow">Geckodonia · Individual Profile</p>
         <h1 class="g-code" id="gCode">—</h1>
         <p class="g-sub" id="gSub">게코도니아 개체 프로필</p>
         <div class="g-badges" id="gBadges"></div>
       </div>
     </section>
 
+    <nav class="g-tabs" id="gTabs" aria-label="개체 화면">
+      <button type="button" data-tab="profile" class="on">프로필</button>
+      <button type="button" data-tab="care">사육 수첩</button>
+      <button type="button" data-tab="label">QR 라벨</button>
+      <a href="register/">＋ 내 개체 등록</a>
+    </nav>
+
     <div class="g-wrap">
-      <!-- 1. 기본정보 -->
-      <section class="g-sec">
-        <div class="g-sec-h">
-          <h2><span class="idx">01</span> 기본정보</h2>
-          <span class="hint" id="gNoHint"></span>
-        </div>
-        <dl class="kv" id="kvBase"></dl>
-      </section>
 
-      <!-- 2. 혈통 -->
-      <section class="g-sec">
-        <div class="g-sec-h">
-          <h2><span class="idx">02</span> 혈통</h2>
-          <span class="hint">Lineage</span>
-        </div>
-        <p class="g-line" id="gLine">—</p>
-        <div id="gOriginWrap"></div>
-      </section>
+      <!-- ================= 프로필 ================= -->
+      <div id="tab-profile">
+        <section class="g-sec">
+          <div class="g-sec-h">
+            <h2><span class="idx">01</span> 기본정보</h2>
+            <span class="hint" id="gNoHint"></span>
+          </div>
+          <dl class="kv" id="kvBase"></dl>
+        </section>
 
-      <!-- 3. 사진 -->
-      <section class="g-sec">
-        <div class="g-sec-h">
-          <h2><span class="idx">03</span> 사진</h2>
-          <span class="hint">Photo</span>
-        </div>
-        <div id="gPhotoWrap"></div>
-      </section>
+        <section class="g-sec">
+          <div class="g-sec-h">
+            <h2><span class="idx">02</span> 혈통</h2>
+            <span class="hint">Lineage</span>
+          </div>
+          <p class="g-line" id="gLine">—</p>
+          <div id="gOriginWrap"></div>
+        </section>
 
-      <!-- 4. 부모정보 -->
-      <section class="g-sec">
-        <div class="g-sec-h">
-          <h2><span class="idx">04</span> 부모정보</h2>
-          <span class="hint">Sire · Dam</span>
-        </div>
-        <div class="parents" id="gParents"></div>
-      </section>
+        <section class="g-sec">
+          <div class="g-sec-h">
+            <h2><span class="idx">03</span> 사진</h2>
+            <span class="hint">Photo</span>
+          </div>
+          <div id="gPhotoWrap"></div>
+        </section>
 
-      <!-- 5. 액션 -->
-      <section class="g-sec" style="border:none;background:transparent;padding:0;margin-top:18px">
-        <div class="g-actions" id="gActions"></div>
-        <p class="g-note" id="gNote"></p>
+        <section class="g-sec">
+          <div class="g-sec-h">
+            <h2><span class="idx">04</span> 부모정보</h2>
+            <span class="hint">Sire · Dam</span>
+          </div>
+          <div class="parents" id="gParents"></div>
+        </section>
 
-        <div class="crew-bar">
-          <span class="t">게코도니아 크루 전용</span>
-          <button type="button" class="crew-toggle" id="crewToggle">🔒 크루 로그인</button>
-        </div>
+        <section class="g-sec" style="border:none;background:transparent;padding:0;margin-top:18px">
+          <div class="g-actions" id="gActions"></div>
+          <p class="g-note" id="gNote"></p>
 
-        <div class="crew-panel" id="crewPanel">
-          <h3 id="crewTitle">크루 관리</h3>
-          <p class="who" id="crewWho"></p>
-
-          <div class="mini-login" id="crewLogin">
-            <div class="fldrow"><label for="crName">이름</label><input class="inp" id="crName" placeholder="예) 지은석" autocomplete="name"></div>
-            <div class="fldrow"><label for="crPin">개인 PIN</label><input class="inp" id="crPin" type="password" inputmode="numeric" placeholder="숫자 4자리" autocomplete="off"></div>
-            <div class="crew-acts"><button type="button" class="g-btn g-btn--dark" id="crLoginBtn">로그인</button></div>
-            <p class="crew-msg" id="crewLoginMsg"></p>
+          <div class="crew-bar" id="crewBar">
+            <span class="t">게코도니아 크루 전용</span>
+            <button type="button" class="crew-toggle" id="crewToggle">🔒 크루 로그인</button>
           </div>
 
-          <div id="crewPanelBody" hidden>
-            <div class="fldrow">
-              <label>분양상태</label>
-              <div class="statpick" id="crStatus"></div>
+          <div class="crew-panel" id="crewPanel">
+            <h3 id="crewTitle">크루 관리</h3>
+            <p class="who" id="crewWho"></p>
+
+            <div class="mini-login" id="crewLogin">
+              <div class="fldrow"><label for="crName">이름</label><input class="inp" id="crName" placeholder="예) 지은석" autocomplete="name"></div>
+              <div class="fldrow"><label for="crPin">개인 PIN</label><input class="inp" id="crPin" type="password" inputmode="numeric" placeholder="숫자 4자리" autocomplete="off"></div>
+              <div class="crew-acts"><button type="button" class="g-btn g-btn--dark" id="crLoginBtn">로그인</button></div>
+              <p class="crew-msg" id="crewLoginMsg"></p>
             </div>
-            <div class="fldrow"><label for="crPrice">판매가치 (원)</label><input class="inp" id="crPrice" inputmode="numeric" placeholder="예) 800000"></div>
-            <div class="fldrow"><label for="crMemo">메모 (내부 전용)</label><textarea class="inp" id="crMemo" placeholder="사내 메모 — 손님 화면에는 절대 노출되지 않습니다"></textarea></div>
-            <div class="crew-acts">
-              <button type="button" class="g-btn g-btn--primary" id="crSave">저장</button>
-              <a class="g-btn g-btn--ghost" id="crLabel" href="#">🏷️ 이 개체 라벨</a>
-              <a class="g-btn g-btn--ghost" href="../crew/">크루 포털 →</a>
+
+            <div id="crewPanelBody" hidden>
+              <div class="fldrow">
+                <label>분양상태</label>
+                <div class="statpick" id="crStatus"></div>
+              </div>
+              <div class="fldrow"><label for="crPrice">판매가치 (원)</label><input class="inp" id="crPrice" inputmode="numeric" placeholder="예) 800000"></div>
+              <div class="fldrow"><label for="crMemo">메모 (내부 전용)</label><textarea class="inp" id="crMemo" placeholder="사내 메모 — 손님 화면에는 절대 노출되지 않습니다"></textarea></div>
+              <div class="crew-acts">
+                <button type="button" class="g-btn g-btn--primary" id="crSave">저장</button>
+                <a class="g-btn g-btn--ghost" id="crLabel" href="#">🏷️ 이 개체 라벨</a>
+                <a class="g-btn g-btn--ghost" id="crPore" href="#" target="_blank" rel="noopener">🔍 천공확인</a>
+                <a class="g-btn g-btn--ghost" href="../crew/">크루 포털 →</a>
+              </div>
+              <p class="crew-msg" id="crewMsg"></p>
             </div>
-            <p class="crew-msg" id="crewMsg"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= 사육 수첩 ================= -->
+      <div id="tab-care" hidden>
+        <div class="care-top">
+          <div>
+            <p class="g-eyebrow" style="color:var(--black)">VESTIGE · Care Log</p>
+            <h2 class="care-title">사육 수첩</h2>
+            <p class="care-who" id="careWho">—</p>
+          </div>
+          <a class="care-call" id="careConsult" href="../consult/">건강상담·호텔링 →</a>
+        </div>
+
+        <div id="careAlert" class="care-alert" hidden></div>
+        <div class="care-stats" id="careStats"></div>
+
+        <form class="g-sec care-form" id="careForm" novalidate>
+          <div class="g-sec-h">
+            <h2><span class="idx">NEW</span> 오늘 기록</h2>
+            <span class="hint">기록하면 바로 시트에 저장됩니다</span>
+          </div>
+
+          <div class="fldrow"><label for="cfDate">기록일</label><input class="inp" type="date" id="cfDate"></div>
+
+          <div class="fldrow">
+            <label>급여 <span style="font-weight:600;color:var(--gray-400)">먹이 종류 · 양 · 반응</span></label>
+            <div class="chips" id="cfFood"></div>
+            <div class="care-inline"><input class="inp" id="cfAmount" placeholder="급여량 (예: 3마리 / 2g)" maxlength="20"></div>
+            <div class="chips chips--sub" id="cfReaction"></div>
+          </div>
+
+          <div class="fldrow">
+            <label for="cfWeight">체중 (g)</label>
+            <input class="inp" id="cfWeight" inputmode="decimal" placeholder="예: 42.5" maxlength="8">
+          </div>
+
+          <div class="fldrow">
+            <label>탈피 <span style="font-weight:600;color:var(--gray-400)">유무 · 상태</span></label>
+            <div class="chips" id="cfShed"></div>
+            <div class="chips chips--sub" id="cfShedState" hidden></div>
+          </div>
+
+          <div class="fldrow"><label for="cfMemo">메모</label><textarea class="inp" id="cfMemo" rows="3" maxlength="500" placeholder="예: 오늘 처음으로 손 위에서 먹음"></textarea></div>
+
+          <div class="care-who-row">
+            <div class="fldrow"><label for="cfName">보호자 이름 <span style="font-weight:600;color:var(--gray-400)">선택</span></label><input class="inp" id="cfName" maxlength="30" placeholder="예: 김승현"></div>
+            <div class="fldrow"><label for="cfPhone">연락처 <span style="font-weight:600;color:var(--gray-400)">선택</span></label><input class="inp" id="cfPhone" inputmode="tel" maxlength="20" placeholder="010-0000-0000"></div>
+          </div>
+
+          <button class="g-btn g-btn--primary" id="cfSave" type="submit">기록 저장</button>
+          <p class="crew-msg" id="cfMsg"></p>
+        </form>
+
+        <section class="g-sec">
+          <div class="g-sec-h"><h2><span class="idx">LOG</span> 최근 기록</h2><span class="hint" id="careCount"></span></div>
+          <div id="careList"></div>
+        </section>
+
+        <section class="g-sec">
+          <div class="g-sec-h"><h2><span class="idx">TREND</span> 체중 추이</h2><span class="hint">Weight (g)</span></div>
+          <div id="careChart"></div>
+        </section>
+      </div>
+
+      <!-- ================= QR 라벨 ================= -->
+      <div id="tab-label" hidden>
+        <div class="care-top">
+          <div>
+            <p class="g-eyebrow" style="color:var(--black)">Nemonic · Label</p>
+            <h2 class="care-title">QR 라벨 출력</h2>
+            <p class="care-who">사육통에 붙일 라벨을 바로 인쇄하거나 PNG로 저장하세요.</p>
           </div>
         </div>
-      </section>
+
+        <section class="g-sec">
+          <div class="g-sec-h"><h2><span class="idx">SIZE</span> 규격</h2><span class="hint">네모닉 감열 203dpi</span></div>
+          <div class="lbl-sizes" id="lbSizes"></div>
+          <div class="lbl-custom" id="lbCustom" hidden>
+            <label>가로 (mm)<input class="inp" id="lbW" type="number" min="20" max="210" step="1" value="60"></label>
+            <label>세로 (mm)<input class="inp" id="lbH" type="number" min="10" max="297" step="1" value="40"></label>
+          </div>
+        </section>
+
+        <section class="g-sec">
+          <div class="g-sec-h"><h2><span class="idx">PICK</span> 개체</h2><span class="hint" id="lbCount"></span></div>
+          <div id="lbList"></div>
+        </section>
+
+        <section class="g-sec">
+          <div class="g-sec-h"><h2><span class="idx">PREVIEW</span> 미리보기</h2></div>
+          <div id="lbPreview"></div>
+          <div class="lbl-acts">
+            <button class="g-btn g-btn--primary" id="lbPrint" type="button">🖨️ 인쇄</button>
+            <button class="g-btn g-btn--ghost" id="lbPng" type="button">PNG 저장</button>
+          </div>
+        </section>
+      </div>
 
       <p class="g-note" style="margin-top:26px">
         GECKODONIA IN 펫코도니아 파충류센터 · 6F · 10:00 – 21:00 · <a href="tel:01081036240" style="font-weight:700;border-bottom:1px solid var(--line)">010-8103-6240</a>
@@ -246,6 +449,8 @@
     </div>
   </div>
 </main>
+
+<div class="lb-toast" id="lbToast" role="status" aria-live="polite"></div>
 
 <footer class="site-foot">
   <div class="wrap">
@@ -274,6 +479,9 @@
   </div>
 </footer>
 
+<script src="../crew/qr.js"></script>
+<script src="care.js"></script>
+<script src="label.js"></script>
 <script>
 (function () {
   "use strict";
@@ -283,7 +491,9 @@
      ============================================================ */
   var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
   var LS_TOKEN = 'gd_staff_token';   /* 크루 포털과 공유하는 로그인 토큰 */
+  var LS_MINE = 'gd_my_geckos';
   var CONSULT = '../consult/';
+  var SITE = 'https://geckodonia-official.github.io';
 
   var STATUS = [
     { key: 'available', label: '분양가능' },
@@ -319,16 +529,22 @@
 
   var qs = new URLSearchParams(location.search);
   var CODE = (qs.get('id') || qs.get('code') || '').trim();
+  var CID = (qs.get('cid') || '').trim();
   var state = {
     token: localStorage.getItem(LS_TOKEN) || '',
     user: null,
-    geo: null,     /* 개체(시트 행) — 크루 로그인 시에만 */
+    geo: null,        /* 개체(시트 행) — 크루 로그인 시에만 */
     pub: null,
     status: '',
-    busy: false
+    busy: false,
+    type: CID ? 'c' : 'g',
+    name: '',
+    ref: '',          /* 케어 수첩/라벨에 쓰는 개체 키 */
+    careReady: false,
+    labelReady: false
   };
 
-  if (!CODE) {
+  if (!CODE && !CID) {
     $('loading').hidden = true;
     $('notfound').hidden = false;
     $('nfText').textContent = 'QR 주소에 개체 코드가 없습니다. 라벨의 QR을 다시 찍거나 센터로 문의해 주세요.';
@@ -341,10 +557,7 @@
     return;
   }
 
-  /* ---------------- 서버 호출 ----------------
-     Apps Script 웹앱은 응답에 access-control-allow-origin:* 를 주므로
-     fetch(POST text/plain → 실패 시 GET) 로 JSON을 그대로 읽는다.
-     마지막 수단으로 JSONP도 남겨 둔다. */
+  /* ---------------- 서버 호출 ---------------- */
   async function call(params, timeoutMs) {
     var body = {};
     Object.keys(params).forEach(function (k) {
@@ -363,7 +576,6 @@
       var txt = await r.text();
       try { return JSON.parse(txt); } catch (e) { throw new Error('서버 응답을 읽을 수 없습니다.'); }
     } catch (err) {
-      /* GET 폴백 */
       var q = Object.keys(body).map(function (k) {
         var v = body[k];
         if (v && typeof v === 'object') v = JSON.stringify(v);
@@ -378,6 +590,14 @@
   }
   var jsonp = call;
 
+  /* ---------------- 내 개체(이 브라우저에 등록한 것) ---------------- */
+  function myGeckos() {
+    try {
+      var list = JSON.parse(localStorage.getItem(LS_MINE) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
   /* ---------------- 공개 프로필 렌더 ---------------- */
   function b64url(obj) {
     var json = JSON.stringify(obj);
@@ -387,8 +607,39 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  function photoBlock(p) {
+    if (p.photo) {
+      return '<div class="g-photo"><img src="' + esc(p.photo) + '" alt="' + esc(p.code || p.name) + ' 개체 사진" loading="lazy" ' +
+        'onerror="this.parentNode.outerHTML=\'<div class=&quot;g-photo-none&quot;><span class=&quot;ic&quot;>🦎</span><b>사진을 불러오지 못했습니다</b><span>개체 실물 사진은 상담 시 확인하실 수 있어요.</span></div>\'"></div>';
+    }
+    return '<div class="g-photo"><div class="g-photo-none">' +
+      '<span class="ic">🦎</span><b>사진 준비 중</b>' +
+      '<span>개체 실물 사진은 센터에서 직접 확인하시거나<br>상담으로 요청해 주세요.</span>' +
+      '</div></div>';
+  }
+
+  function parentCard(role, name, info) {
+    if (!name) {
+      return '<div class="pcard none"><div class="role">' + role + '</div><div class="nm">등록된 정보 없음</div></div>';
+    }
+    var meta = [];
+    if (info) {
+      if (info.morph) meta.push(info.morph);
+      if (info.color) meta.push(info.color);
+      if (info.borned) meta.push('BORN ' + info.borned);
+      if (info.sex) meta.push(sexMark(info.sex));
+    }
+    return '<div class="pcard"><div class="role">' + role + '</div>' +
+      '<div class="nm">' + esc(name) + '</div>' +
+      (info && (info.morph || info.color) ? '<div class="sp">' + esc([info.morph, info.color].filter(Boolean).join(' · ')) + '</div>' : '') +
+      (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') +
+      '</div>';
+  }
+
   function render(p) {
     state.pub = p;
+    state.name = p.code || CODE;
+    state.ref = p.code || CODE;
     document.title = p.code + ' · 개체 프로필 | GECKODONIA';
     $('gCode').textContent = p.code || CODE;
     var bits = [];
@@ -396,7 +647,6 @@
     if (p.color) bits.push(p.color);
     $('gSub').textContent = bits.length ? bits.join(' · ') : '게코도니아 개체 프로필';
 
-    /* 배지 */
     var badges = [];
     badges.push('<span class="g-badge ' + (p.available ? 'on' : 'dim') + '">' + esc(p.sellingLabel || '문의') + '</span>');
     if (p.sex) badges.push('<span class="g-badge">' + esc(sexMark(p.sex)) + '</span>');
@@ -404,7 +654,6 @@
     if (p.available && p.price) badges.push('<span class="g-badge">' + esc(won(p.price)) + '</span>');
     $('gBadges').innerHTML = badges.join('');
 
-    /* 01 기본정보 */
     var rows = [];
     rows.push(['개체코드', '<span class="big">' + esc(p.code || CODE) + '</span>']);
     rows.push(['모프', p.morph || '<span class="dim">—</span>']);
@@ -419,7 +668,6 @@
     }).join('');
     $('gNoHint').textContent = p.number ? 'No. ' + p.number : '';
 
-    /* 02 혈통 */
     var sire = p.sire || '', dam = p.dam || '';
     if (sire || dam) {
       $('gLine').innerHTML = '<b>PAPA</b> ' + (sire ? esc(sire) : '미기재') +
@@ -432,38 +680,11 @@
     $('gOriginWrap').innerHTML = p.origins
       ? '<span class="g-origin">📍 ORIGIN · ' + esc(p.origins) + '</span>' : '';
 
-    /* 03 사진 */
-    if (p.photo) {
-      $('gPhotoWrap').innerHTML = '<div class="g-photo"><img src="' + esc(p.photo) + '" alt="' + esc(p.code) + ' 개체 사진" loading="lazy" onerror="this.parentNode.outerHTML=\'<div class=&quot;g-photo-none&quot;><span class=&quot;ic&quot;>🦎</span><b>사진을 불러오지 못했습니다</b><span>개체 실물 사진은 상담 시 확인하실 수 있어요.</span></div>\'"></div>';
-    } else {
-      $('gPhotoWrap').innerHTML = '<div class="g-photo"><div class="g-photo-none">' +
-        '<span class="ic">🦎</span><b>사진 준비 중</b>' +
-        '<span>개체 실물 사진은 센터에서 직접 확인하시거나<br>상담으로 요청해 주세요.</span>' +
-        '</div></div>';
-    }
+    $('gPhotoWrap').innerHTML = photoBlock(p);
 
-    /* 04 부모정보 */
     var ps = p.parents || {};
-    function pcard(role, name, info) {
-      if (!name) {
-        return '<div class="pcard none"><div class="role">' + role + '</div><div class="nm">등록된 정보 없음</div></div>';
-      }
-      var meta = [];
-      if (info) {
-        if (info.morph) meta.push(info.morph);
-        if (info.color) meta.push(info.color);
-        if (info.borned) meta.push('BORN ' + info.borned);
-        if (info.sex) meta.push(sexMark(info.sex));
-      }
-      return '<div class="pcard"><div class="role">' + role + '</div>' +
-        '<div class="nm">' + esc(name) + '</div>' +
-        (info && (info.morph || info.color) ? '<div class="sp">' + esc([info.morph, info.color].filter(Boolean).join(' · ')) + '</div>' : '') +
-        (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') +
-        '</div>';
-    }
-    $('gParents').innerHTML = pcard('PAPA · 부', p.sire, ps.sire) + pcard('MAMA · 모', p.dam, ps.dam);
+    $('gParents').innerHTML = parentCard('PAPA · 부', p.sire, ps.sire) + parentCard('MAMA · 모', p.dam, ps.dam);
 
-    /* 05 액션 */
     var acts = [];
     if (p.available) {
       var payload = {
@@ -491,6 +712,111 @@
     $('profile').hidden = false;
   }
 
+  function renderCustom(p) {
+    state.pub = p;
+    state.name = p.name || CID;
+    state.ref = p.cid || CID;
+    document.title = (p.name || CID) + ' · 내 개체 | GECKODONIA';
+    $('gEyebrow').textContent = 'My Collection · Registered';
+    $('gCode').textContent = p.name || CID;
+    $('gSub').textContent = [p.morph, p.color].filter(Boolean).join(' · ') || '내가 등록한 개체';
+    var badges = ['<span class="g-badge on">내 등록 개체</span>'];
+    if (p.sex) badges.push('<span class="g-badge">' + esc(sexMark(p.sex)) + '</span>');
+    if (p.borned) badges.push('<span class="g-badge">BORN ' + esc(p.borned) + '</span>');
+    $('gBadges').innerHTML = badges.join('');
+
+    $('kvBase').innerHTML = [
+      ['개체ID', '<span class="big">' + esc(p.cid) + '</span>'],
+      ['모프', p.morph || '<span class="dim">—</span>'],
+      ['컬러', p.color || '<span class="dim">—</span>'],
+      ['성별', esc(sexMark(p.sex))],
+      ['크기', p.size ? esc(sizeKo(p.size)) : '<span class="dim">—</span>'],
+      ['해칭일', p.borned ? esc(p.borned) : '<span class="dim">—</span>'],
+      ['등록일', p.created ? esc(String(p.created).slice(0, 10)) : '<span class="dim">—</span>']
+    ].map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+    $('gNoHint').textContent = 'MY';
+
+    var sire = p.sire || '', dam = p.dam || '';
+    $('gLine').innerHTML = (sire || dam)
+      ? '<b>PAPA</b> ' + (sire ? esc(sire) : '미기재') + '<span class="x">×</span><b>MAMA</b> ' + (dam ? esc(dam) : '미기재')
+      : '<span style="color:var(--gray-600)">부모 정보는 선택 입력입니다. 나중에 센터 상담에서 혈통을 정리할 수 있어요.</span>';
+    $('gOriginWrap').innerHTML = '<span class="g-origin">📍 MY COLLECTION</span>';
+
+    $('gPhotoWrap').innerHTML = photoBlock({ photo: p.photo, code: p.name });
+    $('gParents').innerHTML = parentCard('PAPA · 부', p.sire, null) + parentCard('MAMA · 모', p.dam, null);
+
+    $('gActions').innerHTML =
+      '<button type="button" class="g-btn g-btn--primary" data-goto="care">사육 수첩 열기 →</button>' +
+      '<button type="button" class="g-btn g-btn--dark" data-goto="label">QR 라벨 인쇄 →</button>' +
+      '<a class="g-btn g-btn--ghost" href="' + CONSULT + '?care=1&code=' + encodeURIComponent(p.cid) + '&name=' + encodeURIComponent(p.name || '') + '">게코도니아 건강상담·호텔링</a>';
+    $('gNote').textContent = '이 개체는 내가 직접 등록했습니다. 사육 수첩 기록은 게코도니아 구글 시트에 저장됩니다.';
+
+    if ($('crewBar')) $('crewBar').hidden = true;
+    if ($('crewPanel')) $('crewPanel').hidden = true;
+
+    $('loading').hidden = true;
+    $('notfound').hidden = true;
+    $('profile').hidden = false;
+  }
+
+  /* ---------------- 탭 ---------------- */
+  function labelItems() {
+    var out = [];
+    var cur = state.pub || {};
+    var key = state.type === 'c' ? (cur.cid || CID) : (cur.code || CODE);
+    out.push({
+      key: key, name: state.name, cid: state.type === 'c' ? key : '',
+      morph: cur.morph || '', color: cur.color || '', sex: cur.sex || '', borned: cur.borned || '',
+      sire: cur.sire || '', dam: cur.dam || '',
+      url: SITE + '/g/?' + (state.type === 'c' ? 'cid=' : 'id=') + encodeURIComponent(key)
+    });
+    myGeckos().forEach(function (m) {
+      if (!m || !m.cid || m.cid === key) return;
+      out.push({
+        key: m.cid, name: m.name || m.cid, cid: m.cid,
+        morph: m.morph || '', color: m.color || '', sex: m.sex || '', borned: m.borned || '',
+        sire: m.sire || '', dam: m.dam || '',
+        url: SITE + '/g/?cid=' + encodeURIComponent(m.cid)
+      });
+    });
+    return out;
+  }
+
+  function openTab(name) {
+    var tabs = document.querySelectorAll('#gTabs [data-tab]');    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === name);
+    ['profile', 'care', 'label'].forEach(function (t) {
+      var el = $('tab-' + t);
+      if (el) el.hidden = t !== name;
+    });
+    if (name === 'care' && !state.careReady) {
+      state.careReady = true;
+      window.GD_CARE.init({ type: state.type, code: state.type === 'c' ? (state.pub.cid || CID) : (state.pub.code || CODE), name: state.name });
+    }
+    if (name === 'label' && !state.labelReady) {
+      state.labelReady = true;
+      window.GD_LABEL.init(labelItems(), state.type === 'c' ? (state.pub.cid || CID) : (state.pub.code || CODE));
+    }
+    if (name !== 'profile') {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+
+  $('gTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    e.preventDefault();
+    openTab(b.getAttribute('data-tab'));
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-goto]');
+    if (b) { e.preventDefault(); openTab(b.getAttribute('data-goto')); }
+  });
+
+  function applyTabParam() {
+    var t = String(qs.get('tab') || '').toLowerCase();
+    if (t === 'care' || t === 'label') openTab(t);
+  }
+
   /* ---------------- 크루 패널 ---------------- */
   function setMsg(el, text, kind) {
     el.textContent = text || '';
@@ -511,6 +837,7 @@
     $('crMemo').value = g.memo || '';
     renderStatusPick();
     $('crLabel').href = '../crew/?tab=labels&gecko=' + encodeURIComponent(g.name || CODE);
+    $('crPore').href = '../crew/pore/?id=' + encodeURIComponent(g.name || CODE);
   }
 
   function showPanel(loggedIn) {
@@ -616,7 +943,6 @@
       });
       state.status = g.status || '';
       setMsg(msg, '저장했습니다 · 시트에 반영됨', 'ok');
-      /* 공개 정보도 새로 고친다 */
       var fresh = await jsonp({ action: 'public_gecko', id: CODE });
       if (fresh && fresh.ok) renderPublicOnly(fresh);
     } catch (ex) {
@@ -626,7 +952,6 @@
     }
   });
 
-  /* 저장 후 공개 영역만 갱신(패널 상태 유지) */
   function renderPublicOnly(p) {
     var panelOpen = $('crewPanel').classList.contains('on');
     render(p);
@@ -636,7 +961,20 @@
   /* ---------------- 부팅 ---------------- */
   (async function boot() {
     try {
-      var res = await jsonp({ action: 'public_gecko', id: CODE });
+      var res;
+      if (state.type === 'c') {
+        res = await jsonp({ action: 'get_custom_gecko', cid: CID });
+        if (!res || !res.ok) {
+          $('loading').hidden = true;
+          $('notfound').hidden = false;
+          $('nfText').textContent = (res && res.error) || '등록된 개체를 찾을 수 없습니다.';
+          return;
+        }
+        renderCustom(res);
+        applyTabParam();
+        return;   /* 고객 등록 개체는 크루 패널을 쓰지 않는다 */
+      }
+      res = await jsonp({ action: 'public_gecko', id: CODE });
       if (!res || !res.ok) {
         $('loading').hidden = true;
         $('notfound').hidden = false;
@@ -644,6 +982,7 @@
         return;
       }
       render(res);
+      applyTabParam();
     } catch (ex) {
       $('loading').hidden = true;
       $('notfound').hidden = false;
@@ -662,7 +1001,8 @@
     } catch (e) { /* 로그인 만료 → 손님 화면 유지 */ }
   })();
 
-  $('year').textContent = String(new Date().getFullYear());
+  var y = $('year');
+  if (y) y.textContent = String(new Date().getFullYear());
 })();
 </script>
 </body>

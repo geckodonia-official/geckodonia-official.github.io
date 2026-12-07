@@ -2043,5 +2043,55 @@ window.gdClientResponse = function (payload) {
   setMode("visit");
 })();
 </script>
+
+<script>
+/* ==========================================================
+   사육 수첩에서 넘어온 상담 (?care=1&code=…&name=…&signals=…)
+   - ‘개체 건강 상담’을 미리 선택하고, 개체·최근 기록을 문의 내용에 채운다.
+   - 컨디션 신호가 있으면 ‘케어 · 호텔링’도 함께 선택한다.
+   ========================================================== */
+(function () {
+  "use strict";
+  var qs;
+  try { qs = new URLSearchParams(window.location.search); } catch (e) { return; }
+  if (!qs.get("care")) return;
+
+  var code = (qs.get("code") || "").trim();
+  var name = (qs.get("name") || "").trim();
+  var signals = (qs.get("signals") || "").trim();
+  var weight = (qs.get("weight") || "").trim();
+
+  function check(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.checked = true;
+    try { el.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
+  }
+  check("svc5");                 /* 개체 건강 상담 */
+  if (signals) check("svc1");    /* 케어 · 호텔링 */
+
+  var pets = document.getElementById("pets");
+  if (pets && (code || name)) pets.value = [code, name].filter(Boolean).join(" / ").slice(0, 120);
+
+  var msg = document.getElementById("message");
+  if (msg && !msg.value.trim()) {
+    var lines = [];
+    lines.push("사육 수첩" + (signals ? " 기록에서 컨디션 신호가 보여" : " 기록을 보다가") + " 상담 신청합니다.");
+    if (code) lines.push("개체: " + [name, code].filter(Boolean).join(" / "));
+    if (weight) lines.push("최근 체중: " + weight);
+    if (signals) lines.push("확인된 신호: " + signals);
+    msg.value = lines.join("\n");
+    try { msg.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+  }
+
+  /* 상담 폼으로 이동 */
+  var card = document.getElementById("consult-form");
+  if (card) {
+    setTimeout(function () {
+      try { card.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+    }, 320);
+  }
+})();
+</script>
 </body>
 </html>
