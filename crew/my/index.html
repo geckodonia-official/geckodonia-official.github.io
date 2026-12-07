@@ -80,6 +80,21 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
 .acts button:disabled{opacity:.45;cursor:not-allowed}
 .acts button.busy{opacity:.6}
 
+/* 앱 설치 메일 */
+.mailbar{background:var(--paper);border:1.5px solid var(--black);border-radius:14px;padding:12px;margin-top:14px}
+.mailbar .mt{font-size:13.5px;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mailbar .mt span{font-size:10.5px;font-weight:700;color:var(--gray-400);letter-spacing:0}
+.mrow{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.mrow input{flex:1 1 130px;min-width:0;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-family:inherit;color:var(--ink)}
+.mrow input:focus{outline:none;border-color:var(--black)}
+.mrow input::placeholder{color:var(--gray-400)}
+.mrow button{flex:1 1 100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--black);background:var(--lime);color:#0B0B0B;font-weight:900;font-size:13px;font-family:inherit}
+.mrow button:disabled{opacity:.5;cursor:not-allowed}
+.mailbtn{margin-top:8px;width:100%;padding:9px 10px;border-radius:10px;border:1.5px dashed var(--line);background:#FAFAF7;font-size:12px;font-weight:900;color:var(--gray-700);font-family:inherit}
+.mailbtn:active{background:#F1FFEA;border-color:#BFE9AB}
+.mailbtn:disabled{opacity:.45;cursor:not-allowed}
+@media (min-width:560px){.mrow button{flex:0 0 auto}}
+
 .recs{margin-top:9px;border-top:1px solid var(--line-soft);padding-top:8px;display:grid;gap:5px}
 .rec{font-size:12px;color:var(--gray-700);display:flex;gap:8px}
 .rec .d{flex:none;width:44px;color:var(--gray-400);font-weight:800;font-family:var(--display);font-size:10.5px;padding-top:2px}
@@ -106,6 +121,15 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
   <div class="hero">
     <h1>손님 승인 · 개체 조회</h1>
     <p>가입한 손님을 승인하고, 손님이 공개한 개체·사육 기록을 확인합니다.</p>
+  </div>
+
+  <div class="mailbar" id="mailbar">
+    <div class="mt">📱 앱 설치 메일 <span>구글 로그인 전 손님에게도 바로 보낼 수 있어요</span></div>
+    <div class="mrow">
+      <input id="mEmail" type="email" inputmode="email" autocomplete="off" spellcheck="false" placeholder="수신 이메일">
+      <input id="mName" type="text" autocomplete="off" maxlength="40" placeholder="고객명(선택)">
+      <button id="mSend" type="button">📱 앱 설치 메일 보내기</button>
+    </div>
   </div>
 
   <div class="mtabs" id="mtabs">
@@ -160,6 +184,7 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
   function toast(msg){var t=$('toast');t.textContent=msg;t.className='toast on';clearTimeout(toastT);toastT=setTimeout(function(){t.className='toast'},2600)}
   function needLogin(){
     $('ownerList').innerHTML='';$('list').innerHTML='';
+    $('mailbar').hidden=true;
     $('ownerState').innerHTML='<div class="empty"><b>크루 로그인이 필요합니다</b>크루 포털에서 먼저 로그인해 주세요.'+
       '<div style="margin-top:14px"><a class="btn primary" href="../">크루 포털로 이동</a></div></div>';
     $('cntPending').hidden=true;
@@ -189,6 +214,7 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
       '<button type="button" class="go" data-act="approved"'+(o.status==='approved'?' disabled':'')+'>승인</button>'+
       '<button type="button" class="hold" data-act="pending"'+(o.status==='pending'?' disabled':'')+'>보류</button>'+
       '<button type="button" class="stop" data-act="blocked"'+(o.status==='blocked'?' disabled':'')+'>차단</button>';
+    var mailBtn=(o.status!=='blocked' && o.email)?'<button type="button" class="mailbtn" data-mail="1">📱 앱 설치 메일</button>':'';
     return '<article class="card" data-pid="'+esc(o.pid)+'">'+
       '<div class="top"><div class="ph">👤</div>'+
         '<div style="min-width:0;flex:1">'+
@@ -199,6 +225,7 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
         ' · 가입 '+esc(fmtDay(o.created_at))+' · 개체 <b>'+Number(o.geckos||0)+'</b>마리</div>'+
       memo+
       '<div class="acts">'+acts+'</div>'+
+      mailBtn+
       (appr?'<div class="appr">'+appr+'</div>':'')+
     '</article>';
   }
@@ -251,6 +278,28 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
       btn.classList.remove('busy');
       toast(e.message);
     }).then(function(){busy(false)});
+  }
+
+  /* ---------------- 앱 설치 메일 ---------------- */
+  var MAIL_RE=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+  function sendApkMail(email,name,btn){
+    email=String(email||'').trim();
+    name=String(name||'').trim();
+    if(!email){toast('받는 분 이메일을 입력해 주세요.');return;}
+    if(!MAIL_RE.test(email)){toast('이메일 주소를 확인해 주세요.');return;}
+    if(btn && btn.disabled)return;
+    if(!confirm((name||email)+' 님께 앱 설치 메일을 보낼까요?\n\n받는 사람: '+email))return;
+    if(btn){btn.disabled=true;btn.classList.add('busy');}
+    busy(true);
+    post('my_crew_send_apk_mail',{email:email,name:name}).then(function(d){
+      if(d.sent===false) toast(d.message||'방금 보냈습니다. 잠시 뒤 다시 시도해 주세요.');
+      else toast((name||email)+' · 앱 설치 메일 발송 완료');
+    }).catch(function(e){
+      toast(e.message);
+    }).then(function(){
+      busy(false);
+      if(btn)setTimeout(function(){btn.disabled=false;btn.classList.remove('busy');},2500);
+    });
   }
 
   /* ---------------- 손님 개체 조회 ---------------- */
@@ -323,7 +372,19 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
       setStatus(act.closest('.card').getAttribute('data-pid'),act.getAttribute('data-act'),act);
       return;
     }
+    var mb=e.target.closest?e.target.closest('[data-mail]'):null;
+    if(mb){
+      var mc=mb.closest('.card'), pid=mc?mc.getAttribute('data-pid'):'';
+      var o=OWNERS.filter(function(x){return x.pid===pid})[0];
+      if(o)sendApkMail(o.email,o.display_name,mb);
+      return;
+    }
   });
+  $('mSend').onclick=function(){
+    sendApkMail($('mEmail').value,$('mName').value,$('mSend'));
+  };
+  $('mEmail').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendApkMail($('mEmail').value,$('mName').value,$('mSend'));}});
+  $('mName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendApkMail($('mEmail').value,$('mName').value,$('mSend'));}});
   $('qBtn').onclick=loadGeckos;
   $('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();loadGeckos();}});
 
