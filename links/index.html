@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>앱 링크 | GECKODONIA</title>
+<meta name="theme-color" content="#0B0B0B">
+<meta name="description" content="게코도니아 앱 링크 모음 — 내 개체함(손님용)과 게코도니아 크루(직원용)의 Android APK 다운로드와 iPhone 웹주소.">
+<meta property="og:title" content="게코도니아 앱 링크">
+<meta property="og:description" content="내 개체함 · 게코도니아 크루 — Android APK 다운로드 / iPhone 웹주소 한곳에.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/collab.css">
+<style>
+  /* ---------- links board ---------- */
+  .lb{padding:clamp(34px,5vw,58px) 0 clamp(48px,7vw,84px)}
+  .lb-head{max-width:980px;margin:0 auto}
+  .lb-head h1{margin-top:14px;font-size:clamp(30px,5.4vw,46px);letter-spacing:-.04em;line-height:1.06}
+  .lb-head h1 .lime{color:var(--lime-ink)}
+  .lb-lead{margin-top:14px;max-width:600px;font-size:14.5px;font-weight:300;line-height:1.85;color:var(--gray-700);word-break:keep-all}
+  .lb-lead b{font-weight:700;color:var(--ink)}
+  .lb-hint{
+    display:inline-flex;align-items:center;gap:8px;margin-top:18px;
+    padding:9px 14px;border-radius:999px;border:1.5px solid var(--black);
+    background:#F2FFEC;font-size:12.5px;font-weight:700;color:var(--ink);
+  }
+  .lb-hint[hidden]{display:none !important}
+  .lb-hint .d{width:7px;height:7px;border-radius:50%;background:var(--lime-deep);flex:none}
+
+  .lb-sec{max-width:980px;margin:0 auto;padding-top:clamp(30px,4.4vw,46px)}
+  .lb-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--black);padding-bottom:10px}
+  .lb-sec-head h2{font-size:clamp(18px,2.6vw,23px);letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+  .lb-sec-head h2 .n{
+    font-family:var(--font-display);font-size:10.5px;font-weight:900;letter-spacing:.16em;
+    background:var(--black);color:var(--lime);border-radius:6px;padding:4px 8px;
+  }
+  .lb-sec-head .sub{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gray-400)}
+
+  .lb-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+  @media (min-width:780px){ .lb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px} }
+
+  .lcard{
+    display:flex;flex-direction:column;gap:12px;
+    background:var(--paper);border:1.5px solid var(--black);border-radius:12px;
+    padding:20px 18px 18px;transition:transform .16s ease,box-shadow .16s ease;
+  }
+  .lcard:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 rgba(11,11,11,.14)}
+  .lcard .tag{
+    font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--gray-600);
+  }
+  .lcard .tag b{color:var(--lime-ink)}
+  .lcard h3{margin-top:7px;font-size:19px;letter-spacing:-.03em;line-height:1.3}
+  .lcard .desc{margin-top:7px;font-size:12.5px;line-height:1.75;color:var(--gray-700);word-break:keep-all}
+  .lmeta{display:flex;flex-wrap:wrap;gap:6px}
+  .lmeta span{
+    font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1;
+    padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper-soft);color:var(--gray-700);
+  }
+  .lmeta span.k{background:var(--black);border-color:var(--black);color:var(--lime)}
+
+  .lbtn{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:14px 16px;border-radius:10px;border:1.5px solid var(--black);
+    background:var(--lime);color:var(--black);
+    font-size:14.5px;font-weight:900;letter-spacing:-.02em;
+    transition:background .15s ease,transform .06s ease;
+  }
+  .lbtn:active{transform:scale(.995)}
+  .lbtn .ar{font-family:var(--font-display);font-weight:900;font-size:16px;line-height:1}
+  .lbtn--ghost{background:var(--paper)}
+  .lbtn--ghost:hover{background:#F6F6F1}
+  .lbtn--lime:hover{background:var(--lime-deep)}
+
+  .lurl{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:9px;background:#FBFBF8;padding:6px 6px 6px 11px;
+  }
+  .lurl code{
+    flex:1 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:10.5px;line-height:1.5;color:var(--gray-700);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .lcopy{
+    flex:none;display:inline-flex;align-items:center;gap:5px;
+    padding:7px 11px;border-radius:7px;
+    border:1px solid var(--black);background:var(--paper);
+    font-size:11px;font-weight:800;letter-spacing:-.01em;cursor:pointer;
+    transition:background .15s ease,color .15s ease;
+  }
+  .lcopy:hover{background:var(--black);color:#fff}
+  .lcopy.done{background:var(--lime);border-color:var(--black);color:var(--black)}
+
+  .lmore{
+    display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+    font-size:11.5px;font-weight:800;color:var(--gray-600);
+    border-bottom:1px solid var(--line);padding-bottom:2px;
+  }
+  .lmore:hover{color:var(--ink);border-color:var(--black)}
+
+  .lb-foot{max-width:980px;margin:clamp(30px,4.4vw,46px) auto 0}
+  .lb-home{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 16px;border:1px dashed rgba(11,11,11,.28);border-radius:10px;background:rgba(255,255,255,.5);
+    font-size:12.5px;font-weight:600;color:var(--gray-700);
+  }
+  .lb-home a{font-weight:800;color:var(--ink);border-bottom:1.5px solid var(--lime-deep);padding-bottom:1px}
+  .lb-tip{margin-top:14px;font-size:11.5px;line-height:1.8;color:var(--gray-400);font-weight:300;word-break:keep-all}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:var(--black);color:#fff;border-radius:999px;
+    padding:11px 18px;font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+    opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:120;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../" aria-label="게코도니아 GECKODONIA in 펫코도니아 파충류센터">
+      <img class="gk" src="../assets/gk_black_t.png" alt="GECKODONIA 게코도니아" width="76">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="pt">
+        <img class="pk" src="../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아" width="86">
+        <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
+      </span>
+    </a>
+    <nav class="main-nav">
+      <a href="../">홈</a>
+      <a href="../my/">내 개체함</a>
+      <a href="../crew/">크루</a>
+      <a class="nav-consult" href="../consult/">상담</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="lb">
+    <div class="wrap">
+      <div class="lb-head">
+        <p class="kicker">App Links · Download</p>
+        <h1>앱 링크 <span class="lime">한 판.</span></h1>
+        <p class="lb-lead">
+          손님용 <b>내 개체함</b>과 크루용 <b>게코도니아 크루</b>의 설치 주소를 모았습니다.
+          안드로이드는 APK로 설치하고, 아이폰은 웹으로 열어 홈 화면에 추가하시면 됩니다.
+        </p>
+        <p class="lb-hint" id="lbHint" hidden><span class="d" aria-hidden="true"></span><span id="lbHintText"></span></p>
+      </div>
+
+      <!-- Android -->
+      <section class="lb-sec" aria-labelledby="sec-android">
+        <div class="lb-sec-head">
+          <h2 id="sec-android"><span class="n">01</span> Android · APK 설치</h2>
+          <span class="sub">Download &amp; install</span>
+        </div>
+        <div class="lb-grid">
+
+          <article class="lcard">
+            <div>
+              <p class="tag">고객용 <b>· Client</b></p>
+              <h3>내 개체함</h3>
+              <p class="desc">내 개체의 급여·체중·탈피·산란 기록. 구글 로그인 후 크루 승인되면 열립니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">APK</span><span>v1.0.0</span><span>약 102 KB</span>
+            </div>
+            <a class="lbtn lbtn--lime" href="https://geckodonia-official.github.io/my/download/geckodonia-my.apk" download="geckodonia-my.apk" rel="noopener">
+              <span>내 개체함 APK 다운로드</span><span class="ar" aria-hidden="true">↓</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/my/download/geckodonia-my.apk">geckodonia-official.github.io/my/download/geckodonia-my.apk</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/my/download/geckodonia-my.apk">링크 복사</button>
+            </div>
+            <a class="lmore" href="../my/download/">설치 안내 보기 →</a>
+          </article>
+
+          <article class="lcard">
+            <div>
+              <p class="tag">크루용 <b>· Crew</b></p>
+              <h3>게코도니아 크루</h3>
+              <p class="desc">개체관리·사육기록·라벨 인쇄. 네모닉 라벨 프린터 직접 출력은 앱에서만 됩니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">APK</span><span>v1.1.1</span><span>약 190 KB</span>
+            </div>
+            <a class="lbtn lbtn--lime" href="https://geckodonia-official.github.io/crew/download/geckodonia-crew.apk" download="geckodonia-crew.apk" rel="noopener">
+              <span>크루 앱 APK 다운로드</span><span class="ar" aria-hidden="true">↓</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/crew/download/geckodonia-crew.apk">geckodonia-official.github.io/crew/download/geckodonia-crew.apk</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/crew/download/geckodonia-crew.apk">링크 복사</button>
+            </div>
+            <a class="lmore" href="../crew/download/">설치 안내 보기 →</a>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- iOS -->
+      <section class="lb-sec" aria-labelledby="sec-ios">
+        <div class="lb-sec-head">
+          <h2 id="sec-ios"><span class="n">02</span> iPhone · 웹앱</h2>
+          <span class="sub">Open &amp; add to home</span>
+        </div>
+        <div class="lb-grid">
+
+          <article class="lcard">
+            <div>
+              <p class="tag">고객용 <b>· Client</b></p>
+              <h3>내 개체함 웹</h3>
+              <p class="desc">설치 없이 사파리로 열고, 공유 → 홈 화면에 추가하면 앱처럼 씁니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">WEB</span><span>홈 화면 추가</span><span>PC 가능</span>
+            </div>
+            <a class="lbtn lbtn--ghost" href="https://geckodonia-official.github.io/my/" rel="noopener">
+              <span>내 개체함 웹으로 열기</span><span class="ar" aria-hidden="true">→</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/my/">geckodonia-official.github.io/my/</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/my/">링크 복사</button>
+            </div>
+          </article>
+
+          <article class="lcard">
+            <div>
+              <p class="tag">크루용 <b>· Crew</b></p>
+              <h3>크루 포털 웹</h3>
+              <p class="desc">이름 + PIN으로 로그인. 승인된 크루만 들어올 수 있습니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">WEB</span><span>홈 화면 추가</span><span>PC 가능</span>
+            </div>
+            <a class="lbtn lbtn--ghost" href="https://geckodonia-official.github.io/crew/" rel="noopener">
+              <span>크루 포털 웹으로 열기</span><span class="ar" aria-hidden="true">→</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/crew/">geckodonia-official.github.io/crew/</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/crew/">링크 복사</button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <div class="lb-foot">
+        <div class="lb-home">
+          <span>게코도니아 대표 홈 · 상담·스토어·브리더</span>
+          <a href="https://geckodonia-official.github.io/">geckodonia-official.github.io →</a>
+        </div>
+        <p class="lb-tip">
+          아이폰은 .apk 파일이 열리지 않습니다. 웹 주소를 열어 홈 화면에 추가해 주세요.
+          설치가 막히면 화면을 캡처해 010-8103-6240으로 보내 주시면 도와드립니다.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="lock">
+          <img class="gk" src="../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+          <span class="div" aria-hidden="true"></span>
+          <img class="pk" src="../assets/petko_logo_white.png" alt="PETKODONIA 펫코도니아">
+        </div>
+        <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
+        <div class="foot-slogan">Geckodonia · Create New Pet</div>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <b>App</b>
+          <a href="../my/">내 개체함</a>
+          <a href="../crew/">크루 포털</a>
+        </div>
+        <div class="foot-col">
+          <b>Contact</b>
+          <a href="tel:01081036240">010-8103-6240</a>
+          <a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">Instagram <span class="ext" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
+      <span>운영 펫코도니아 파충류센터 · 게코도니아 브리딩</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite">링크를 복사했어요</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var y = document.getElementById("year");
+  if (y) y.textContent = String(new Date().getFullYear());
+
+  /* 기기 안내 */
+  var ua = navigator.userAgent || "";
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var hint = document.getElementById("lbHint");
+  var hintText = document.getElementById("lbHintText");
+  if (hint && hintText) {
+    if (isAndroid) hintText.innerHTML = "안드로이드시네요 — 위쪽 <b>APK</b> 버튼으로 설치해 주세요.";
+    else if (isIOS) hintText.innerHTML = "아이폰이시네요 — 아래 <b>웹 주소</b>로 열고 홈 화면에 추가해 주세요.";
+    else hintText.innerHTML = "PC에서는 <b>웹 주소</b>를 그대로 쓰시면 됩니다.";
+    hint.hidden = false;
+  }
+
+  /* 링크 복사 */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("on"); }, 1600);
+  }
+  function legacyCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest(".lcopy") : null;
+    if (!btn) return;
+    e.preventDefault();
+    var text = btn.getAttribute("data-copy") || "";
+    var done = function(ok){
+      if (ok) {
+        btn.classList.add("done");
+        btn.textContent = "복사됨 ✓";
+        setTimeout(function(){ btn.classList.remove("done"); btn.textContent = "링크 복사"; }, 1600);
+        showToast("링크를 복사했어요");
+      } else {
+        showToast("복사가 안 됐어요 — 주소를 길게 눌러 복사해 주세요");
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  });
+})();
+</script>
+</body>
+</html>
