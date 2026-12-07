@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
 
     private static final String START_URL = "https://geckodonia-official.github.io/crew/";
     private static final String HOME_HOST = "geckodonia-official.github.io";
+    /** 같은 사이트의 딥링크(intent://)로 들어올 때 앱 안에서 바로 여는 주소 접두사 */
+    private static final String DEEP_LINK_PREFIX = "https://geckodonia-official.github.io/";
 
     private static final int REQ_FILE = 1001;
     private static final int REQ_CAMERA_CAPTURE = 1002;
@@ -111,10 +113,37 @@ public class MainActivity extends Activity {
 
         nemonic = new NemonicPrinter(this, web);
 
-        if (savedInstanceState != null) {
+        String link = deepLink(getIntent());
+        if (link != null) {
+            web.loadUrl(link);
+        } else if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(START_URL);
+        }
+    }
+
+    /**
+     * 브라우저의 「📱 크루 앱으로 열어 네모닉 출력」 링크(intent://…;scheme=https;package=com.geckodonia.crew)
+     * 로 전달된 https://geckodonia-official.github.io/… URL 이면 그 주소를 돌려준다.
+     */
+    private static String deepLink(Intent intent) {
+        if (intent == null) return null;
+        Uri data = intent.getData();
+        if (data == null) return null;
+        String url = data.toString();
+        if (url == null || !url.startsWith(DEEP_LINK_PREFIX)) return null;
+        return url;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String link = deepLink(intent);
+        if (link != null && web != null) {
+            errorView.setVisibility(View.GONE);
+            web.loadUrl(link);
         }
     }
 

@@ -71,6 +71,26 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- 웹(일반 브라우저)의 「크루 앱으로 열어 네모닉 출력」 intent:// 링크 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="geckodonia-official.github.io"
+                    android:pathPrefix="/crew" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="geckodonia-official.github.io"
+                    android:pathPrefix="/g" />
+            </intent-filter>
         </activity>
 
         <provider
