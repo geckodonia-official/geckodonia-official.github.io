@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>손님용 앱 링크 | 내 개체함 · GECKODONIA</title>
+<meta name="theme-color" content="#0B0B0B">
+<meta name="description" content="게코도니아 손님용 내 개체함 앱 링크 — Android APK 다운로드와 아이폰·PC 웹 바로가기 주소를 한곳에서. 링크 복사 버튼 포함.">
+<meta property="og:title" content="게코도니아 손님용 앱 링크">
+<meta property="og:description" content="내 개체함 앱 — Android APK 설치 / 아이폰·PC 웹 바로가기. 주소 복사해서 바로 보내세요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://geckodonia-official.github.io/my/links/">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/collab.css">
+<style>
+  /* ---------- 손님용 링크보드 ---------- */
+  .lb{padding:clamp(26px,4vw,44px) 0 clamp(48px,7vw,76px)}
+  .lb .wrap{max-width:1072px}
+  .lb-head{max-width:660px}
+  .lb-head h1{margin-top:12px;font-size:clamp(28px,6vw,44px);letter-spacing:-.045em;line-height:1.08}
+  .lb-head h1 .lime{color:var(--lime-ink)}
+  .lb-lead{margin-top:13px;font-size:14px;font-weight:300;line-height:1.85;color:var(--gray-700);word-break:keep-all}
+  .lb-lead b{font-weight:700;color:var(--ink)}
+  .lb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .lb-hint{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:9px 14px;border-radius:999px;border:1.5px solid var(--black);
+    background:#F2FFEC;font-size:12.5px;font-weight:700;color:var(--ink);
+    word-break:keep-all;
+  }
+  .lb-hint[hidden]{display:none !important}
+  .lb-hint .d{width:7px;height:7px;border-radius:50%;background:var(--lime-deep);flex:none}
+  .lb-pagecopy{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);
+    font-size:12px;font-weight:800;color:var(--gray-700);cursor:pointer;
+    transition:background .15s ease,color .15s ease,border-color .15s ease;
+  }
+  .lb-pagecopy:hover,.lb-pagecopy.done{background:var(--black);border-color:var(--black);color:var(--lime)}
+
+  .lb-sec{padding-top:clamp(28px,4.2vw,42px)}
+  .lb-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--black);padding-bottom:10px}
+  .lb-sec-head h2{font-size:clamp(18px,2.6vw,23px);letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+  .lb-sec-head h2 .n{
+    font-family:var(--font-display);font-size:10.5px;font-weight:900;letter-spacing:.16em;
+    background:var(--black);color:var(--lime);border-radius:6px;padding:4px 8px;
+  }
+  .lb-sec-head .sub{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gray-600)}
+
+  .lb-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+  @media (min-width:800px){ .lb-grid{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:18px} }
+
+  .lcard{
+    display:flex;flex-direction:column;gap:12px;min-width:0;
+    background:var(--paper);border:1.5px solid var(--black);border-radius:12px;
+    padding:20px 18px 18px;transition:transform .16s ease,box-shadow .16s ease;
+  }
+  .lcard:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 rgba(11,11,11,.14)}
+  .lcard--soft{border-color:var(--line);background:#FBFBF8}
+  .lcard--soft:hover{transform:none;box-shadow:none}
+  .lcard .tag{
+    font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--gray-600);
+  }
+  .lcard .tag b{color:var(--lime-ink)}
+  .lcard h3{margin-top:7px;font-size:19px;letter-spacing:-.03em;line-height:1.3}
+  .lcard h4{margin-top:7px;font-size:14.5px;letter-spacing:-.02em;line-height:1.35}
+  .lcard .desc{margin-top:7px;font-size:12.5px;line-height:1.75;color:var(--gray-700);word-break:keep-all}
+  .lmeta{display:flex;flex-wrap:wrap;gap:6px}
+  .lmeta span{
+    font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1;
+    padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper-soft);color:var(--gray-700);
+  }
+  .lmeta span.k{background:var(--black);border-color:var(--black);color:var(--lime)}
+
+  .lbtn{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    min-height:54px;padding:14px 16px;border-radius:10px;border:1.5px solid var(--black);
+    background:var(--lime);color:var(--black);
+    font-size:15px;font-weight:900;letter-spacing:-.02em;
+    transition:background .15s ease,transform .06s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .lbtn small{display:block;margin-top:2px;font-size:11px;font-weight:600;letter-spacing:0;color:#2B4A1E}
+  .lbtn:active{transform:scale(.995)}
+  .lbtn .ar{font-family:var(--font-display);font-weight:900;font-size:17px;line-height:1;flex:none}
+  .lbtn--ghost{background:var(--paper)}
+  .lbtn--ghost:hover{background:#F6F6F1}
+  .lbtn--ghost small{color:var(--gray-600)}
+  .lbtn--lime:hover{background:var(--lime-deep)}
+
+  .lurl{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:9px;background:#FBFBF8;padding:6px 6px 6px 11px;
+  }
+  .lurl code{
+    flex:1 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:10.5px;line-height:1.5;color:var(--gray-700);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .lcopy{
+    flex:none;display:inline-flex;align-items:center;gap:5px;
+    min-height:34px;padding:7px 11px;border-radius:7px;
+    border:1px solid var(--black);background:var(--paper);
+    font-size:11px;font-weight:800;letter-spacing:-.01em;cursor:pointer;
+    transition:background .15s ease,color .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .lcopy:hover{background:var(--black);color:#fff}
+  .lcopy.done{background:var(--lime);border-color:var(--black);color:var(--black)}
+
+  .lmore{
+    display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+    font-size:11.5px;font-weight:800;color:var(--gray-600);
+    border-bottom:1px solid var(--line);padding-bottom:2px;
+  }
+  .lmore:hover{color:var(--ink);border-color:var(--black)}
+
+  /* 단계 안내 */
+  .steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:s}
+  .steps li{position:relative;padding:0 0 0 27px;margin:0 0 10px;font-size:12.5px;line-height:1.7;color:var(--gray-700);word-break:keep-all}
+  .steps li:last-child{margin-bottom:0}
+  .steps li::before{
+    counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;
+    width:19px;height:19px;border-radius:6px;background:var(--paper);
+    border:1px solid var(--line);color:var(--gray-900);
+    font-family:var(--font-display);font-size:10.5px;font-weight:900;display:grid;place-items:center;
+  }
+  .steps b{color:var(--ink);font-weight:800}
+  .steps .q{display:inline-block;background:var(--paper-soft);border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:800;color:var(--gray-900);white-space:nowrap}
+
+  .lwarn{
+    margin-top:12px;border:1px dashed var(--line);border-radius:10px;
+    padding:11px 12px;font-size:11.5px;line-height:1.7;color:var(--gray-600);
+    background:#FFFDF6;word-break:keep-all;
+  }
+  .lwarn b{color:var(--ink)}
+
+  /* 도움말 */
+  .lb-help{margin-top:clamp(28px,4.2vw,42px)}
+  .help-card{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+    padding:18px;border:1.5px solid var(--black);border-radius:12px;background:var(--paper);
+  }
+  .help-card .txt{min-width:0;flex:1 1 260px}
+  .help-card b{display:block;font-size:14px;font-weight:900;letter-spacing:-.02em}
+  .help-card p{margin-top:5px;font-size:12px;line-height:1.75;color:var(--gray-700);word-break:keep-all}
+  .help-card .tel{
+    display:inline-flex;align-items:center;gap:8px;flex:none;
+    min-height:46px;padding:11px 18px;border-radius:999px;
+    background:var(--black);color:#fff;font-size:13.5px;font-weight:800;
+  }
+  .help-card .tel .ar{color:var(--lime);font-family:var(--font-display)}
+
+  .lb-foot{margin-top:20px}
+  .lb-home{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 16px;border:1px dashed rgba(11,11,11,.28);border-radius:10px;background:rgba(255,255,255,.5);
+    font-size:12.5px;font-weight:600;color:var(--gray-700);
+  }
+  .lb-home a{font-weight:800;color:var(--ink);border-bottom:1.5px solid var(--lime-deep);padding-bottom:1px}
+  .lb-tip{margin-top:14px;font-size:11.5px;line-height:1.8;color:var(--gray-600);font-weight:300;word-break:keep-all}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:var(--black);color:#fff;border-radius:999px;
+    padding:11px 18px;font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+    opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:120;
+    max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:420px){
+    .lcard{padding:18px 15px 16px}
+    .lcard h3{font-size:18px}
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../../" aria-label="게코도니아 GECKODONIA in 펫코도니아 파충류센터">
+      <img class="gk" src="../../assets/gk_black_t.png" alt="GECKODONIA 게코도니아" width="76">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="pt">
+        <img class="pk" src="../../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아" width="86">
+        <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <a href="../../">홈</a>
+      <a href="../">내 개체함</a>
+      <a href="./" aria-current="page">앱 설치</a>
+      <a class="nav-consult" href="../../consult/">상담</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobileNav"><span aria-hidden="true"></span></button>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <div class="wrap">
+      <a href="../../">홈 <span class="ar" aria-hidden="true">→</span></a>
+      <a href="../">내 개체함 <span class="ar" aria-hidden="true">→</span></a>
+      <a href="./" aria-current="page">앱 설치 <span class="ar" aria-hidden="true">→</span></a>
+      <a href="../../consult/">상담 <span class="ar" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="lb">
+    <div class="wrap">
+
+      <div class="lb-head">
+        <p class="kicker">Client App · Links</p>
+        <h1>손님용 <span class="lime">앱 링크.</span></h1>
+        <p class="lb-lead">
+          내 개체함을 휴대폰에 담는 주소만 모았습니다.
+          <b>안드로이드</b>는 앱으로 설치하고, <b>아이폰</b>은 웹으로 열어 홈 화면에 추가하시면 됩니다.
+          아래 <b>링크 복사</b>로 주소를 그대로 받아 가세요.
+        </p>
+        <div class="lb-top">
+          <p class="lb-hint" id="lbHint" hidden><span class="d" aria-hidden="true"></span><span id="lbHintText"></span></p>
+          <button class="lb-pagecopy" type="button" data-copy="https://geckodonia-official.github.io/my/links/">이 페이지 주소 복사</button>
+        </div>
+      </div>
+
+      <!-- 01 Android -->
+      <section class="lb-sec" aria-labelledby="sec-android">
+        <div class="lb-sec-head">
+          <h2 id="sec-android"><span class="n">01</span> Android · 앱 설치</h2>
+          <span class="sub">Download &amp; install</span>
+        </div>
+        <div class="lb-grid">
+
+          <article class="lcard">
+            <div>
+              <p class="tag">고객용 <b>· Client</b></p>
+              <h3>내 개체함 앱</h3>
+              <p class="desc">내 개체의 급여·체중·탈피·산란 기록을 한곳에서. 설치 후 구글 로그인으로 시작합니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">APK</span><span>v1.0.0</span><span>약 102 KB</span>
+            </div>
+            <a class="lbtn lbtn--lime" href="https://geckodonia-official.github.io/my/download/geckodonia-my.apk" download="geckodonia-my.apk" rel="noopener">
+              <span>앱 설치 파일 내려받기<small>geckodonia-my.apk</small></span><span class="ar" aria-hidden="true">↓</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/my/download/geckodonia-my.apk">geckodonia-official.github.io/my/download/geckodonia-my.apk</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/my/download/geckodonia-my.apk">링크 복사</button>
+            </div>
+            <a class="lmore" href="../download/">설치 안내 자세히 보기 →</a>
+          </article>
+
+          <article class="lcard lcard--soft">
+            <div>
+              <p class="tag">설치 <b>· 3 steps</b></p>
+              <h4>받은 파일, 이렇게 설치해요</h4>
+            </div>
+            <ol class="steps">
+              <li>내려받은 <b>geckodonia-my.apk</b>를 엽니다.</li>
+              <li><span class="q">설정</span> → 이 브라우저의 <b>출처를 알 수 없는 앱 허용</b>을 켭니다.</li>
+              <li>Play 프로텍트가 막으면 <span class="q">무시하고 설치</span>를 누르고, 앱에서 <b>구글 로그인</b>합니다.</li>
+            </ol>
+            <div class="lwarn">설치 화면이 안 보이면 <b>내 파일 → 다운로드</b>에서 파일을 열어 주세요.</div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- 02 iPhone / Web -->
+      <section class="lb-sec" aria-labelledby="sec-ios">
+        <div class="lb-sec-head">
+          <h2 id="sec-ios"><span class="n">02</span> iPhone · 웹 바로가기</h2>
+          <span class="sub">Open &amp; add to home</span>
+        </div>
+        <div class="lb-grid">
+
+          <article class="lcard">
+            <div>
+              <p class="tag">고객용 <b>· Client</b></p>
+              <h3>내 개체함 웹</h3>
+              <p class="desc">설치 없이 사파리로 열고, 홈 화면에 추가하면 앱처럼 씁니다. PC에서도 같은 주소로 열립니다.</p>
+            </div>
+            <div class="lmeta">
+              <span class="k">WEB</span><span>홈 화면 추가</span><span>PC 가능</span>
+            </div>
+            <a class="lbtn lbtn--ghost" href="https://geckodonia-official.github.io/my/" rel="noopener">
+              <span>내 개체함 웹으로 열기<small>geckodonia-official.github.io/my</small></span><span class="ar" aria-hidden="true">→</span>
+            </a>
+            <div class="lurl">
+              <code title="https://geckodonia-official.github.io/my/">geckodonia-official.github.io/my/</code>
+              <button class="lcopy" type="button" data-copy="https://geckodonia-official.github.io/my/">링크 복사</button>
+            </div>
+          </article>
+
+          <article class="lcard lcard--soft">
+            <div>
+              <p class="tag">홈 화면 <b>· 3 steps</b></p>
+              <h4>아이폰은 홈 화면에 추가</h4>
+            </div>
+            <ol class="steps">
+              <li><b>사파리</b>로 위 주소를 엽니다. (카카오톡·인스타 안의 화면은 추가가 안 됩니다.)</li>
+              <li>아래쪽 <b>공유</b> 버튼을 누릅니다.</li>
+              <li><b>홈 화면에 추가</b> → <span class="q">추가</span>를 누르면 아이콘이 생깁니다.</li>
+            </ol>
+            <div class="lwarn">안드로이드 <b>크롬</b>도 오른쪽 위 메뉴 → <b>홈 화면에 추가</b>로 같은 방식입니다.</div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- 03 Help -->
+      <section class="lb-help" aria-labelledby="sec-help">
+        <div class="lb-sec-head">
+          <h2 id="sec-help"><span class="n">03</span> 설치가 안 될 때</h2>
+          <span class="sub">Need a hand</span>
+        </div>
+        <div class="help-card" style="margin-top:16px">
+          <div class="txt">
+            <b>화면을 캡처해 보내 주시면 바로 도와드립니다.</b>
+            <p>아이폰은 .apk 파일이 열리지 않습니다 — 위 02번 웹 주소를 이용해 주세요. 처음 로그인한 손님은 크루 승인 뒤에 내 개체함이 열립니다.</p>
+          </div>
+          <a class="tel" href="tel:01081036240">전화 상담 <span class="ar" aria-hidden="true">→</span></a>
+        </div>
+        <div class="lb-foot">
+          <div class="lb-home">
+            <span>게코도니아 대표 홈 · 상담·스토어·브리더</span>
+            <a href="https://geckodonia-official.github.io/">geckodonia-official.github.io →</a>
+          </div>
+          <p class="lb-tip">이 페이지는 게코도니아 손님에게만 안내하는 앱 주소 모음입니다. 주소를 그대로 복사해 보내셔도 됩니다.</p>
+        </div>
+      </section>
+
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="lock">
+          <img class="gk" src="../../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+          <span class="div" aria-hidden="true"></span>
+          <img class="pk" src="../../assets/petko_logo_white.png" alt="PETKODONIA 펫코도니아">
+        </div>
+        <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
+        <div class="foot-slogan">Geckodonia · Create New Pet</div>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <b>App</b>
+          <a href="../">내 개체함</a>
+          <a href="./">앱 링크</a>
+          <a href="../privacy.html">개인정보 처리방침</a>
+        </div>
+        <div class="foot-col">
+          <b>Contact</b>
+          <a href="tel:01081036240">010-8103-6240</a>
+          <a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">Instagram <span class="ext" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
+      <span>운영 펫코도니아 파충류센터 · 게코도니아 브리딩</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite">링크를 복사했어요</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var y = document.getElementById("year");
+  if (y) y.textContent = String(new Date().getFullYear());
+
+  /* 모바일 메뉴 */
+  var menuBtn = document.getElementById("menuBtn");
+  var mobileNav = document.getElementById("mobileNav");
+  if (menuBtn && mobileNav) {
+    menuBtn.addEventListener("click", function(){
+      var open = mobileNav.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      menuBtn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    });
+    mobileNav.addEventListener("click", function(e){
+      if (e.target.closest && e.target.closest("a")) {
+        mobileNav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  /* 기기 안내 */
+  var ua = navigator.userAgent || "";
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var hint = document.getElementById("lbHint");
+  var hintText = document.getElementById("lbHintText");
+  if (hint && hintText) {
+    if (isAndroid) hintText.innerHTML = "안드로이드시네요 — <b>01번</b>에서 설치 파일을 받아 주세요.";
+    else if (isIOS) hintText.innerHTML = "아이폰이시네요 — <b>02번</b> 웹 주소로 열고 홈 화면에 추가해 주세요.";
+    else hintText.innerHTML = "PC에서는 <b>02번</b> 웹 주소를 그대로 쓰시면 됩니다.";
+    hint.hidden = false;
+  }
+
+  /* 링크 복사 */
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("on"); }, 1700);
+  }
+  function legacyCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest(".lcopy, .lb-pagecopy") : null;
+    if (!btn) return;
+    e.preventDefault();
+    var text = btn.getAttribute("data-copy") || "";
+    var isPageBtn = btn.classList.contains("lb-pagecopy");
+    var label = isPageBtn ? "이 페이지 주소 복사" : "링크 복사";
+    var done = function(ok){
+      if (ok) {
+        btn.classList.add("done");
+        btn.textContent = isPageBtn ? "주소 복사됨 ✓" : "복사됨 ✓";
+        setTimeout(function(){ btn.classList.remove("done"); btn.textContent = label; }, 1700);
+        showToast(isPageBtn ? "이 페이지 주소를 복사했어요" : "링크를 복사했어요");
+      } else {
+        showToast("복사가 안 됐어요 — 주소를 길게 눌러 복사해 주세요");
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  });
+})();
+</script>
+</body>
+</html>
