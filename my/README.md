@@ -1,4 +1,4 @@
-# 내 개체함 (`/my/`)
+# 내 채집통 (`/my/`)
 
 손님이 자기 개체의 사육·번식 기록을 직접 남기는 포털입니다.
 게코도니아 통합 QR(`/g/`)과 같은 Apps Script·같은 구글 시트 계정을 쓰되, **손님 계정별로 데이터가 분리**됩니다.
@@ -41,7 +41,7 @@
 
 ## 2-1. 멤버십 승인제 (2026-12-07 추가, 배포 v10 / MY 1.1.0)
 
-손님은 처음 구글 로그인하면 **승인 대기(pending)** 로 만들어지고, 크루가 승인해야 내 개체함이 열립니다.
+손님은 처음 구글 로그인하면 **승인 대기(pending)** 로 만들어지고, 크루가 승인해야 내 채집통이 열립니다.
 
 - **시트 `고객개체함` 열**: `owner_sub · email · display_name · phone · created_at · updated_at · status · approved_at · approved_by · memo`
   - `status` = `pending` | `approved` | `blocked` (빈값은 승인제 이전 계정으로 보고 `approved`)

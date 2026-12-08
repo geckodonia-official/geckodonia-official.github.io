@@ -139,7 +139,7 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
 
   <!-- ============ 회원 승인 관리 ============ -->
   <section id="tab-approve">
-    <p class="rule">✅ <b>승인</b>하면 손님의 내 개체함이 바로 열립니다. <b>보류</b>는 다시 ‘승인 대기’로 되돌리고, <b>차단</b>은 손님 이용을 막습니다. 모든 변경은 크루 이름으로 수정로그에 남습니다.</p>
+    <p class="rule">✅ <b>승인</b>하면 손님의 내 채집통이 바로 열립니다. <b>보류</b>는 다시 ‘승인 대기’로 되돌리고, <b>차단</b>은 손님 이용을 막습니다. 모든 변경은 크루 이름으로 수정로그에 남습니다.</p>
     <div class="sum" id="ownerSum"></div>
     <div class="filters" id="ownerFilters">
       <button type="button" data-f="all" class="on">전체</button>
@@ -242,7 +242,7 @@ header .back{margin-left:auto;font-size:12px;font-weight:800;color:rgba(255,255,
     var list=OWNERS.filter(function(o){return FILTER==='all'||o.status===FILTER});
     $('ownerList').innerHTML=list.length?list.map(ownerCard).join('') :
       '<div class="empty"><b>'+(FILTER==='all'?'아직 가입한 손님이 없습니다':(STLABEL[FILTER]+' 손님이 없습니다'))+'</b>'+
-      '손님이 <b>내 개체함(/my/)</b>에서 구글로 로그인하면 이곳에 나타납니다.</div>';
+      '손님이 <b>내 채집통(/my/)</b>에서 구글로 로그인하면 이곳에 나타납니다.</div>';
     var rf=$('ownerRefresh');
     if(rf)rf.onclick=loadOwners;
   }
