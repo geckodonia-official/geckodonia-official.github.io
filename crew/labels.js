@@ -231,22 +231,32 @@
     var meta = [];
     if (born) meta.push("H " + born);
     meta.push(parents || morph);
-    var metaTx = meta.filter(Boolean).join("  ·  ");
+    meta = meta.filter(Boolean);
+    var metaTx = meta.join("  ·  ");
+    /* 한 줄에 다 들어가면 코드를 크게, 아니면 두 줄로 나눠 자동 축소 */
+    var twoRows = metaTx.length > 27;
 
     var s = [];
     s.push('<g transform="translate(' + (cx + CW) + ' 0) rotate(90)">');
 
     /* 개체코드(크고 굵게) + 성별 */
-    var fsCode = fit(code, textW, 6.2, 3.6);
+    var fsCode = fit(code, textW, twoRows ? 5.3 : 6.4, 3.6);
+    var codeY = twoRows ? 5.4 : 6.5;
     var codeW = Math.min(textW, String(code).length * fsCode * 0.62);
-    s.push('<text x="' + u0 + '" y="6.3" font-family="' + FD + '" fill="#000">' +
+    s.push('<text x="' + u0 + '" y="' + codeY + '" font-family="' + FD + '" fill="#000">' +
       '<tspan font-weight="900" font-size="' + fsCode.toFixed(2) + '"' + capAttr(code, fsCode, textW) + '>' + esc(code) + "</tspan>" +
       '</text>');
-    s.push('<text x="' + (u0 + codeW + 1.5).toFixed(2) + '" y="6.3" font-family="' + FD + '" font-weight="800" font-size="4.8" fill="#000">' + esc(sex) + "</text>");
+    s.push('<text x="' + (u0 + codeW + 1.5).toFixed(2) + '" y="' + codeY + '" font-family="' + FD + '" font-weight="800" font-size="' +
+      (twoRows ? 4.2 : 4.8) + '" fill="#000">' + esc(sex) + "</text>");
 
     /* 해칭일 · 부모(없으면 모프) */
-    if (metaTx) {
-      var fsMeta = fit(metaTx, metaW, 2.8, 1.7);
+    if (twoRows) {
+      s.push('<text x="' + u0 + '" y="8.6" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(meta[0], metaW, 2.3, 1.8).toFixed(2) + '"' + capAttr(meta[0], 2.3, metaW) + ' fill="#000">' + esc(meta[0]) + "</text>");
+      s.push('<text x="' + u0 + '" y="11.0" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(meta[1] || "", metaW, 2.1, 1.7).toFixed(2) + '"' + capAttr(meta[1] || "", 2.1, metaW) + ' fill="#000">' + esc(meta[1] || "") + "</text>");
+    } else if (metaTx) {
+      var fsMeta = fit(metaTx, metaW, 2.8, 1.9);
       s.push('<text x="' + u0 + '" y="10.7" font-family="' + FF + '" font-weight="800" font-size="' +
         fsMeta.toFixed(2) + '"' + capAttr(metaTx, fsMeta, metaW) + ' fill="#000">' + esc(metaTx) + "</text>");
     }
