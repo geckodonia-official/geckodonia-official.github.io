@@ -491,13 +491,38 @@ class NemonicPrinter implements INPrinterControllerCallback, INPrinterScanContro
 
     private void printOnUi(String id, String dataUrl, String quality, int copies, boolean dither) {
         printing = true;
-        try {
-            Bitmap bmp = decode(dataUrl);
-            if (bmp == null) {
-                finishPrint(id, NResult.INVALID_PARAMETER, "이미지를 읽지 못했습니다");
-                return;
+        final int n = copies;
+        final String q = quality;
+        final boolean d = dither;
+        /* 라벨 PNG 디코딩·축소는 큰 메모리를 쓰고 수십~수백 ms 가 걸린다.
+           메인 스레드에서 하지 않고 백그라운드에서 만든 뒤, 프린터 호출만 메인에서 한다. */
+        Thread worker = new Thread(() -> {
+            Bitmap bmp = null;
+            String failure = null;
+            try {
+                bmp = decode(dataUrl);
+                if (bmp != null) bmp = fit(bmp);
+            } catch (Throwable t) {
+                failure = String.valueOf(t.getMessage());
             }
-            bmp = fit(bmp);
+            final Bitmap prepared = bmp;
+            final String reason = failure;
+            ui.post(() -> {
+                if (prepared == null) {
+                    finishPrint(id, NResult.INVALID_PARAMETER,
+                            reason != null ? reason : "이미지를 읽지 못했습니다");
+                    return;
+                }
+                sendPrint(id, prepared, q, n, d);
+            });
+        }, "crew-print-decode");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    /** 프린터 SDK 호출은 메인 스레드에서 한다. */
+    private void sendPrint(String id, Bitmap bmp, String quality, int copies, boolean dither) {
+        try {
             NPrintInfo info = new NPrintInfo(printer, bmp);
             info.setCopies(copies)
                     .setPrintQuality(qualityOf(quality))
