@@ -22,8 +22,8 @@ OUT="$ROOT/build-apk"
 KS="$ROOT/keystore/release.jks"
 KS_PASS="geckodonia2026"
 KEY_ALIAS="geckodonia"
-VERSION_CODE=3
-VERSION_NAME="1.1.1"
+VERSION_CODE=6
+VERSION_NAME="1.1.4"
 MIN_SDK=24
 TARGET_SDK=34
 

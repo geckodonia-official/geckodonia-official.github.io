@@ -8,7 +8,7 @@
 | --- | --- |
 | 앱 이름 | 게코도니아 크루 |
 | 패키지명 | com.geckodonia.crew |
-| 버전 | 1.1.1 (versionCode 3) |
+| 버전 | 1.1.3 (versionCode 5) |
 | minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
 | 시작 URL | https://geckodonia-official.github.io/crew/ |
 | 실행 Activity | com.geckodonia.crew.MainActivity |
@@ -32,6 +32,8 @@
   - SDK 가 참조하는 `androidx.core.content.ContextCompat.checkSelfPermission` 하나만 `app/src/main/java/androidx/core/content/ContextCompat.java` 로 최소 구현(AndroidX 전체를 넣지 않는 빌드라서).
 - **외부 스킴**: `tel:`, `mailto:`, `sms:`, `intent:` 등은 외부 앱으로 전달. http/https 는 앱 안에서 유지(뒤로가기로 복귀).
 - **딥링크 (v1.1.1)**: `https://geckodonia-official.github.io/crew…`, `/g…` 주소를 여는 `ACTION_VIEW`(`BROWSABLE`) 필터를 `.MainActivity` 에 걸었다. 일반 브라우저에서 QR 라벨 화면의 「📱 크루 앱으로 열어 네모닉 출력」 을 누르면 `intent://…#Intent;scheme=https;package=com.geckodonia.crew;S.browser_fallback_url=…;end` 로 앱이 열리고, `onCreate`/`onNewIntent` 에서 그 URL(`https://geckodonia-official.github.io/` 로 시작)을 WebView 에 바로 로드한다. 앱이 없으면 브라우저가 같은 페이지에 그대로 머문다.
+- **JS 대화상자 (v1.1.2)**: `alert()`/`confirm()`/`prompt()` 를 안드로이드 다이얼로그로 띄운다. (이전 버전은 WebView 기본 동작이라 확인창이 조용히 무시됐다)
+- **시작 실패 방어 (v1.1.2)**: 화면 구성 전체를 try/catch 로 감싸, WebView·네모닉 브리지 초기화가 실패해도 앱이 꺼지지 않고 WebView만 있는 최소 화면으로 뜬다.
 - **뒤로가기**: WebView 히스토리 뒤로가기, 첫 페이지에서만 앱 종료.
 - **연결 오류**: 메인 프레임 로드 실패 시 안내 화면 + `다시 시도` 버튼.
 - **WebSettings**: `javaScriptEnabled`, `domStorageEnabled`, `databaseEnabled`, `mediaPlaybackRequiresUserGesture(false)`, `mixedContentMode = ALWAYS_ALLOW`, 쿠키/3rd-party 쿠키 허용.

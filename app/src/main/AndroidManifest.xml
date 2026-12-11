@@ -51,6 +51,7 @@
     </queries>
 
     <application
+        android:name=".CrewApp"
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"

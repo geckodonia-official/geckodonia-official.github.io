@@ -2,6 +2,7 @@ package com.geckodonia.crew;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -29,7 +30,10 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -39,6 +43,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -56,6 +61,9 @@ import java.util.List;
 
 public class MainActivity extends Activity {
 
+    /** 앱 버전 — 로그인 화면(UA 표시)과 지원 요청에 그대로 쓰인다. */
+    static final String APP_VERSION = "1.1.4";
+
     private static final String START_URL = "https://geckodonia-official.github.io/crew/";
     private static final String HOME_HOST = "geckodonia-official.github.io";
     /** 같은 사이트의 딥링크(intent://)로 들어올 때 앱 안에서 바로 여는 주소 접두사 */
@@ -66,60 +74,443 @@ public class MainActivity extends Activity {
     private static final int REQ_PERMISSION = 1003;
     static final int REQ_NEMONIC_PERMISSION = 1004;
 
+    private static final long SPLASH_MAX_MS = 12000L;
+
+    private FrameLayout root;
+    private View splash;
     private WebView web;
-    private NemonicPrinter nemonic;
+    private PrinterHost printer;
     private ProgressBar progress;
     private LinearLayout errorView;
     private TextView errorDetail;
+
+    private boolean webStarted;
+    private String pendingLink;
 
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraOutputUri;
     private PermissionRequest pendingPermissionRequest;
 
+    /** 지난 실행이 시작 직후 죽었을 때 다음 실행을 가벼운 모드(웹뷰만)로 띄운다. */
+    private boolean safeMode;
+    private static final String PREF_UI = "ui";
+    private static final String KEY_SAFE = "safe_mode";
+    private static final String KEY_CRASH = "last_crash";
+    private static final String KEY_VERSION = "app_version";
+
+    /**
+     * 시작 순서를 바꾼 이유(2026-12-12, v1.1.4):
+     *   예전에는 onCreate 안에서 곧바로 WebView 를 만들었다. 첫 실행에서는 WebView(크로미움)를
+     *   새로 띄우는 데 몇 초가 걸리는데, 그동안 창이 입력을 처리하지 못해 손가락을 대면
+     *   '게코도니아 크루이(가) 응답하지 않음'(ANR)이 떴다.
+     *   지금은 ① 가벼운 시작 화면을 먼저 띄우고(터치를 직접 소비한다) ② 첫 화면이 그려진 뒤
+     *   WebView 를 만든다. 프린터 SDK 도 실제 출력을 누를 때만 만든다(PrinterHost).
+     */
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        pendingLink = deepLink(getIntent());
+        /* 새 버전으로 올라오면 지난 버전의 '안전 모드' 표시를 한 번 지운다.
+           (업데이트 후에도 안전 모드에 남아 프린터가 빠진 채로 뜨는 일을 막는다.
+            다시 시작 크래시가 나면 방어 기구가 또 안전 모드로 돌린다) */
+        try {
+            String seen = prefs().getString(KEY_VERSION, null);
+            if (!APP_VERSION.equals(seen)) {
+                prefs().edit()
+                        .putString(KEY_VERSION, APP_VERSION)
+                        .remove(KEY_SAFE)
+                        .remove(KEY_CRASH)
+                        .apply();
+            }
+        } catch (Throwable ignored) {
+        }
+        safeMode = prefs().getBoolean(KEY_SAFE, false);
+
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.brand_dark));
+        splash = buildSplashView();
+        root.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
 
-        web = new WebView(this);
-        FrameLayout.LayoutParams webLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        web.setLayoutParams(webLp);
-        web.setBackgroundColor(getColor(R.color.brand_dark));
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        configureWebView(web);
+        try {
+            AnrWatch.start(this);
+        } catch (Throwable ignored) {
+        }
 
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
-        progress.setProgress(0);
-        progress.setProgressTintList(ColorStateList.valueOf(getColor(R.color.brand_lime)));
-        progress.setBackgroundColor(Color.TRANSPARENT);
-        FrameLayout.LayoutParams pLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP);
-        progress.setLayoutParams(pLp);
-        progress.setVisibility(View.GONE);
+        /* 첫 프레임이 그려진 뒤에 무거운 준비(WebView)를 시작한다. */
+        root.post(this::startWeb);
+    }
 
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences(PREF_UI, MODE_PRIVATE);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 시작 화면 · 웹뷰 기동                                                */
+    /* ------------------------------------------------------------------ */
+
+    /** 앱을 켜자마자 보이는 가벼운 화면. 터치를 직접 받아 두어 입력이 밀리지 않는다. */
+    private View buildSplashView() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(getColor(R.color.brand_dark));
+        box.setClickable(true);
+        box.setFocusable(true);
+
+        TextView title = new TextView(this);
+        title.setText("게코도니아 크루");
+        title.setTextColor(getColor(R.color.brand_text));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setGravity(Gravity.CENTER);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+
+        TextView sub = new TextView(this);
+        sub.setText("여는 중…  ·  앱 v" + APP_VERSION);
+        sub.setTextColor(getColor(R.color.brand_text_dim));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        sub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = dp(8);
+
+        box.addView(title);
+        box.addView(sub, subLp);
+        return box;
+    }
+
+    private void hideSplash() {
+        try {
+            if (splash != null && root != null && splash.getParent() == root) {
+                root.removeView(splash);
+            }
+            splash = null;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 첫 화면이 그려진 뒤 한 번만 불린다. 여기서부터 WebView 준비가 시작된다. */
+    private void startWeb() {
+        if (webStarted || isFinishing()) return;
+        webStarted = true;
+
+        try {
+            if (safeMode) buildSafeWorkspace(true);
+            else buildWorkspace();
+        } catch (Throwable first) {
+            recordCrash("startWeb", first);
+            try {
+                safeMode = true;
+                prefs().edit().putBoolean(KEY_SAFE, true).apply();
+                resetRoot();
+                buildSafeWorkspace(true);
+            } catch (Throwable second) {
+                recordCrash("safeMode", second);
+                showFatal(second);
+            }
+        }
+
+        /* 웹뷰가 늦게 떠도 시작 화면에 갇히지 않도록 시간 제한을 둔다. */
+        if (root != null) {
+            root.postDelayed(() -> {
+                if (splash != null && web != null) hideSplash();
+            }, SPLASH_MAX_MS);
+        }
+
+        showAnrReportIfAny();
+    }
+
+    private void resetRoot() {
+        if (root == null) return;
+        try {
+            root.removeAllViews();
+        } catch (Throwable ignored) {
+        }
+        web = null;
+        progress = null;
+        errorView = null;
+        errorDetail = null;
+        splash = buildSplashView();
+        root.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** 정상 화면 구성 (WebView + 진행바 + 오류 화면). 프린터는 아직 만들지 않는다. */
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void buildWorkspace() {
+        if (root == null) return;
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
+        WebView view = createWebView();
+        view.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        configureWebView(view);
+        web = view;
+
+        progress = buildProgressBar();
         errorView = buildErrorView();
         errorView.setVisibility(View.GONE);
 
-        root.addView(web);
+        root.addView(view);
         root.addView(progress);
         root.addView(errorView);
-        setContentView(root);
 
-        nemonic = new NemonicPrinter(this, web);
+        loadStart(view);
+    }
 
-        String link = deepLink(getIntent());
-        if (link != null) {
-            web.loadUrl(link);
-        } else if (savedInstanceState != null) {
-            web.restoreState(savedInstanceState);
+    /**
+     * 안전 모드 — 지난 실행이 시작 직후 죽었을 때. 프린터 브리지를 아예 쓰지 않고
+     * WebView 만 띄운다. (라벨 PNG 저장·화면 사용은 그대로, 네모닉 직접 출력만 빠진다)
+     */
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void buildSafeWorkspace(boolean showBanner) {
+        if (root == null) return;
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
+        WebView view = createWebView();
+        view.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        configureWebView(view);
+        web = view;
+
+        progress = buildProgressBar();
+        errorView = buildErrorView();
+        errorView.setVisibility(View.GONE);
+
+        root.addView(view);
+        root.addView(progress);
+        root.addView(errorView);
+
+        if (showBanner) {
+            String last = prefs().getString(KEY_CRASH, "");
+            if (last != null && !last.isEmpty()) {
+                TextView banner = new TextView(this);
+                banner.setText("안전 모드로 열렸습니다 · 지난 오류: " + last
+                        + "\n(높이면 닫히고 정상 모드로 다시 시작합니다)");
+                banner.setTextColor(Color.parseColor("#0B0B0B"));
+                banner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+                banner.setBackgroundColor(Color.parseColor("#8CE03C"));
+                banner.setPadding(dp(10), dp(6), dp(10), dp(6));
+                FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+                banner.setLayoutParams(bLp);
+                banner.setOnClickListener(v -> {
+                    try {
+                        prefs().edit().putBoolean(KEY_SAFE, false).remove(KEY_CRASH).apply();
+                    } catch (Throwable ignored) {
+                    }
+                    recreate();
+                });
+                root.addView(banner);
+            }
+        }
+
+        loadStart(view);
+    }
+
+    private void loadStart(WebView view) {
+        if (view == null) return;
+        if (pendingLink != null) {
+            view.loadUrl(pendingLink);
+            pendingLink = null;
         } else {
-            web.loadUrl(START_URL);
+            view.loadUrl(START_URL);
+        }
+    }
+
+    private ProgressBar buildProgressBar() {
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        bar.setProgressTintList(ColorStateList.valueOf(getColor(R.color.brand_lime)));
+        bar.setBackgroundColor(Color.TRANSPARENT);
+        bar.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP));
+        bar.setVisibility(View.GONE);
+        /* 진행바가 페이지 터치를 가로채지 않도록 */
+        bar.setClickable(false);
+        bar.setFocusable(false);
+        return bar;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 지난 '응답 없음' 기록 안내                                           */
+    /* ------------------------------------------------------------------ */
+
+    private void showAnrReportIfAny() {
+        if (root == null) return;
+        final String report;
+        try {
+            String stack = AnrWatch.lastReport(this);
+            report = (stack != null && !stack.isEmpty()) ? stack : AnrWatch.lastExit(this);
+        } catch (Throwable t) {
+            return;
+        }
+        if (report == null || report.isEmpty()) return;
+
+        TextView bar = new TextView(this);
+        bar.setText("지난번 '응답 없음' 기록이 있습니다 · 탭하면 복사");
+        bar.setTextColor(Color.parseColor("#0B0B0B"));
+        bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        bar.setBackgroundColor(Color.parseColor("#FFD24A"));
+        bar.setPadding(dp(10), dp(6), dp(10), dp(6));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        bar.setLayoutParams(lp);
+        bar.setOnClickListener(v -> {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("게코도니아 크루 응답없음 기록", report));
+                toast("기록을 복사했습니다 · 센터장님께 그대로 보내 주세요");
+            } catch (Throwable ignored) {
+            }
+            try {
+                root.removeView(bar);
+            } catch (Throwable ignored) {
+            }
+            AnrWatch.clear(MainActivity.this);
+        });
+        root.addView(bar);
+    }
+
+    /** 크래시 원인을 저장한다 (다음 실행 배너·지원 요청에 사용). */
+    private void recordCrash(String where, Throwable t) {
+        try {
+            String text = android.text.format.DateFormat.format("yyyy-MM-dd HH:mm:ss", System.currentTimeMillis())
+                    + " [" + where + "] " + describe(t);
+            prefs().edit().putString(KEY_CRASH, text).apply();
+        } catch (Throwable ignored) {
+        }
+        try {
+            File dir = getExternalFilesDir(null);
+            if (dir != null) {
+                File out = new File(dir, "crew-last-crash.txt");
+                FileOutputStream fos = new FileOutputStream(out, false);
+                fos.write((describe(t) + "\n\n" + stackText(t)).getBytes("UTF-8"));
+                fos.close();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String describe(Throwable t) {
+        if (t == null) return "알 수 없는 오류";
+        String s = t.getClass().getName();
+        if (t.getMessage() != null && !t.getMessage().isEmpty()) s += ": " + t.getMessage();
+        Throwable cause = t.getCause();
+        if (cause != null && cause != t) {
+            s += "\n← " + cause.getClass().getName();
+            if (cause.getMessage() != null && !cause.getMessage().isEmpty()) s += ": " + cause.getMessage();
+        }
+        return s;
+    }
+
+    private static String stackText(Throwable t) {
+        if (t == null) return "";
+        java.io.StringWriter sw = new java.io.StringWriter();
+        t.printStackTrace(new java.io.PrintWriter(sw));
+        return sw.toString();
+    }
+
+    /**
+     * WebView 없이 원인을 보여 주는 화면. 여기까지 오면 앱은 살아 있고,
+     * 사용자가 화면을 캡처해 보내면 원인을 바로 알 수 있다.
+     */
+    private void showFatal(Throwable t) {
+        try {
+            final String text = describe(t) + "\n\n" + stackText(t);
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackgroundColor(Color.parseColor("#0B0B0B"));
+            box.setPadding(dp(22), dp(44), dp(22), dp(22));
+
+            TextView title = new TextView(this);
+            title.setText("앱을 시작하지 못했습니다");
+            title.setTextColor(Color.parseColor("#F2F2EF"));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+            title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+            box.addView(title);
+
+            final TextView detail = new TextView(this);
+            detail.setText("아래 [복사]를 눌러 센터장님께 그대로 보내 주세요.\nAndroid System WebView 업데이트·인터넷 연결도 확인해 주세요.\n\n"
+                    + describe(t));
+            detail.setTextColor(Color.parseColor("#A9A9A3"));
+            detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            detail.setPadding(0, dp(14), 0, dp(14));
+            detail.setTextIsSelectable(true);
+            box.addView(detail);
+
+            Button copy = new Button(this);
+            copy.setText("복사");
+            copy.setAllCaps(false);
+            copy.setOnClickListener(v -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("게코도니아 크루 오류", text));
+                    toast("오류 내용을 복사했습니다");
+                } catch (Throwable ignored) {
+                }
+            });
+            box.addView(copy);
+
+            Button retry = new Button(this);
+            retry.setText("다시 시도");
+            retry.setAllCaps(false);
+            retry.setOnClickListener(v -> {
+                try {
+                    prefs().edit().putBoolean(KEY_SAFE, true).apply();
+                } catch (Throwable ignored) {
+                }
+                recreate();
+            });
+            box.addView(retry);
+
+            Button browser = new Button(this);
+            browser.setText("브라우저로 열기");
+            browser.setAllCaps(false);
+            browser.setOnClickListener(v -> openInBrowser());
+            box.addView(browser);
+
+            setContentView(box);
+        } catch (Throwable ignored) {
+            /* 여기서 또 실패하면 더 할 수 있는 게 없다. */
+        }
+    }
+
+    /** 크루 포털을 다른 브라우저 앱으로 연다 (이 앱이 다시 받지 않도록 제외). */
+    private void openInBrowser() {
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(START_URL));
+            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent chooser = Intent.createChooser(view, "브라우저 선택");
+            chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                    new android.content.ComponentName[]{new android.content.ComponentName(this, MainActivity.class)});
+            startActivity(chooser);
+        } catch (Throwable t) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(START_URL))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) {
+                toast("브라우저를 열지 못했습니다");
+            }
+        }
+    }
+
+    /** WebView 생성만 따로 떼어 알기 쉬운 오류로 바꿔 준다. */
+    private WebView createWebView() {
+        try {
+            WebView view = new WebView(this);
+            view.setBackgroundColor(getColor(R.color.brand_dark));
+            view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            return view;
+        } catch (Throwable t) {
+            throw new IllegalStateException("WebView를 만들지 못했습니다 (Android System WebView 설치·업데이트 확인): "
+                    + describe(t), t);
         }
     }
 
@@ -141,9 +532,13 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         String link = deepLink(intent);
-        if (link != null && web != null) {
-            errorView.setVisibility(View.GONE);
+        if (link == null) return;
+        if (web != null) {
+            if (errorView != null) errorView.setVisibility(View.GONE);
+            hideSplash();
             web.loadUrl(link);
+        } else {
+            pendingLink = link;
         }
     }
 
@@ -172,20 +567,29 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " GeckodoniaCrewApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " GeckodoniaCrewApp/" + APP_VERSION);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(view, true);
         }
         CookieManager.getInstance().setAcceptCookie(true);
 
+        /* 입력(이름·PIN)이 바로 먹도록 초점을 받을 수 있게 둔다. */
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
+        view.requestFocus();
+
         view.addJavascriptInterface(new NativeBridge(), "GeoCrew");
         view.setWebViewClient(new CrewWebClient());
         view.setWebChromeClient(new CrewChromeClient());
         view.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) ->
                 handleDownload(url, userAgent, contentDisposition, mimetype));
+    }
 
-        view.setOnLongClickListener(v -> false);
+    /** 프린터 브리지 — 실제로 프린터를 쓸 때만 만든다. */
+    private PrinterHost printer() {
+        if (printer == null) printer = new PrinterHost(this, web);
+        return printer;
     }
 
     private class CrewWebClient extends WebViewClient {
@@ -204,15 +608,26 @@ public class MainActivity extends Activity {
         @Override
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
-            errorView.setVisibility(View.GONE);
-            progress.setVisibility(View.VISIBLE);
-            progress.setProgress(5);
+            if (errorView != null) errorView.setVisibility(View.GONE);
+            if (progress != null) {
+                progress.setVisibility(View.VISIBLE);
+                progress.setProgress(5);
+            }
+        }
+
+        /** 첫 화면이 그려지면 시작 화면을 내린다. */
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            super.onPageCommitVisible(view, url);
+            hideSplash();
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
-            progress.setVisibility(View.GONE);
+            if (view != web) return;
+            if (progress != null) progress.setVisibility(View.GONE);
+            hideSplash();
             injectNativeHelpers(view);
         }
 
@@ -220,6 +635,7 @@ public class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             super.onReceivedError(view, request, error);
             if (request != null && request.isForMainFrame()) {
+                hideSplash();
                 showError(error != null ? String.valueOf(error.getDescription()) : null);
             }
         }
@@ -228,6 +644,41 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
             // API 23+ 경로(onReceivedError(WebView, WebResourceRequest, WebResourceError))에서 처리한다.
+        }
+
+        /**
+         * WebView 를 그리는 프로세스(렌더러)가 죽었을 때. 그대로 두면 화면이 얼어붙어
+         * "터치가 안 된다"가 되므로, WebView 를 새로 만들어 다시 연다.
+         */
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            boolean crashed = detail == null || detail.didCrash();
+            try {
+                if (root != null && view.getParent() == root) root.removeView(view);
+                view.destroy();
+            } catch (Throwable ignored) {
+            }
+            if (web == view) {
+                web = null;
+                progress = null;
+                errorView = null;
+                errorDetail = null;
+            }
+            if (isFinishing()) return true;
+            toast(crashed ? "화면을 다시 불러옵니다" : "메모리가 부족해 화면을 다시 엽니다");
+            try {
+                resetRoot();
+                if (safeMode) buildSafeWorkspace(false);
+                else buildWorkspace();
+            } catch (Throwable t) {
+                try {
+                    safeMode = true;
+                    resetRoot();
+                    buildSafeWorkspace(false);
+                } catch (Throwable ignored) {
+                }
+            }
+            return true;
         }
     }
 
@@ -238,11 +689,7 @@ public class MainActivity extends Activity {
         if (uri == null) return false;
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         if (scheme.equals("http") || scheme.equals("https") || scheme.isEmpty()) {
-            String host = uri.getHost();
-            if (host != null && host.endsWith(HOME_HOST)) {
-                return false; // 앱 내부에서 이동
-            }
-            return false; // 외부 사이트도 앱 안에서 (뒤로가기로 복귀)
+            return false; // 앱 안에서 (뒤로가기로 복귀)
         }
         if (scheme.equals("javascript") || scheme.equals("data") || scheme.equals("blob")
                 || scheme.equals("about") || scheme.equals("content")) {
@@ -275,17 +722,77 @@ public class MainActivity extends Activity {
 
         @Override
         public void onProgressChanged(WebView view, int newProgress) {
+            if (progress == null) return;
+            /* 페이지 로딩 중에는 이 콜백이 아주 자주 온다. 매번 보이기/값 바꾸기를 하면
+               그만큼 메인 스레드가 레이아웃을 다시 하므로, 5% 단위로만 갱신한다. */
             if (newProgress >= 100) {
-                progress.setVisibility(View.GONE);
-            } else {
-                progress.setVisibility(View.VISIBLE);
-                progress.setProgress(newProgress);
+                if (progress.getVisibility() != View.GONE) progress.setVisibility(View.GONE);
+                return;
             }
+            if (progress.getVisibility() != View.VISIBLE) progress.setVisibility(View.VISIBLE);
+            if (newProgress - progress.getProgress() >= 5) progress.setProgress(newProgress);
         }
 
         @Override
         public void onPermissionRequest(final PermissionRequest request) {
             runOnUiThread(() -> grantWebPermission(request));
+        }
+
+        /* ---------------- JS 대화상자 (alert/confirm/prompt) ----------------
+         * WebView 는 기본적으로 alert()/confirm() 을 처리하지 않아, 페이지의
+         * 「로그아웃할까요?」 같은 확인창이 뜨지 않고 아무 일도 일어나지 않는다.
+         * 안드로이드 다이얼로그로 그대로 띄워 준다.
+         */
+
+        @Override
+        public boolean onJsAlert(WebView view, String url, String message, final JsResult result) {
+            try {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+            } catch (Throwable t) {
+                result.cancel();
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView view, String url, String message, final JsResult result) {
+            try {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm())
+                        .setNegativeButton(android.R.string.cancel, (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+            } catch (Throwable t) {
+                result.cancel();
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onJsPrompt(WebView view, String url, String message, String defaultValue,
+                                  final JsPromptResult result) {
+            try {
+                final EditText input = new EditText(MainActivity.this);
+                input.setText(defaultValue == null ? "" : defaultValue);
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setView(input)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> result.confirm(input.getText().toString()))
+                        .setNegativeButton(android.R.string.cancel, (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+            } catch (Throwable t) {
+                result.cancel();
+                return false;
+            }
+            return true;
         }
 
         @Override
@@ -356,7 +863,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NEMONIC_PERMISSION) {
-            if (nemonic != null) nemonic.onPermissionResult();
+            if (printer != null) printer.onPermissionResult();
             return;
         }
         if (requestCode != REQ_PERMISSION) return;
@@ -492,7 +999,7 @@ public class MainActivity extends Activity {
     }
 
     /* ------------------------------------------------------------------ */
-    /* JS 브리지: 인쇄 · 클립보드 · blob 저장                                */
+    /* JS 브리지: 인쇄 · 클립보드 · blob 저장 · 네모닉                        */
     /* ------------------------------------------------------------------ */
 
     private class NativeBridge {
@@ -513,7 +1020,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveBlob(String dataUrl, String mime, String fileName) {
             try {
-                saveDataUrl(dataUrl, mime, fileName);
+                MainActivity.this.saveDataUrl(dataUrl, mime, fileName);
             } catch (Exception e) {
                 runOnUiThread(() -> toast("파일을 저장하지 못했습니다"));
             }
@@ -522,59 +1029,103 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveDataUrl(String dataUrl, String mime, String fileName) {
             try {
-                saveDataUrl(dataUrl, mime, fileName);
+                MainActivity.this.saveDataUrl(dataUrl, mime, fileName);
             } catch (Exception e) {
                 runOnUiThread(() -> toast("파일을 저장하지 못했습니다"));
             }
         }
 
-        /* ---------------- 네모닉(MIP-001L) 블루투스 직결 ---------------- */
+        /* ---------------- 네모닉(MIP-001L) 블루투스 직결 ----------------
+         * 상태 조회는 SDK 없이 답하고, 실제 동작에서만 PrinterHost 가 SDK 를 만든다.
+         */
 
         @JavascriptInterface
         public String nemonicStatus() {
-            return nemonic == null ? "{\"available\":false}" : nemonic.status().toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().status();
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
 
         @JavascriptInterface
         public String nemonicScan() {
-            return nemonic == null ? "{\"ok\":false}" : nemonic.scan(false).toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().scan(false);
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
 
         @JavascriptInterface
         public void nemonicStopScan() {
-            if (nemonic != null) nemonic.stopScan();
+            try {
+                if (printer != null) printer.stopScan();
+            } catch (Throwable ignored) {
+            }
         }
 
         @JavascriptInterface
         public String nemonicConnect(String name, String mac, String type) {
-            return nemonic == null ? "{\"ok\":false}" : nemonic.connect(name, mac, type).toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().connect(name, mac, type);
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
 
         @JavascriptInterface
         public String nemonicConnectSaved() {
-            return nemonic == null ? "{\"ok\":false}" : nemonic.connectSaved().toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().connectSaved();
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
 
         @JavascriptInterface
         public void nemonicDisconnect() {
-            if (nemonic != null) nemonic.disconnect();
+            try {
+                if (printer != null) printer.disconnect();
+            } catch (Throwable ignored) {
+            }
         }
 
         @JavascriptInterface
         public void nemonicForget() {
-            if (nemonic != null) nemonic.forget();
+            try {
+                if (printer != null) printer.forget();
+            } catch (Throwable ignored) {
+            }
         }
 
         @JavascriptInterface
         public String nemonicRequestPermissions() {
-            return nemonic == null ? "{\"ok\":false}" : nemonic.requestPermissions().toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().requestPermissions();
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
 
         @JavascriptInterface
         public String nemonicPrintBase64(String dataUrl, String quality, int copies, boolean dither) {
-            return nemonic == null ? "{\"ok\":false}" : nemonic.printBase64(dataUrl, quality, copies, dither).toString();
+            try {
+                if (safeMode) return NO_PRINTER;
+                return printer().printBase64(dataUrl, quality, copies, dither);
+            } catch (Throwable t) {
+                return NO_PRINTER;
+            }
         }
     }
+
+    private static final String NO_PRINTER =
+            "{\"ok\":false,\"available\":false,\"message\":\"이 모드에서는 네모닉 출력을 쓸 수 없습니다\"}";
 
     private String lastSaveKey;
     private long lastSaveAt;
@@ -611,17 +1162,20 @@ public class MainActivity extends Activity {
                 + "  };"
                 + "}catch(e){}"
                 + "try{"
-                + "  document.addEventListener('click',function(ev){"
-                + "    try{"
-                + "      var t=ev.target;"
-                + "      var a=(t&&t.closest)?t.closest('a[download]'):null;"
-                + "      if(!a)return;"
-                + "      var href=a.getAttribute('href')||'';"
-                + "      var name=a.getAttribute('download')||'';"
-                + "      if(href.indexOf('data:')===0){ev.preventDefault();ev.stopPropagation();GeoCrew.saveDataUrl(href,'',name);}"
-                + "      else if(href.indexOf('blob:')===0){ev.preventDefault();ev.stopPropagation();window.__geoCrewBlobDownload(href,name);}"
-                + "    }catch(e){}"
-                + "  },true);"
+                + "  if(!window.__geoCrewDlHook){"
+                + "    window.__geoCrewDlHook=1;"
+                + "    document.addEventListener('click',function(ev){"
+                + "      try{"
+                + "        var t=ev.target;"
+                + "        var a=(t&&t.closest)?t.closest('a[download]'):null;"
+                + "        if(!a)return;"
+                + "        var href=a.getAttribute('href')||'';"
+                + "        var name=a.getAttribute('download')||'';"
+                + "        if(href.indexOf('data:')===0){ev.preventDefault();ev.stopPropagation();GeoCrew.saveDataUrl(href,'',name);}"
+                + "        else if(href.indexOf('blob:')===0){ev.preventDefault();ev.stopPropagation();window.__geoCrewBlobDownload(href,name);}"
+                + "      }catch(e){}"
+                + "    },true);"
+                + "  }"
                 + "}catch(e){}"
                 + "})();";
         view.evaluateJavascript(js, null);
@@ -630,7 +1184,7 @@ public class MainActivity extends Activity {
     private void printCurrentPage() {
         try {
             PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-            if (pm == null) {
+            if (pm == null || web == null) {
                 toast("인쇄 기능을 사용할 수 없습니다");
                 return;
             }
@@ -664,7 +1218,7 @@ public class MainActivity extends Activity {
             }
             String js = "try{window.__geoCrewBlobDownload(" + JSONObject.quote(url) + ","
                     + JSONObject.quote(name) + ");}catch(e){}";
-            web.evaluateJavascript(js, null);
+            if (web != null) web.evaluateJavascript(js, null);
             return;
         }
         try {
@@ -829,9 +1383,9 @@ public class MainActivity extends Activity {
         retryLp.topMargin = dp(22);
         retry.setPadding(dp(28), dp(10), dp(28), dp(10));
         retry.setOnClickListener(v -> {
-            errorView.setVisibility(View.GONE);
-            progress.setVisibility(View.VISIBLE);
-            web.loadUrl(START_URL);
+            if (errorView != null) errorView.setVisibility(View.GONE);
+            if (progress != null) progress.setVisibility(View.VISIBLE);
+            if (web != null) web.loadUrl(START_URL);
         });
 
         box.addView(title);
@@ -842,9 +1396,10 @@ public class MainActivity extends Activity {
     }
 
     private void showError(String detail) {
-        progress.setVisibility(View.GONE);
+        if (progress != null) progress.setVisibility(View.GONE);
+        if (errorView == null) return;
         errorView.setVisibility(View.VISIBLE);
-        if (detail != null && !detail.isEmpty()) {
+        if (detail != null && !detail.isEmpty() && errorDetail != null) {
             errorDetail.setText(detail);
             errorDetail.setVisibility(View.VISIBLE);
         }
@@ -853,15 +1408,15 @@ public class MainActivity extends Activity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_DOWN) {
-            if (errorView.getVisibility() == View.VISIBLE) {
-                if (web.canGoBack()) {
+            if (errorView != null && errorView.getVisibility() == View.VISIBLE) {
+                if (web != null && web.canGoBack()) {
                     errorView.setVisibility(View.GONE);
                     web.goBack();
                     return true;
                 }
                 return super.onKeyDown(keyCode, event);
             }
-            if (web.canGoBack()) {
+            if (web != null && web.canGoBack()) {
                 web.goBack();
                 return true;
             }
@@ -872,7 +1427,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (errorView.getVisibility() == View.VISIBLE) {
+        if (errorView != null && errorView.getVisibility() == View.VISIBLE) {
             errorView.setVisibility(View.GONE);
             if (web != null && web.canGoBack()) {
                 web.goBack();
@@ -884,12 +1439,6 @@ public class MainActivity extends Activity {
             return;
         }
         super.onBackPressed();
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        if (web != null) web.saveState(outState);
     }
 
     @Override
@@ -906,9 +1455,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (nemonic != null) {
-            nemonic.release();
-            nemonic = null;
+        if (printer != null) {
+            printer.release();
+            printer = null;
         }
         if (web != null) {
             web.setWebChromeClient(null);
