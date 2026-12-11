@@ -143,6 +143,7 @@
       <nav class="tabs" id="tabs" aria-label="내 채집통 화면">
         <button type="button" data-tab="geckos" class="on"><span class="dot"></span>채집통</button>
         <button type="button" data-tab="husbandry"><span class="dot"></span>허스번드리</button>
+        <button type="button" data-tab="ai"><span class="dot"></span>AI 사육도우미</button>
         <button type="button" data-tab="labels"><span class="dot"></span>QR 라벨</button>
         <button type="button" data-tab="settings"><span class="dot"></span>설정</button>
       </nav>
@@ -200,6 +201,20 @@
           <b>26℃ 이상</b> 55일(창 50~62) · <b>25℃</b> 60일(55~70) · <b>23~24℃</b> 70일(65~80) · <b>21~22℃</b> 85일(75~95) · <b>20℃ 이하</b> 95일(85~110).
           온도를 비우면 25℃ 기준입니다. 기록은 내 채집통에만 저장되며, 크루 공유를 켠 개체만 센터 크루가 볼 수 있습니다.
         </p>
+      </div>
+
+      <!-- ---------- AI 사육도우미 ---------- -->
+      <div id="tab-ai" hidden>
+        <div class="sec" style="margin-top:0">
+          <div class="sec-h"><h2><span class="idx">AI</span> 사육 도우미</h2><span class="hint" id="aiHint">내 기록만 봐요</span></div>
+          <div class="ai-log" id="aiLog"></div>
+          <div class="ai-chips" id="aiChips"></div>
+          <form class="ai-form" id="aiForm" autocomplete="off">
+            <textarea id="aiInput" rows="1" maxlength="400" placeholder="예: 우리 아이 해칭 D-day 알려줘"></textarea>
+            <button type="submit" class="ai-send" id="aiSend" aria-label="보내기">↑</button>
+          </form>
+          <p class="tiny" style="margin-top:10px">내 개체·사육 기록과 일반 사육 지식으로만 답합니다. 다른 손님 정보나 센터 내부 정보는 보지 않아요.</p>
+        </div>
       </div>
 
       <!-- ---------- QR 라벨 ---------- -->

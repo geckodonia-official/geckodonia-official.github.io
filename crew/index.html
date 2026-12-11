@@ -133,6 +133,15 @@
   .kpi b{display:block;font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.1}
   .kpi span{font-size:10.5px;color:#BFBFBF}
   .kpi.warn b{color:#FFC65C}
+  .hello-ai{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(119,240,82,.45);border-radius:10px;text-align:left;color:#fff}
+  .hello-ai:active{background:rgba(255,255,255,.14)}
+  .hello-ai .ic{flex:none;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--lime-ink);
+    display:grid;place-items:center;font-size:14px;font-weight:900}
+  .hello-ai .tx{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .hello-ai .tx b{font-size:13px;font-weight:800}
+  .hello-ai .tx span{font-size:10.5px;color:#B9B9B9}
+  .hello-ai .arw{flex:none;color:var(--lime);font-weight:700}
   /* 홈 화면에 추가(PWA) 안내 */
   .install{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
     background:#fff;border:1px solid var(--line);border-left:3px solid var(--lime);border-radius:10px;
@@ -358,6 +367,44 @@
   .lbl-prev-wrap{background:#fff}
   .lbl-prev-wrap svg{display:block}
   .lbl-prev-cap{font-size:11px;color:var(--gray-600);font-weight:700;margin:0;text-align:center}
+
+  /* ================= AI 비서 ================= */
+  #page-ai.on{display:flex;flex-direction:column;min-height:calc(100dvh - var(--head-h) - var(--tab-h) - 44px)}
+  #page-ai .ai-log{flex:1 1 auto}
+  .ai-top{display:flex;align-items:flex-start;gap:10px;margin:2px 0 12px}
+  .ai-top-tx{min-width:0;flex:1}
+  .ai-top .eyebrow{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.22em;color:var(--lime-deep)}
+  .ai-top h2{font-size:19px;font-weight:900;margin:3px 0 2px}
+  .ai-top p{margin:0;font-size:12px;color:var(--gray-600)}
+  .ai-gear{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--gray-600);font-size:15px}
+  .ai-gear[hidden]{display:none}
+  .ai-key{background:#fff;border:1px solid var(--line);border-left:3px solid var(--lime);border-radius:10px;padding:13px 14px;margin-bottom:12px}
+  .ai-key[hidden]{display:none}
+  .ai-key b{font-size:13px}
+  .ai-key p{margin:5px 0 9px;font-size:11.5px;color:var(--gray-600);line-height:1.55}
+  .ai-key .inp{background:#fff;border-color:var(--line);color:var(--ink);font-size:13px}
+  .ai-key-st{margin-top:8px;font-size:11.5px;color:var(--gray-600);line-height:1.5;white-space:pre-wrap}
+  .ai-log{display:flex;flex-direction:column;gap:9px;min-height:120px;padding-bottom:6px}
+  .ai-msg{max-width:93%;border-radius:12px;padding:11px 13px;font-size:13.5px;line-height:1.62;
+    white-space:pre-wrap;word-break:break-word;letter-spacing:-0.01em}
+  .ai-msg.q{align-self:flex-end;background:var(--black);color:#fff;border-bottom-right-radius:4px}
+  .ai-msg.a{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .ai-msg.a .who{display:block;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--lime-deep);margin-bottom:5px}
+  .ai-msg .meta{display:block;margin-top:7px;font-family:var(--font-display);font-size:10px;color:var(--gray-400);letter-spacing:.02em}
+  .ai-msg.err{align-self:flex-start;background:#FFF4F2;border:1px solid #F2CFC8;color:#8A2B1E;font-size:12.5px}
+  .ai-msg.think{align-self:flex-start;background:#fff;border:1px dashed var(--line);color:var(--gray-400);font-size:12.5px}
+  .ai-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+  .ai-chips::-webkit-scrollbar{display:none}
+  .ai-chips button{flex:0 0 auto}
+  .ai-inbar{position:sticky;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 4px);z-index:22;
+    display:flex;gap:8px;align-items:flex-end;background:var(--paper-soft);padding:6px 0 8px}
+  .ai-inbar textarea{flex:1;min-height:46px;max-height:132px;padding:12px 13px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;font-size:14.5px;line-height:1.45;resize:none;outline:none}
+  .ai-inbar textarea:focus{border-color:var(--lime-deep);box-shadow:0 0 0 3px rgba(119,240,82,.18)}
+  .ai-send{flex:none;width:46px;height:46px;border-radius:12px;background:var(--lime);color:var(--lime-ink);
+    font-size:19px;font-weight:900;display:grid;place-items:center}
+  .ai-send:disabled{opacity:.45}
+  @media(min-width:760px){ .ai-msg{max-width:78%} }
   .card-ck{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:7px;border:1.5px solid var(--line);
     background:#fff;font-size:13px;font-weight:900;color:#fff;display:grid;place-items:center;z-index:2;line-height:1}
   .card-ck.on{background:var(--black);border-color:var(--black);color:var(--lime)}
@@ -456,6 +503,9 @@
         <h2 id="helloName">오늘도 수고 많으세요</h2>
         <p id="helloSub">업무 현황을 불러오는 중…</p>
         <div class="kpis" id="kpis"></div>
+        <button class="hello-ai" type="button" data-go="ai">
+          <span class="ic">✦</span><span class="tx"><b>AI 비서에게 묻기</b><span>개체·산란·상담 데이터로 바로 답합니다</span></span><span class="arw">›</span>
+        </button>
       </div>
 
       <div class="sec-t"><h3>업무 메뉴</h3><span class="ln"></span></div>
@@ -463,6 +513,36 @@
 
       <div class="sec-t"><h3>확인이 필요한 것</h3><span class="ln"></span></div>
       <div id="homeAlerts"></div>
+    </section>
+
+    <!-- ===== AI 비서 ===== -->
+    <section class="page" id="page-ai">
+      <div class="ai-top">
+        <div class="ai-top-tx">
+          <span class="eyebrow">GECKODONIA · AI</span>
+          <h2>AI 비서</h2>
+          <p id="aiSub">개체·산란·상담 시트를 근거로 답합니다.</p>
+        </div>
+        <button class="ai-gear" id="aiGear" type="button" hidden aria-label="AI 키 설정" title="AI 키 설정">⚙</button>
+      </div>
+
+      <div class="ai-key" id="aiKeyBox" hidden>
+        <b>Gemini 키 등록 (센터장)</b>
+        <p>키는 서버(ScriptProperties)에만 저장되고, 화면·수정로그에는 마스킹값만 남습니다.</p>
+        <input class="inp" id="aiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+        <div class="actions" style="margin-top:9px">
+          <button class="btn btn-dark" id="aiKeySave" type="button">키 저장 · 확인</button>
+        </div>
+        <div class="ai-key-st" id="aiKeySt"></div>
+      </div>
+
+      <div class="ai-log" id="aiLog"></div>
+      <div class="ai-chips" id="aiChips"></div>
+      <form class="ai-inbar" id="aiForm" autocomplete="off">
+        <textarea id="aiInput" rows="1" maxlength="500" placeholder="예: 이번 주 인큐 확인할 것 정리해줘"></textarea>
+        <button class="ai-send" id="aiSend" type="submit" aria-label="보내기">↑</button>
+      </form>
+      <p class="row-note">답은 시트 데이터를 근거로 만들어집니다. 수치·계약 조건은 화면에서 한 번 더 확인하세요.</p>
     </section>
 
     <!-- ===== 1. 개체관리리스트 ===== -->
@@ -834,6 +914,9 @@
     <button class="on" data-tab="home">
       <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈
     </button>
+    <button data-tab="ai">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.4L19 10.5l-5.1 2.1L12 18l-1.9-5.4L5 10.5l5.1-2.1z"/></svg>AI
+    </button>
     <button data-tab="list">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>개체
     </button>
@@ -944,6 +1027,7 @@ const STATUS_MAP = {};
 STATUS.forEach(s => STATUS_MAP[s.key] = s);
 
 const AREAS = [
+  { tab: 'ai', no: 'AI', name: 'AI 비서', desc: '개체·산란·상담 데이터에 바로 묻기', icon: 'spark' },
   { tab: 'labels', no: '00', name: 'QR 라벨 출력', desc: '네모닉 1·3인치 개체 라벨 인쇄', icon: 'tag' },
   { tab: 'list', no: '01', name: '개체관리리스트', desc: '상태·메모 조회 및 수정', icon: 'grid' },
   { tab: 'husbandry', no: '02', name: '허스번드리', desc: '산란·해칭 입력, 인큐 현황', icon: 'egg' },
@@ -967,7 +1051,8 @@ const ICONS = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11a3 3 0 1 0 0-6"/><path d="M17.5 20a5.5 5.5 0 0 0-3-4.9"/>',
   tag: '<path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
-  pore: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/><circle cx="11" cy="11" r="1.6"/>'
+  pore: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/><circle cx="11" cy="11" r="1.6"/>',
+  spark: '<path d="M12 3l1.9 5.4L19 10.5l-5.1 2.1L12 18l-1.9-5.4L5 10.5l5.1-2.1z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'
 };
 
 const LS_TOKEN = 'gd_staff_token';
@@ -1100,6 +1185,7 @@ function goTab(tab) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + tab));
   window.scrollTo({ top: 0 });
+  if (tab === 'ai' && window.GD_AI) window.GD_AI.open();
   if (tab === 'list' && !state.items.length) loadList(true);
   if (tab === 'husbandry') { loadIncu(); ensureNames(); loadClutches(); }
   if (tab === 'crm') loadCrm();
@@ -1711,6 +1797,162 @@ $('apiSave').addEventListener('click', () => {
       show("크롬 메뉴 ⋮ → ‘앱 설치’ 또는 ‘홈 화면에 추가’를 골라 주세요.", false);
     }, 1200);
   }
+})();
+</script>
+<script>
+/* ================= AI 비서 (크루용) ================= */
+(function () {
+  var LS = 'gd_ai_hist_v1';
+  var SUGGEST = [
+    '오늘 인큐 현황 요약해줘',
+    '분양가능 개체를 모프별로 정리해줘',
+    '이번 주 신고해야 할 개체 알려줘',
+    '진행 중인 상담 중 다음 연락할 사람',
+    '크루에게 전달할 공지 초안 써줘'
+  ];
+  var A = { msgs: [], cfg: null, ready: false, busy: false };
+
+  function el(id) { return document.getElementById(id); }
+  function who() { return (state.user && state.user.name) || '크루'; }
+  function histKey() { return LS + ':' + who(); }
+  function loadHist() { try { return JSON.parse(localStorage.getItem(histKey()) || '[]') || []; } catch (e) { return []; } }
+  function saveHist() { try { localStorage.setItem(histKey(), JSON.stringify(A.msgs.slice(-40))); } catch (e) {} }
+
+  function greeting() {
+    return who() + '님, 게코도니아 AI 비서입니다.\n개체·산란·상담·신고 데이터를 근거로 답합니다. 무엇을 확인할까요?';
+  }
+  function metaOf(res) {
+    var ms = Number(res && res.ms) || 0;
+    return (res && res.model ? res.model : '') + (ms ? ' · ' + (ms / 1000).toFixed(1) + '초' : '');
+  }
+
+  function render() {
+    var log = el('aiLog');
+    if (!log) return;
+    var html = '';
+    if (!A.msgs.length) html += '<div class="ai-msg a"><span class="who">GECKODONIA AI</span>' + esc(greeting()) + '</div>';
+    A.msgs.forEach(function (m) {
+      if (m.role === 'user') html += '<div class="ai-msg q">' + esc(m.text) + '</div>';
+      else if (m.kind === 'err') html += '<div class="ai-msg err">' + esc(m.text) + '</div>';
+      else html += '<div class="ai-msg a"><span class="who">AI</span>' + esc(m.text) +
+        (m.meta ? '<span class="meta">' + esc(m.meta) + '</span>' : '') + '</div>';
+    });
+    if (A.busy) html += '<div class="ai-msg think">답변을 정리하는 중…</div>';
+    log.innerHTML = html;
+  }
+  function scrollBottom() {
+    var t = el('aiLog');
+    if (!t) return;
+    var y = t.getBoundingClientRect().bottom + window.pageYOffset - window.innerHeight + 120;
+    if (y > window.pageYOffset) window.scrollTo({ top: y, behavior: 'smooth' });
+  }
+
+  function setSub(cfg, errText) {
+    var sub = el('aiSub');
+    if (!sub) return;
+    if (errText) { sub.textContent = '상태를 확인하지 못했습니다: ' + errText; return; }
+    if (cfg && cfg.connected) {
+      sub.textContent = 'Gemini 연결됨 · ' + (cfg.model || 'gemini') + ' · 시트 데이터 기준';
+    } else if (cfg && cfg.canManage) {
+      sub.textContent = 'AI 키를 등록하면 켜집니다 — 오른쪽 ⚙에서 등록하세요.';
+    } else {
+      sub.textContent = '센터장이 AI 키를 등록하면 켜집니다.';
+    }
+  }
+
+  function setSend(on) {
+    var b = el('aiSend');
+    if (b) b.disabled = !on;
+  }
+
+  function send(text) {
+    var q = String(text || '').trim();
+    if (!q || A.busy) return;
+    if (!A.ready) { open(); return; }
+    A.msgs.push({ role: 'user', text: q });
+    A.busy = true; setSend(false); render(); scrollBottom();
+    var hist = A.msgs.slice(-9, -1).map(function (m) {
+      return { role: m.role === 'user' ? 'user' : 'assistant', text: m.text };
+    });
+    api('ai_ask', { q: q, history: hist }, { silent: true })
+      .then(function (res) {
+        A.msgs.push({ role: 'assistant', text: String(res.answer || '').trim() || '답을 받지 못했습니다.', meta: metaOf(res) });
+      })
+      .catch(function (ex) {
+        A.msgs.push({ role: 'assistant', kind: 'err', text: ex.message });
+      })
+      .then(function () {
+        A.busy = false; setSend(true); render(); saveHist(); scrollBottom();
+      });
+  }
+
+  function open() {
+    var chips = el('aiChips');
+    if (chips && !chips.innerHTML) {
+      chips.innerHTML = SUGGEST.map(function (s) {
+        return '<button class="chip" type="button" data-ai="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('');
+    }
+    if (!A.ready) {
+      A.msgs = loadHist();
+      render();
+      api('ai_config_get', {}, { silent: true })
+        .then(function (cfg) {
+          A.cfg = cfg; A.ready = true;
+          if (cfg.canManage && el('aiGear')) el('aiGear').hidden = false;
+          setSub(cfg);
+        })
+        .catch(function (ex) { A.ready = true; setSub(null, ex.message); });
+    } else {
+      render();
+    }
+  }
+
+  function bind() {
+    var form = el('aiForm'), input = el('aiInput');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = input.value; input.value = ''; input.style.height = 'auto';
+      send(v);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : send(input.value); }
+    });
+    input.addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 132) + 'px';
+    });
+    el('aiChips').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-ai]');
+      if (b) send(b.getAttribute('data-ai'));
+    });
+    el('aiGear').addEventListener('click', function () {
+      var box = el('aiKeyBox');
+      box.hidden = !box.hidden;
+      if (!box.hidden) el('aiKeyInput').focus();
+    });
+    el('aiKeySave').addEventListener('click', function () {
+      var k = el('aiKeyInput').value.trim();
+      var st = el('aiKeySt');
+      if (!k) { st.textContent = '키를 입력해 주세요.'; return; }
+      var btn = this; btn.disabled = true; st.textContent = '저장하고 연결을 확인하는 중…';
+      api('ai_config_set', { key: k }, { silent: true })
+        .then(function (res) {
+          el('aiKeyInput').value = '';
+          var p = res.probe || {};
+          st.textContent = '저장했습니다 (' + (res.masked || '') + ')\n' +
+            (p.ok ? '연결 정상 · ' + (p.model || '') : '연결 확인 실패: ' + (p.text || ''));
+          setSub({ connected: true, model: p.model || 'gemini-3.5-flash-lite' });
+          toast('AI 키를 저장했습니다', 'ok');
+        })
+        .catch(function (ex) { st.textContent = ex.message; })
+        .then(function () { btn.disabled = false; });
+    });
+  }
+
+  window.GD_AI = { open: open, send: send };
+  bind();
 })();
 </script>
 <div id="printArea"></div>

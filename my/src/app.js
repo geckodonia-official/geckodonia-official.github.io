@@ -68,7 +68,8 @@
   var S = {
     token: '', ident: null, owner: null, geckos: [], records: [],
     demo: false, preview: '', status: '', tab: 'geckos', geckoId: '', recType: 'feeding',
-    pick: {}, busy: false, labelFocus: '', tierFilter: 'all'
+    pick: {}, busy: false, labelFocus: '', tierFilter: 'all',
+    ai: { msgs: [], busy: false, ready: false }
   };
 
   /* ---------------- 유틸 ---------------- */
@@ -859,7 +860,7 @@
   /* ---------------- 탭 ---------------- */
   function switchTab(tab) {
     S.tab = tab;
-    ['geckos', 'gecko', 'husbandry', 'labels', 'settings'].forEach(function (t) {
+    ['geckos', 'gecko', 'husbandry', 'ai', 'labels', 'settings'].forEach(function (t) {
       var el = $('tab-' + t);
       if (el) el.hidden = (t !== tab);
     });
@@ -867,6 +868,7 @@
       b.classList.toggle('on', b.getAttribute('data-tab') === tab);
     });
     if (tab === 'labels') renderLabels();
+    if (tab === 'ai') { renderAiChips(); aiRender(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1284,6 +1286,29 @@
     if ($('pendRefresh')) $('pendRefresh').onclick = refreshApproval;
     if ($('pendLogout')) $('pendLogout').onclick = doLogout;
     if ($('blockedLogout')) $('blockedLogout').onclick = doLogout;
+    if ($('aiForm')) {
+      $('aiForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = $('aiInput').value;
+        $('aiInput').value = '';
+        $('aiInput').style.height = 'auto';
+        aiSend(v);
+      });
+      $('aiInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if ($('aiForm').requestSubmit) $('aiForm').requestSubmit(); else aiSend(this.value);
+        }
+      });
+      $('aiInput').addEventListener('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+      });
+      $('aiChips').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-ai]') : null;
+        if (b) aiSend(b.getAttribute('data-ai'));
+      });
+    }
     if ($('gachaSkip')) $('gachaSkip').onclick = gachaFinish;
     if ($('gachaClose')) $('gachaClose').onclick = closeGacha;
     if ($('gacha')) $('gacha').addEventListener('click', function (e) {
@@ -1389,9 +1414,147 @@
     clearAuth();
     S.token = ''; S.owner = null; S.geckos = []; S.records = []; S.demo = false; S.geckoId = '';
     S.status = ''; S.preview = ''; S.tierFilter = 'all';
+    S.ai = { msgs: [], busy: false, ready: false };
     try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
     showGate();
     toast('로그아웃했습니다');
+  }
+
+  /* ---------------- AI 사육도우미 ---------------- */
+  var AI_SUGGEST = [
+    '우리 아이 해칭 D-day 알려줘',
+    '오늘 케어에서 챙길 것',
+    '탈피·급여 주기는 어떻게 봐?',
+    '게코도니아 5대 서비스 알려줘'
+  ];
+
+  function aiName() {
+    return (S.owner && S.owner.display_name) || (S.ident && S.ident.name) || '보호자';
+  }
+  function aiGreeting() {
+    return aiName() + '님, 안녕하세요. 내 채집통 사육 도우미예요.\n등록한 개체와 사육 기록을 보고 답해 드려요. 궁금한 걸 편하게 물어보세요.';
+  }
+  function aiMeta(d) {
+    var ms = Number(d && d.ms) || 0;
+    return (d && d.model ? d.model : '') + (ms ? ' · ' + (ms / 1000).toFixed(1) + '초' : '');
+  }
+
+  function renderAiChips() {
+    var box = $('aiChips');
+    if (!box || box.innerHTML) return;
+    box.innerHTML = AI_SUGGEST.map(function (s) {
+      return '<button type="button" data-ai="' + esc(s) + '">' + esc(s) + '</button>';
+    }).join('');
+  }
+
+  function aiRender() {
+    var log = $('aiLog');
+    if (!log) return;
+    var html = '';
+    if (!S.ai.msgs.length) {
+      html += '<div class="ai-msg a"><span class="who">GECKODONIA AI</span>' + esc(aiGreeting()) + '</div>';
+    }
+    S.ai.msgs.forEach(function (m) {
+      if (m.role === 'user') html += '<div class="ai-msg q">' + esc(m.text) + '</div>';
+      else if (m.kind === 'err') html += '<div class="ai-msg err">' + esc(m.text) + '</div>';
+      else html += '<div class="ai-msg a"><span class="who">AI</span>' + esc(m.text) +
+        (m.meta ? '<span class="meta">' + esc(m.meta) + '</span>' : '') + '</div>';
+    });
+    if (S.ai.busy) html += '<div class="ai-msg think">답변을 준비하는 중…</div>';
+    log.innerHTML = html;
+    var hint = $('aiHint');
+    if (hint) hint.textContent = (S.demo || S.preview) ? '미리보기 응답' : '내 기록만 봐요';
+  }
+
+  /* 미리보기(?demo=1)에서도 화면을 확인할 수 있게, 같은 규칙으로 앱 안에서 답을 만든다 */
+  function demoAnswer(q) {
+    var t = String(q || '').toLowerCase();
+    var lines = [];
+    var br = S.geckos.map(breeding).filter(function (b) { return b.state; });
+
+    if (/해칭|d-?day|인큐|알|산란/.test(t)) {
+      if (!br.length) return '지금은 번식 일정이 잡힌 개체가 없어요. 메이팅·산란을 기록하면 산란 예정창과 해칭 D-day를 자동으로 계산해 드려요.';
+      br.forEach(function (b) {
+        if (b.state === 'hatch') {
+          lines.push('· ' + b.gecko.name + ' — ' + fmtDot(b.due) + ' 해칭 예정 (' + b.dday + '), 인큐 ' + (b.plan ? b.plan.temp + '℃' : '25℃') +
+            ' 기준 ' + (b.plan ? b.plan.due : 60) + '일, 예정창 ' + fmtDot(b.window[0]) + '~' + fmtDot(b.window[1]));
+        } else {
+          lines.push('· ' + b.gecko.name + ' — 산란 예정창 ' + fmtDot(b.start) + '~' + fmtDot(b.end) + ' (' + b.dday + ')');
+        }
+      });
+      return '지금 잡혀 있는 일정이에요.\n' + lines.join('\n') +
+        '\n\n예정일이 70일을 넘으면 알 상태를 한 번 확인해 주세요. 변화가 보이면 센터에 알려 주시면 같이 봐 드려요.';
+    }
+
+    if (/급여|먹이|사료|곤충/.test(t)) {
+      var fed = [];
+      S.geckos.forEach(function (g) {
+        var f = recordsOf(g.gecko_id).filter(function (r) { return r.type === 'feeding'; })[0];
+        if (f) fed.push('· ' + g.name + ' — 최근 ' + fmtDot(f.date) + ' ' + [f.payload.food, f.payload.amount, f.payload.reaction].filter(Boolean).join(' '));
+      });
+      return (fed.length ? '최근 급여 기록이에요.\n' + fed.join('\n') + '\n\n' : '아직 급여 기록이 없어요.\n\n') +
+        '성체는 주 2~3회, 유체·준성체는 격일~매일 급여하고, CGD 사료를 기본으로 곤충은 주 1회 정도가 좋아요.';
+    }
+
+    if (/탈피/.test(t)) {
+      var sh = [];
+      S.geckos.forEach(function (g) {
+        var s = recordsOf(g.gecko_id).filter(function (r) { return r.type === 'shed'; })[0];
+        if (s) sh.push('· ' + g.name + ' — 최근 ' + fmtDot(s.date) + ' ' + [s.payload.state, s.payload.body].filter(Boolean).join(' '));
+      });
+      return (sh.length ? '최근 탈피 기록이에요.\n' + sh.join('\n') + '\n\n' : '아직 탈피 기록이 없어요.\n\n') +
+        '보통 3~4주에 한 번 탈피해요. 탈피 전후에는 습도를 50% 안팎으로 올려 주고, 발가락·꼬리 끝이 남으면 미온수에 10~15분 담갔다가 면봉으로 살살 도와주세요.';
+    }
+
+    if (/체중|무게|그램|g\b/.test(t)) {
+      var ws = [];
+      S.geckos.forEach(function (g) {
+        var w = recordsOf(g.gecko_id).filter(function (r) { return r.type === 'weight'; })[0];
+        ws.push('· ' + g.name + ' — ' + ((w && w.payload.weight_g) || g.weight_g || '기록 없음') + (w || g.weight_g ? 'g' : '') + (w ? ' (' + fmtDot(w.date) + ')' : ''));
+      });
+      return '지금 체중이에요.\n' + ws.join('\n') + '\n\n성체는 35~55g이 일반적이에요. 한 달에 10% 넘게 줄면 한 번 더 재보고 센터에 상담해 주세요.';
+    }
+
+    if (/서비스|호텔|케어|아카데미|클래스|비바리움|분양|상담/.test(t)) {
+      return '게코도니아 5대 서비스예요.\n' +
+        '· 케어·호텔링 — 여행·일정 중 사육 위탁\n' +
+        '· 렙타일 아카데미·클래스 — 처음 시작하는 분을 위한 교육\n' +
+        '· 비바리움 — 제작과 관리\n' +
+        '· 개체 건강 상담 — 식욕·탈피·체중 변화 상담\n' +
+        '· 크레스티드 게코 분양 문의\n\n' +
+        '6F · 10:00–21:00 · 010-8103-6240 로 연락 주세요.';
+    }
+
+    var names = S.geckos.map(function (g) { return g.name; });
+    return (names.length ? '지금 ' + names.length + '마리를 담고 있어요 (' + names.slice(0, 6).join(', ') + (names.length > 6 ? ' 외' : '') + ').\n\n' : '') +
+      '이렇게 물어보실 수 있어요.\n· 우리 아이 해칭 D-day 알려줘\n· 최근 급여·탈피 기록 요약해줘\n· 체중 변화 어때\n· 게코도니아 5대 서비스 알려줘';
+  }
+
+  function aiSend(text) {
+    var q = String(text || '').trim();
+    if (!q || S.ai.busy) return;
+    if (!S.demo && !S.preview && !S.token) { toast('로그인 후 이용할 수 있어요'); return; }
+    S.ai.msgs.push({ role: 'user', text: q });
+    S.ai.busy = true;
+    aiRender();
+    var done = function (m) {
+      S.ai.msgs.push(m);
+      S.ai.busy = false;
+      aiRender();
+      var btn = $('aiSend'); if (btn) btn.disabled = false;
+    };
+    if (S.demo || S.preview) {
+      setTimeout(function () { done({ role: 'assistant', text: demoAnswer(q), meta: '미리보기 응답' }); }, 320);
+      return;
+    }
+    var hist = S.ai.msgs.slice(-9, -1).map(function (m) {
+      return { role: m.role === 'user' ? 'user' : 'assistant', text: m.text };
+    });
+    api('my_ai_ask', { q: q, history: hist }).then(function (d) {
+      done({ role: 'assistant', text: String(d.answer || '').trim() || '답을 받지 못했어요.', meta: aiMeta(d) });
+    }).catch(function (e) {
+      done({ role: 'assistant', kind: 'err', text: e.message });
+    });
   }
 
   /* ---------------- 시작 ---------------- */
