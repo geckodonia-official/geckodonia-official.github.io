@@ -35,13 +35,14 @@
 
   /* 폰 + 넓은 뷰포트(데스크톱 사이트 모드) → 390 폭 기준으로 확대해 1단을 지킨다 */
   function fitZoom(){
-    if(!phone){ de.style.zoom = ''; return; }
     de.style.zoom = '';
-    var vw = window.innerWidth || 0;
-    if(vw > 560){
-      var z = Math.min(3, vw / 390);
-      de.style.zoom = z.toFixed(4);
-    }
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    var z = 1;
+    if(phone && vw > 560){ z = Math.min(3, vw / 390); de.style.zoom = z.toFixed(4); }
+    /* 눈에 실제로 보이는 세로(디자인 단위) 안에 뷰파인더·EV·셔터·썸네일이 다 들어오게 */
+    var visH = vh / z;
+    var w = Math.min(366, Math.max(240, (visH - 320) * 0.8));
+    de.style.setProperty('--vfw', Math.round(w) + 'px');
   }
   fitZoom();
   window.addEventListener('orientationchange', function(){ setTimeout(fitZoom, 250); });
@@ -135,7 +136,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;background:none;borde
   border:1px solid #23282F;box-shadow:0 26px 54px -34px #000,inset 0 0 0 1px rgba(255,255,255,.03);
   transition:box-shadow .25s;
 }
-.is-phone .vf{width:min(100%,max(240px,calc((100svh - 344px) * .8)));margin:0 auto}
+.is-phone .vf{width:min(100%,var(--vfw,366px));margin:0 auto}
 .vf.clip{box-shadow:0 0 0 1px rgba(236,31,54,.55),0 26px 54px -34px #000,inset 0 0 70px rgba(236,31,54,.16)}
 .plate{position:absolute;inset:0;overflow:hidden;z-index:1}
 .bgwrap{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,var(--bg1,#262A30) 0%,var(--bg2,#101216) 72%)}
