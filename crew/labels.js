@@ -220,7 +220,7 @@
   }
 
   function tag5Cell(g, cx) {
-    var CW = T5.sw, u0 = 1.35, textW = 30.5, metaW = 36.4;
+    var CW = T5.sw, u0 = 1.35, textW = 30.5, metaW = 34.8;
     var code = g.name || "-";
     var sex = sexMark(g.sex);
     var born = String(g.borned || "").trim();
@@ -261,9 +261,9 @@
         fsMeta.toFixed(2) + '"' + capAttr(metaTx, fsMeta, metaW) + ' fill="#000">' + esc(metaTx) + "</text>");
     }
 
-    /* 통합 QR (9.4mm) */
-    var qs = 9.4;
-    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.3, qs));
+    /* 통합 QR — 10mm (203dpi 80dot · 모듈 2.4dot) */
+    var qs = 10.0;
+    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.0, qs));
 
     s.push("</g>");
     return s.join("");
