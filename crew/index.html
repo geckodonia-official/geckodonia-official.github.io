@@ -1065,6 +1065,7 @@ const state = {
   token: localStorage.getItem(LS_TOKEN) || '',
   user: null,
   api: (new URLSearchParams(location.search).get('api') || localStorage.getItem(LS_API) || API_URL || '').replace(/\/+$/, ''),
+  apiFallback: false,
   tab: 'home',
   src: 'all', status: 'all', q: '',
   offset: 0, limit: 60, items: [], total: 0, counts: {},
@@ -1096,9 +1097,28 @@ function toast(msg, kind) {
 }
 
 /* ---------------- API ---------------- */
+/* 저장된(또는 ?api=) 웹앱 주소가 죽어 있으면 내장 주소로 한 번 되돌려 재시도한다.
+   (휴대폰에 예전 주소가 남아 '로그인만 안 되는' 상태를 스스로 고친다) */
 async function api(action, params, opts) {
   params = params || {}; opts = opts || {};
   if (!state.api) throw new Error('API 주소가 설정되지 않았습니다. 관리자에게 문의해 주세요.');
+  try {
+    return await apiOnce(action, params, opts);
+  } catch (ex) {
+    const msg = String((ex && ex.message) || '');
+    if (API_URL && state.api !== API_URL && !state.apiFallback
+        && /서버|연결|응답|Failed|fetch|network/i.test(msg)) {
+      state.apiFallback = true;
+      state.api = API_URL;
+      try { localStorage.removeItem(LS_API); } catch (e) {}
+      if ($('lgErr') && !state.token) $('lgErr').textContent = '저장된 웹앱 주소가 응답하지 않아 기본 주소로 다시 시도합니다…';
+      return await apiOnce(action, params, opts);
+    }
+    throw ex;
+  }
+}
+
+async function apiOnce(action, params, opts) {
   const body = Object.assign({ action: action }, params);
   if (action !== 'login' && action !== 'ping') body.token = state.token;
   if (opts.silent !== true) busy(true);
@@ -1161,12 +1181,32 @@ function hardLogout(msg) {
   if (msg) $('lgErr').textContent = msg;
 }
 
+/* 서버가 돌려주는 로그인 오류를 그대로 보여 주되, 원인을 짚어 주는 말을 덧붙인다. */
+function friendlyLoginError(msg) {
+  const m = String(msg || '');
+  if (/PIN을 여러 번|잠시 후/.test(m)) return m + ' (같은 이름으로 6회 틀리면 10분 동안 잠깁니다 · 시간이 지난 뒤 그대로 다시 시도해 주세요)';
+  if (/등록되지 않은 이름/.test(m)) return m;
+  if (/정지/.test(m)) return m;
+  if (/Failed to fetch|NetworkError|Load failed|서버에 연결|서버 응답이 없습니다|서버 응답을 읽을 수 없습니다/.test(m)) {
+    return '서버에 연결하지 못했습니다. (' + (location.protocol === 'file:' ? '파일로 연 화면' : '네트워크') + '을 확인한 뒤 다시 시도해 주세요)';
+  }
+  return m;
+}
+
+let loggingIn = false;
+$('lgPin').addEventListener('input', (e) => {
+  const v = e.target.value.replace(/\D/g, '');
+  if (v !== e.target.value) e.target.value = v;
+});
+
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = $('lgName').value.trim(), pin = $('lgPin').value.trim(), err = $('lgErr');
+  const name = $('lgName').value.trim(), pin = $('lgPin').value.replace(/\D/g, ''), err = $('lgErr');
   err.textContent = '';
+  if (loggingIn) return;
   if (!name) { err.textContent = '이름을 입력해 주세요.'; return; }
   if (!/^\d{3,8}$/.test(pin)) { err.textContent = 'PIN을 숫자로 입력해 주세요.'; return; }
+  loggingIn = true;
   $('lgBtn').disabled = true; $('lgBtn').textContent = '확인 중…';
   try {
     const res = await api('login', { name, pin }, { silent: true });
@@ -1176,8 +1216,9 @@ $('loginForm').addEventListener('submit', async (e) => {
     showApp();
     toast('반갑습니다, ' + res.user.name + '님', 'ok');
   } catch (ex) {
-    err.textContent = ex.message;
+    err.textContent = friendlyLoginError(ex.message);
   } finally {
+    loggingIn = false;
     $('lgBtn').disabled = false; $('lgBtn').textContent = '접속하기';
   }
 });
