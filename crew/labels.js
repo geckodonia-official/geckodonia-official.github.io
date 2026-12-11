@@ -82,10 +82,18 @@
   }
 
   /* ---------------- QR ---------------- */
-  function qrPath(text, x, y, size) {
-    var qr = qrcode(0, "M");
+  function qrMake(text, ecc) {
+    var qr = qrcode(0, ecc || "M");
     qr.addData(text);
     qr.make();
+    return qr;
+  }
+
+  function qrPath(text, x, y, size) {
+    return qrPathOf(qrMake(text), x, y, size);
+  }
+
+  function qrPathOf(qr, x, y, size) {
     var n = qr.getModuleCount();
     var cell = size / n;
     var d = "";
@@ -220,7 +228,7 @@
   }
 
   function tag5Cell(g, cx) {
-    var CW = T5.sw, u0 = 1.35, textW = 30.5, metaW = 34.8;
+    var CW = T5.sw, u0 = 1.35, textW = 30.5, metaW = 36.6;
     var code = g.name || "-";
     var sex = sexMark(g.sex);
     var born = String(g.borned || "").trim();
@@ -261,9 +269,13 @@
         fsMeta.toFixed(2) + '"' + capAttr(metaTx, fsMeta, metaW) + ' fill="#000">' + esc(metaTx) + "</text>");
     }
 
-    /* 통합 QR — 10mm (203dpi 80dot · 모듈 2.4dot) */
-    var qs = 10.0;
-    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.0, qs));
+    /* 통합 QR — 203dpi(8dot/mm)에 모듈이 정확히 떨어지는 크기로 맞춰
+       감열 출력에서 모듈 폭이 2dot/3dot 로 흔들리지 않게 한다 */
+    var qq = qrMake(G_URL + encodeURIComponent(code));
+    var mods = qq.getModuleCount();
+    var k = Math.max(1, Math.floor(10.4 * 8 / mods));
+    var qs = mods * k / 8;
+    s.push(qrPathOf(qq, 47.9 - qs, (12 - qs) / 2, qs));
 
     s.push("</g>");
     return s.join("");
