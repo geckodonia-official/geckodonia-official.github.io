@@ -211,8 +211,16 @@
      스트립은 세로로 누워 있으므로 내용을 90° 돌려 그린다.
      그룹 좌표: u = 스트립 길이(0~50mm, 페이지 위→아래)
                v = 스트립 두께(0~12mm, 페이지 오른쪽→왼쪽)  */
+  /* 글자 폭 추정치가 칸을 넘으면 textLength 로 강제로 맞춘다(잘림 방지) */
+  function capAttr(txt, fs, maxW) {
+    var n = String(txt || "").length;
+    var est = n * fs * 0.62;
+    if (est <= maxW) return "";
+    return ' textLength="' + maxW.toFixed(2) + '" lengthAdjust="spacingAndGlyphs"';
+  }
+
   function tag5Cell(g, cx) {
-    var CW = T5.sw, u0 = 1.35;
+    var CW = T5.sw, u0 = 1.35, textW = 30.5, metaW = 36.4;
     var code = g.name || "-";
     var sex = sexMark(g.sex);
     var born = String(g.borned || "").trim();
@@ -220,37 +228,32 @@
     var dam = String(g.dam || "").trim();
     var morph = [g.morph, g.color].filter(Boolean).join(" · ");
     var parents = (sire && dam) ? (sire + "×" + dam) : (sire || dam || "");
-    var rows = [];
-    if (born) rows.push("H " + born);
-    if (parents) rows.push(parents);
-    else if (morph) rows.push(morph);
+    var meta = [];
+    if (born) meta.push("H " + born);
+    meta.push(parents || morph);
+    var metaTx = meta.filter(Boolean).join("  ·  ");
 
     var s = [];
     s.push('<g transform="translate(' + (cx + CW) + ' 0) rotate(90)">');
 
     /* 개체코드(크고 굵게) + 성별 */
-    var fsCode = fit(code, 29, 5.0, 3.2);
-    s.push('<text x="' + u0 + '" y="5.65" font-family="' + FD + '" fill="#000">' +
-      '<tspan font-weight="900" font-size="' + fsCode.toFixed(2) + '">' + esc(code) + "</tspan>" +
-      '<tspan font-weight="800" font-size="4.1" dx="1.5">' + esc(sex) + "</tspan></text>");
+    var fsCode = fit(code, textW, 6.2, 3.6);
+    var codeW = Math.min(textW, String(code).length * fsCode * 0.62);
+    s.push('<text x="' + u0 + '" y="6.3" font-family="' + FD + '" fill="#000">' +
+      '<tspan font-weight="900" font-size="' + fsCode.toFixed(2) + '"' + capAttr(code, fsCode, textW) + '>' + esc(code) + "</tspan>" +
+      '</text>');
+    s.push('<text x="' + (u0 + codeW + 1.5).toFixed(2) + '" y="6.3" font-family="' + FD + '" font-weight="800" font-size="4.8" fill="#000">' + esc(sex) + "</text>");
 
-    /* 구분선 */
-    s.push('<line x1="' + u0 + '" y1="6.95" x2="37.5" y2="6.95" stroke="#000" stroke-width="0.22"/>');
-
-    /* 해칭일 · 부모(또는 모프) */
-    if (rows.length === 1) {
-      s.push('<text x="' + u0 + '" y="10.5" font-family="' + FF + '" font-weight="800" font-size="' +
-        fit(rows[0], 36.4, 2.5, 1.9).toFixed(2) + '" fill="#000">' + esc(rows[0]) + "</text>");
-    } else if (rows.length) {
-      s.push('<text x="' + u0 + '" y="9.0" font-family="' + FF + '" font-weight="800" font-size="' +
-        fit(rows[0], 36.6, 2.3, 1.8).toFixed(2) + '" letter-spacing="0.08" fill="#000">' + esc(rows[0]) + "</text>");
-      s.push('<text x="' + u0 + '" y="11.0" font-family="' + FF + '" font-weight="800" font-size="' +
-        fit(rows[1], 36.6, 2.05, 1.65).toFixed(2) + '" fill="#000">' + esc(rows[1]) + "</text>");
+    /* 해칭일 · 부모(없으면 모프) */
+    if (metaTx) {
+      var fsMeta = fit(metaTx, metaW, 2.8, 1.7);
+      s.push('<text x="' + u0 + '" y="10.7" font-family="' + FF + '" font-weight="800" font-size="' +
+        fsMeta.toFixed(2) + '"' + capAttr(metaTx, fsMeta, metaW) + ' fill="#000">' + esc(metaTx) + "</text>");
     }
 
     /* 통합 QR (9.4mm) */
     var qs = 9.4;
-    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.2, qs));
+    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.3, qs));
 
     s.push("</g>");
     return s.join("");
