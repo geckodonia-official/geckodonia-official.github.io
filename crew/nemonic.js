@@ -499,14 +499,8 @@
     if (!available()) return;
     ensureStyle();
     addButton();
-    var st = status();
-    if (st.saved && st.saved.name) {
-      /* 다음에 열 때 바로 붙도록 조용히 미리 연결 */
-      setTimeout(function () {
-        var s = status();
-        if (!s.connected && s.saved) call("nemonicConnectSaved");
-      }, 1200);
-    }
+    /* 예전에는 저장된 프린터로 조용히 미리 연결했다. 그런데 앱을 켤 때 블루투스·SDK 초기화가
+       같이 돌면 첫 화면이 '응답 없음'이 될 수 있어, 이제는 출력 버튼을 누를 때만 연결한다. */
   }
 
   if (document.readyState === "loading") {

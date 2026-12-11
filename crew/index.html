@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --black:#0B0B0B; --black-soft:#141414; --ink:#111111;
@@ -324,7 +324,7 @@
   .skel{background:linear-gradient(90deg,#EFEFEA 25%,#F7F7F3 37%,#EFEFEA 63%);
     background-size:400% 100%;animation:sk 1.2s ease infinite;border-radius:10px;height:88px}
   @keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
-  .busy{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(255,255,255,.55)}
+  .busy{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(255,255,255,.55);pointer-events:none}
   .busy.on{display:grid}
   .spin{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--lime-deep);border-radius:50%;animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -1808,6 +1808,9 @@ $('apiSave').addEventListener('click', () => {
   if (standalone) return;
 
   var ua = navigator.userAgent || "";
+  /* 크루 앱(WebView) 안에서는 설치 안내·서비스워커를 쓰지 않는다.
+     (앱은 늘 최신 화면을 직접 받아야 하고, 서비스워커가 끼면 옛 화면이 남을 수 있다) */
+  if (/GeckodoniaCrewApp\//.test(ua)) return;
   var iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var deferred = null;
 
@@ -2020,6 +2023,6 @@ $('apiSave').addEventListener('click', () => {
 <div id="printArea"></div>
 <style id="printStyle"></style>
 <script src="labels.js?v=20261211e"></script>
-<script src="nemonic.js?v=20261207c"></script>
+<script src="nemonic.js?v=20261212a"></script>
 </body>
 </html>
