@@ -1,0 +1,1901 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E1013">
+<meta name="description" content="크레스티드게코 모프별 촬영값(조리개·EV·화밸·ISO) 도우미 — 크롬에서 라이브 카메라로 바로 촬영">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게코 카메라">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>크레스티드게코 촬영값 도우미</title>
+<style>
+:root{
+  --red:#EC1F36;
+  --red-soft:rgba(236,31,54,.14);
+  --bg:#0E1013;
+  --panel:#15181C;
+  --panel2:#1B1F25;
+  --line:#272C33;
+  --txt:#E9EBEF;
+  --dim:#8B929C;
+  --dim2:#626A74;
+  --amber:#F2B33D;
+  --green:#57D08C;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--txt);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  overflow-x:hidden;
+}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto}
+
+/* header */
+.hdr{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px 11px;border-bottom:1px solid var(--line);
+  background:rgba(14,16,19,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim)}
+.brand i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px 1px var(--red);animation:pulse 2.8s ease-in-out infinite}
+.brand b{color:var(--txt);font-weight:600;letter-spacing:.16em}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hdr .mode{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:4px 7px;white-space:nowrap}
+
+/* title */
+.ttl{padding:16px 16px 0}
+.ttl h1{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:700}
+.ttl h1 em{font-style:normal;color:var(--red)}
+.ttl p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
+.ttl p b{color:var(--txt);font-weight:600}
+
+/* auto device bar */
+.dev{padding:13px 16px 0}.devbar{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.devbadge{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.devbadge .d{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(87,208,140,.8);flex:0 0 auto}
+.devbadge.manual .d{background:var(--red);box-shadow:0 0 8px rgba(236,31,54,.8)}
+.zsw{display:flex;align-items:center;gap:7px;flex:0 0 auto;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim2);padding:2px 2px 2px 0}
+.zsw .track{width:34px;height:19px;border-radius:999px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);position:relative;transition:.18s}
+.zsw .track i{position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:var(--dim2);transition:.18s}
+.zsw.on{color:var(--txt)}
+.zsw.on .track{background:var(--red);box-shadow:none}
+.zsw.on .track i{left:17px;background:#fff}
+
+/* rails */
+.rails{padding-top:10px}
+.rlab{display:flex;align-items:baseline;gap:8px;padding:0 16px 7px}
+.rlab span{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--dim2)}
+.rlab em{font-style:normal;font-size:10px;color:var(--dim2);font-family:var(--mono)}
+.rail{
+  display:flex;gap:7px;overflow-x:auto;padding:1px 16px 9px;
+  scrollbar-width:none;-ms-overflow-style:none;scroll-snap-type:x proximity;min-width:0;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+}
+.rail::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 11px 7px 8px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--dim);
+  font-size:12.5px;white-space:nowrap;scroll-snap-align:start;transition:border-color .15s,color .15s,background .15s;
+}
+.chip .sw{
+  width:17px;height:17px;border-radius:50%;flex:0 0 auto;
+  background-image:var(--dots,none),linear-gradient(155deg,var(--c2),var(--c1));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 0 1px rgba(0,0,0,.35);
+}
+.chip.on{border-color:var(--red);background:var(--red-soft);color:var(--txt);font-weight:600}
+.chip.on .sw{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 1.5px var(--red)}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:6px 16px 0}
+@media (min-width:720px){
+  .stage{grid-template-columns:minmax(300px,388px) minmax(0,1fr);align-items:start;gap:20px}
+  .col-l{position:sticky;top:64px}
+  .rail{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;padding-bottom:6px}
+}
+
+/* viewfinder */
+.finder{min-width:0}
+.vf{
+  position:relative;aspect-ratio:4/5;border-radius:20px;overflow:hidden;background:#08090B;
+  border:1px solid #24282E;box-shadow:0 18px 40px -22px #000,inset 0 0 0 1px rgba(255,255,255,.03);
+  transition:box-shadow .25s;
+}
+.vf.clip{box-shadow:0 0 0 1px rgba(236,31,54,.55),0 18px 40px -22px #000,inset 0 0 60px rgba(236,31,54,.18)}
+.plate{position:absolute;inset:0;overflow:hidden}
+.bgwrap{position:absolute;inset:0;background:
+  radial-gradient(120% 90% at 50% 0%,var(--bg1,#262A30) 0%,var(--bg2,#101216) 72%);}
+.bokeh{position:absolute;border-radius:50%;filter:blur(var(--bh,6px));opacity:.5;background:rgba(255,255,255,.14);transition:filter .25s}
+.gecko{position:absolute;inset:0;width:100%;height:100%;filter:blur(var(--sh,0px));transition:filter .25s}
+.vf .scenefilt{position:absolute;inset:0;filter:brightness(var(--exp,1)) saturate(var(--sat,1)) contrast(var(--con,1));transition:filter .18s}
+.tintKelvin,.tintMag{position:absolute;inset:0;pointer-events:none;transition:background .25s}
+.tintKelvin{mix-blend-mode:soft-light}
+.tintMag{mix-blend-mode:screen}
+
+.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono);color:#D7DCE2;font-size:9.5px;letter-spacing:.08em}
+.hud .tl{position:absolute;left:11px;top:10px;display:flex;gap:6px;align-items:center}
+.hud .tr{position:absolute;right:11px;top:10px;text-align:right;opacity:.75;line-height:1.5}
+.hud .bl{position:absolute;left:11px;bottom:23px;display:flex;align-items:center;gap:5px;opacity:.85}
+.hud .br{position:absolute;right:11px;bottom:23px;opacity:.6;text-align:right}
+.hud .tag{border:1px solid rgba(255,255,255,.22);border-radius:4px;padding:2px 5px;background:rgba(0,0,0,.35)}
+.hud .auto{color:#fff}
+.hud .rec{width:5px;height:5px;border-radius:50%;background:var(--red);box-shadow:0 0 7px var(--red)}
+.corner{position:absolute;width:15px;height:15px;border:1px solid rgba(255,255,255,.28)}
+.c1{left:9px;top:9px;border-right:0;border-bottom:0}
+.c2{right:9px;top:9px;border-left:0;border-bottom:0}
+.c3{left:9px;bottom:9px;border-right:0;border-top:0}
+.c4{right:9px;bottom:9px;border-left:0;border-top:0}
+.focusbox{position:absolute;left:50%;top:33%;width:74px;height:52px;transform:translate(-50%,-50%);border:1px solid rgba(236,31,54,.75);border-radius:3px;box-shadow:0 0 12px rgba(236,31,54,.35)}
+.focusbox:after{content:'';position:absolute;left:50%;top:50%;width:7px;height:1px;background:rgba(236,31,54,.9);transform:translate(-50%,-50%);box-shadow:0 0 8px var(--red)}
+.vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(75% 70% at 50% 42%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.wchips{position:absolute;left:11px;top:36px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.wc{font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:3px 6px;border-radius:4px;background:rgba(236,31,54,.9);color:#fff;box-shadow:0 2px 10px rgba(236,31,54,.3)}
+.wc.amber{background:rgba(242,179,61,.94);color:#1A1300}
+
+/* data strip */
+.vfdata{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:9px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel)}
+.vfdata div{padding:8px 5px 9px;text-align:center;border-right:1px solid var(--line);min-width:0}
+.vfdata div:last-child{border-right:0}
+.vfdata span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--dim2);margin-bottom:3px;white-space:nowrap}
+.vfdata b{display:block;font-family:var(--mono);font-size:12.5px;font-weight:500;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfdata b i{font-style:normal;font-size:8.5px;color:var(--dim2)}
+.vfdata div.hot b{color:var(--red)}
+
+/* meter */
+.meter{position:relative;margin-top:9px;height:26px;border-radius:8px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.meter .trk{position:absolute;left:22px;right:22px;top:11px;height:4px;border-radius:2px;background:linear-gradient(90deg,#2E343C,#454C56 50%,#2E343C)}
+.meter .zn{position:absolute;top:0;bottom:0;opacity:.5;transition:.2s}
+.meter .zn.dk{background:linear-gradient(90deg,rgba(70,110,180,.45),transparent)}
+.meter .zn.cl{background:linear-gradient(270deg,rgba(236,31,54,.55),transparent)}
+.meter .mark{position:absolute;top:4px;bottom:4px;width:2px;background:#fff;border-radius:2px;box-shadow:0 0 8px rgba(255,255,255,.8);transition:left .18s}
+.meter .mark.over{background:var(--red);box-shadow:0 0 9px var(--red)}
+.meter .sc{position:absolute;top:7px;font-family:var(--mono);font-size:8px;color:var(--dim2)}
+.meter .sc.l{left:6px}.meter .sc.r{right:6px}
+
+/* baseline strip */
+.baseline{margin:10px 16px 0;padding:7px 9px 8px;border:1px solid rgba(236,31,54,.32);border-left:3px solid var(--red);border-radius:10px;background:rgba(236,31,54,.06)}
+.bl-top{display:flex;align-items:center;gap:4px 8px;justify-content:space-between;flex-wrap:wrap}
+.blchips{flex:0 0 auto}
+.baseline .lab{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blchips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.blchips i{font-style:normal;font-family:var(--mono);font-size:8px;letter-spacing:.02em;color:var(--txt);border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:2px 4px;white-space:nowrap}
+.baseline p{margin:6px 0 0;font-size:10px;color:var(--dim);line-height:1.45}
+
+/* base color reference */
+.refrail{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 6px;scrollbar-width:none;-ms-overflow-style:none;min-width:0}
+.refrail::-webkit-scrollbar{display:none}
+.refcard{flex:0 0 auto;width:88px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:7px 7px 8px;text-align:left;transition:.15s}
+.refcard .sw{display:block;height:46px;border-radius:8px;background-image:var(--dots,none),linear-gradient(160deg,var(--c2),var(--c1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.refcard b{display:block;font-size:11px;margin-top:6px;line-height:1.2;letter-spacing:-.01em}
+.refcard span{display:block;font-size:8.5px;color:var(--dim2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.refcard em{display:block;font-style:normal;font-size:8.5px;color:var(--dim);margin-top:3px;letter-spacing:.01em;white-space:nowrap}
+.refcard em u{text-decoration:none;color:var(--red);letter-spacing:-.08em;margin-right:2px}
+.refcard.on{border-color:var(--red);background:var(--red-soft)}
+.refcard.on b{color:var(--txt)}
+
+/* red spot toggle */
+.rsseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rsseg button{padding:9px 4px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12px;color:var(--dim);display:flex;align-items:center;justify-content:center;gap:5px}
+.rsseg button i{width:7px;height:7px;border-radius:50%;background:#E1251B;display:block;opacity:.45}
+.rsseg button.on{border-color:var(--red);background:var(--red-soft);color:var(--txt);font-weight:600}
+.rsseg button[data-val="1"].on i{opacity:1;box-shadow:0 0 8px rgba(225,37,27,.9)}
+
+/* controls */
+@media (max-width:719px){
+  .vf{aspect-ratio:auto;height:min(52vh,420px)}
+}
+.col-r{min-width:0;display:flex;flex-direction:column;gap:12px}
+.mhead{display:flex;align-items:center;gap:11px;padding:2px 2px 0}
+.mhead .big{width:46px;height:46px;border-radius:14px;flex:0 0 auto;position:relative;
+  background-image:var(--dots,none),linear-gradient(155deg,var(--c2),var(--c1));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 16px -8px #000}
+.mhead .txt{min-width:0;flex:1}
+.mhead h2{margin:0;font-size:17px;letter-spacing:-.02em;line-height:1.25}
+.mhead .en{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--dim2);margin-top:2px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mhead .st{font-family:var(--mono);font-size:9px;color:var(--dim2);text-align:right;line-height:1.6;flex:0 0 auto}
+.mhead .st b{color:var(--txt);font-weight:500;display:block}
+
+.card{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:13px 13px 14px;min-width:0}
+.card-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:11px}
+.card-h h3{margin:0;font-size:10.5px;font-weight:600;letter-spacing:.07em;color:var(--dim);text-transform:uppercase;font-family:var(--mono);white-space:nowrap}
+.card-h .v{font-family:var(--mono);font-size:9.5px;color:var(--dim2);letter-spacing:.03em;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* aperture */
+.fseg{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:5px}
+.fseg button{
+  padding:10px 0 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);
+  font-family:var(--mono);font-size:11.5px;color:var(--dim);transition:.14s;line-height:1;min-width:0;
+}
+.fseg button small{display:block;font-size:7.5px;letter-spacing:.02em;margin-top:3px;color:var(--dim2);white-space:nowrap;overflow:hidden}
+.fseg button.on{background:#fff;color:#0B0D10;border-color:#fff;font-weight:600;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.fseg button.on small{color:rgba(0,0,0,.55)}
+.dof{margin-top:10px;display:flex;justify-content:space-between;gap:10px}
+.dof .l{min-width:0}
+.dof b{font-size:12px;font-weight:600;display:block;line-height:1.3}
+.dof .sub{font-size:10.5px;color:var(--dim);line-height:1.45;margin-top:2px}
+.dof .bar{position:relative;height:3px;border-radius:2px;background:var(--panel2);margin-top:7px;overflow:hidden}
+.dof .bar i{position:absolute;top:0;bottom:0;left:var(--a,0%);width:var(--w,14%);background:var(--red);border-radius:2px;transition:.18s}
+.dof .mk{font-family:var(--mono);font-size:9px;color:var(--dim2);text-align:right;margin-top:5px}
+
+/* EV */
+.evrow{display:flex;align-items:center;gap:10px}
+.evbtn{width:38px;height:38px;flex:0 0 auto;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:17px;line-height:1;color:var(--txt);display:grid;place-items:center}
+.evbtn:active{background:var(--red);border-color:var(--red);color:#fff}
+.evmid{flex:1;min-width:0;text-align:center}
+.evval{font-family:var(--mono);font-size:22px;letter-spacing:-.02em;line-height:1}
+.evval.zero{color:var(--dim)}
+.evsub{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--dim2);margin-top:4px}
+input[type=range].ev{width:100%;margin:10px 0 2px;height:22px;background:transparent;-webkit-appearance:none;appearance:none}
+input[type=range].ev::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#39404A,#4B535E 50%,#39404A)}
+input[type=range].ev::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--red);margin-top:-7px;border:0;box-shadow:0 0 0 4px rgba(236,31,54,.18),0 2px 8px rgba(0,0,0,.5)}
+input[type=range].ev::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#39404A,#4B535E 50%,#39404A)}
+input[type=range].ev::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--red)}
+.evticks{position:relative;height:11px;margin-top:3px;font-family:var(--mono);font-size:7.5px;color:var(--dim2)}
+.evticks span{position:absolute;top:0;transform:translateX(-50%)}
+.evticks span:first-child{transform:none}
+.evticks span:last-child{transform:translateX(-100%)}
+.evticks span.on{color:var(--red);font-weight:700}
+
+/* cards */
+.rd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kv{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.kv .big{font-family:var(--mono);font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.kv .big u{text-decoration:none;font-size:11px;color:var(--dim);margin-left:2px}
+.kv .sub{font-size:10px;color:var(--dim2);line-height:1.4;text-align:right;max-width:62%}
+.pc{margin-top:2px}
+.pc-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.pc-row:first-child{border-top:0}
+.pc-row span{font-size:11px;color:var(--dim);width:32px;flex:0 0 auto}
+.pc-row .segs{display:flex;gap:3px;flex:1}
+.pc-row .segs i{flex:1;height:6px;border-radius:2px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.pc-row .segs i.on{background:var(--red);box-shadow:none}
+.pc-row b{font-family:var(--mono);font-size:10.5px;width:26px;text-align:right;font-weight:500}
+.pc-row b.pos{color:var(--red)}
+.pc-row b.neg{color:var(--dim)}
+.stylename{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.styleres{font-family:var(--mono);font-size:10.5px;color:var(--red);margin-top:5px;letter-spacing:-.01em}
+
+.pillrow{display:flex;gap:7px}
+.pill{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:9px 6px;text-align:center;font-size:12px;color:var(--dim)}
+.pill small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--dim2);margin-top:3px}
+.pill.on{border-color:var(--red);background:var(--red-soft);color:var(--txt);font-weight:600}
+.pill.on small{color:var(--red)}
+
+.mini{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:10.5px;color:var(--dim2)}
+.mini b{color:var(--txt);font-weight:600}
+.mini .on{color:var(--red)}
+
+/* tips */
+.tips{display:flex;flex-direction:column}
+.tip{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.tip:first-child{border-top:0;padding-top:2px}
+.tip .ic{width:22px;height:22px;flex:0 0 auto;border-radius:7px;display:grid;place-items:center;background:var(--panel2);font-size:11px;color:var(--dim)}
+.tip .bd{min-width:0}
+.tip .bd em{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--dim2);margin-bottom:2px}
+.tip .bd p{margin:0;font-size:12px;line-height:1.55;color:var(--txt)}
+.tip.warn .ic{background:var(--red-soft);color:var(--red)}
+.tip.warn .bd em{color:var(--red)}
+.live{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.45}
+.live i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;margin-top:5px}
+.live.ok i{background:var(--green);box-shadow:0 0 8px rgba(87,208,140,.7)}
+.live.amber i{background:var(--amber);box-shadow:0 0 8px rgba(242,179,61,.7)}
+.live.bad i{background:var(--red);box-shadow:0 0 8px rgba(236,31,54,.8)}
+
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:8px}
+.steps div{display:flex;gap:8px;font-size:11.5px;line-height:1.45;color:var(--txt)}
+.steps div:before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:9px;color:var(--red);border:1px solid var(--red-soft);background:var(--red-soft);width:16px;height:16px;flex:0 0 auto;border-radius:5px;display:grid;place-items:center;margin-top:1px}
+
+/* save bar */
+.save{display:flex;align-items:center;gap:10px;padding:2px 2px 0}
+.save .state{flex:1;min-width:0;font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.save .state i{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 auto}
+.save .state em{font-style:normal;color:var(--dim2)}
+.save button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:11.5px;color:var(--dim);background:var(--panel);white-space:nowrap}
+.save button:active{color:var(--txt);border-color:var(--dim)}
+
+.foot{padding:14px 2px 0;font-family:var(--mono);font-size:8.5px;letter-spacing:.03em;color:var(--dim2);line-height:1.8}
+.foot b{color:var(--dim);font-weight:500}
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:#fff;color:#0B0D10;font-size:12px;font-weight:600;padding:9px 15px;border-radius:999px;
+  box-shadow:0 12px 30px -10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.22s;z-index:60;max-width:86vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ── in-app camera ── */
+.camfeed{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+.vf .plate{z-index:1}
+.vf.live .plate{background:none}
+.vf.live .bgwrap,.vf.live .bokeh,.vf.live .scenefilt,.vf.live .tintKelvin,.vf.live .tintMag,.vf.live .vign{display:none}
+.vf.live .camfeed{display:block}
+.vf.live .hud .tl .rec{animation:pulse 1.6s ease-in-out infinite}
+.vf.live{border-color:#31373F}
+.camrow{display:flex;align-items:center;gap:8px;margin-top:9px;min-width:0}
+.camseg{display:inline-flex;flex:0 0 auto;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.camseg button{padding:8px 10px;font-size:11.5px;color:var(--dim);border-right:1px solid var(--line);white-space:nowrap;transition:.14s}
+.camseg button:last-child{border-right:0}
+.camseg button.on{background:#fff;color:#0B0D10;font-weight:700}
+.camrow .hw{margin-left:auto;font-family:var(--mono);font-size:8px;letter-spacing:.06em;color:var(--dim2);line-height:1.35;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.camrow .hw.on{color:var(--green)}
+.camctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;margin-top:11px}
+.camctl .side{font-family:var(--mono);font-size:8px;letter-spacing:.05em;color:var(--dim2);line-height:1.5;min-width:0;overflow:hidden}
+.camctl .side b{display:block;font-size:10.5px;font-weight:500;letter-spacing:0;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camctl .side.r{text-align:right}
+.shutter{width:64px;height:64px;flex:0 0 auto;border-radius:50%;border:2px solid rgba(255,255,255,.82);background:transparent;display:grid;place-items:center;transition:.14s}
+.shutter i{width:48px;height:48px;border-radius:50%;background:var(--red);box-shadow:0 0 18px rgba(236,31,54,.45);transition:transform .12s}
+.shutter:active i{transform:scale(.86)}
+.shutter.busy i{background:var(--amber);box-shadow:0 0 16px rgba(242,179,61,.5);transform:scale(.8)}
+.camerr{margin-top:10px;border:1px solid rgba(242,179,61,.38);border-left:3px solid var(--amber);border-radius:10px;background:rgba(242,179,61,.07);padding:9px 10px 10px}
+.camerr p{margin:0 0 8px;font-size:10.5px;line-height:1.55;color:var(--txt)}
+.camerr p em{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--amber);margin-bottom:3px}
+.fallback{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:9px;border:1px solid var(--red);background:var(--red-soft);color:var(--txt);font-size:12.5px;font-weight:700}
+.fallback:active{background:var(--red);color:#fff}
+.pstrip{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;min-width:0;scrollbar-width:none;-ms-overflow-style:none}
+.pstrip::-webkit-scrollbar{display:none}
+.pstrip .empty{flex:0 0 auto;padding:16px 2px;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--dim2)}
+.pthumb{position:relative;flex:0 0 auto;width:54px;height:54px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--panel2)}
+.pthumb img{display:block;width:100%;height:100%;object-fit:cover}
+.pthumb span{position:absolute;left:4px;bottom:3px;font-family:var(--mono);font-size:7px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 4px #000}
+.snapnote{display:none;margin-top:8px;font-size:10px;line-height:1.5;color:var(--dim);border-left:2px solid var(--line);padding-left:8px}
+.snapnote b{color:var(--txt);font-weight:600}
+.filecam{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.lb{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:#08090B;padding:calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom))}
+.lb.on{display:flex}
+.lb .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+.lb .top .f{font-family:var(--mono);font-size:9px;letter-spacing:.03em;color:var(--dim);line-height:1.5;word-break:break-all;min-width:0}
+.lb .top button{flex:0 0 auto;font-size:17px;color:var(--dim);padding:1px 6px}
+.lb .img{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.lb .img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 60px -24px #000}
+.lb .acts{display:flex;gap:8px;margin-top:11px}
+.lb .acts button{flex:1;padding:13px 8px;border-radius:11px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--txt)}
+.lb .acts button.primary{background:#fff;color:#0B0D10;border-color:#fff;font-weight:700}
+.lb .meta{margin-top:9px;font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;color:var(--dim2);text-align:center}
+.quickshoot{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.26);background:rgba(20,23,27,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;font-size:21px;box-shadow:0 14px 30px -14px #000;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
+.quickshoot.on{opacity:1;pointer-events:auto;transform:none}
+.quickshoot:active{background:var(--red)}
+.quickshoot i{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--red);color:#fff;font-style:normal;font-family:var(--mono);font-size:9px;line-height:18px;text-align:center;display:none}
+.quickshoot i.on{display:block}
+
+/* chrome handoff */
+.chromeCta{display:none;align-items:center;gap:11px;margin:12px 16px 0;padding:13px 14px;border-radius:14px;border:1px solid rgba(236,31,54,.55);background:linear-gradient(135deg,rgba(236,31,54,.22),rgba(236,31,54,.07));color:var(--txt);text-decoration:none;box-shadow:0 12px 28px -18px rgba(236,31,54,.85)}
+.chromeCta.on{display:flex}
+.chromeCta .ic{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:var(--red);display:grid;place-items:center;font-size:19px;box-shadow:0 0 18px rgba(236,31,54,.45)}
+.chromeCta .tx{min-width:0;flex:1}
+.chromeCta .tx b{display:block;font-size:14px;letter-spacing:-.01em;line-height:1.25}
+.chromeCta .tx small{display:block;margin-top:3px;font-size:10.5px;color:var(--dim);line-height:1.4}
+.chromeCta .ar{flex:0 0 auto;font-family:var(--mono);font-size:13px;color:var(--red)}
+.chromeCta:active{background:rgba(236,31,54,.32)}
+.chromeMini{display:none;margin-top:9px;padding:11px;border-radius:10px;border:1px solid rgba(236,31,54,.5);background:rgba(236,31,54,.1);color:var(--txt);font-size:12.5px;font-weight:700;text-align:center;text-decoration:none}
+.chromeMini.on{display:block}
+.chromeMini:active{background:var(--red);color:#fff}
+.camerr a.fallback{text-decoration:none;justify-content:center;margin-bottom:7px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="chromeCta" id="chromeCta" href="https://geckodonia-official.github.io/cam/" target="_blank" rel="noopener">
+    <span class="ic">📸</span>
+    <span class="tx"><b>크롬에서 바로 촬영하기</b><small>라이브 카메라 · 새 창(Chrome)에서 열림</small></span>
+    <span class="ar">↗</span>
+  </a>
+
+  <header class="hdr">
+    <div class="brand"><i></i><b>GECODONIA</b> STUDIO</div>
+    <div class="mode" id="hdrMode">Z30 · DX · LIVE</div>
+  </header>
+
+  <div class="ttl">
+    <h1>크레스티드게코 <em>촬영값 도우미</em></h1>
+    <p>자동 보정 없이 점을 살리는 값 · 기기는 자동 인식</p>
+  </div>
+
+  <div class="dev">
+    <div class="devbar">
+      <div class="devbadge" id="devBadge"><span class="d"></span><span id="devText">기기 인식 중</span></div>
+      <button class="zsw" id="zsw" data-act="z30" role="switch" aria-checked="false" aria-label="Z30 카메라 모드">
+        <span class="track"><i></i></span>Z30
+      </button>
+    </div>
+  </div>
+
+  <div class="baseline" id="baseline">
+    <div class="bl-top">
+      <span class="lab" id="baseLab">SUPER DALMATIAN BASELINE</span>
+      <span class="blchips"><i>AUTO OFF</i><i>SHARP 0</i><i>NR OFF</i><i id="bcRaw">RAW</i></span>
+    </div>
+    <p id="baseNote">점이 작아지거나 지워지지 않게 — 무보정·저샤프니스 기본</p>
+  </div>
+
+  <div class="rails">
+    <div class="rlab"><span>BASE MORPH</span><em>03</em></div>
+    <div class="rail" id="railA"></div>
+    <div class="rlab"><span>SUPER DALMATIAN</span><em>11 BASE COLORS</em></div>
+    <div class="rail" id="railB"></div>
+    <div class="rlab"><span>BASE COLOR REFERENCE</span><em>11색 · 탭하면 적용</em></div>
+    <div class="refrail" id="refrail"></div>
+  </div>
+
+  <main class="stage">
+    <div class="col-l finder">
+      <div class="vf" id="vf">
+        <div class="plate">
+          <div class="bgwrap" id="bgwrap"></div>
+          <div id="bokeh"></div>
+          <div class="scenefilt" id="scenefilt">
+            <svg class="gecko" id="gecko" viewBox="0 0 300 380" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <defs>
+                <linearGradient id="skin" x1="0.1" y1="0" x2="0.7" y2="1">
+                  <stop offset="0" stop-color="var(--base2)"/>
+                  <stop offset="1" stop-color="var(--base)"/>
+                </linearGradient>
+                <radialGradient id="washC" cx="50%" cy="45%" r="58%">
+                  <stop offset="0%" stop-color="var(--cream)" stop-opacity=".92"/>
+                  <stop offset="58%" stop-color="var(--cream)" stop-opacity=".62"/>
+                  <stop offset="100%" stop-color="var(--cream)" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="washO" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="var(--orange)" stop-opacity=".85"/>
+                  <stop offset="70%" stop-color="var(--orange)" stop-opacity=".4"/>
+                  <stop offset="100%" stop-color="var(--orange)" stop-opacity="0"/>
+                </radialGradient>
+                <filter id="washBlur" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4.5"/>
+                </filter>
+                <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="11"/>
+                </filter>
+                <clipPath id="skinClip">
+                  <ellipse cx="150" cy="200" rx="53" ry="61"/>
+                  <path d="M150,64 C188,64 210,88 211,116 C212,146 184,166 150,166 C116,166 88,146 89,116 C90,88 112,64 150,64 Z"/>
+                </clipPath>
+              </defs>
+
+              <ellipse cx="150" cy="248" rx="64" ry="76" fill="#000" opacity=".34" filter="url(#soft)"/>
+
+              <path d="M144,250 C140,282 130,300 134,316 C138,334 154,344 166,336 C176,329 171,316 161,319 C151,322 149,309 153,295 C157,279 159,264 159,250 Z" fill="url(#skin)"/>
+
+              <path d="M124,232 C106,242 90,250 74,258" stroke="url(#skin)" stroke-width="16" stroke-linecap="round" fill="none"/>
+              <path d="M176,232 C194,242 210,250 226,258" stroke="url(#skin)" stroke-width="16" stroke-linecap="round" fill="none"/>
+              <path d="M118,170 C102,158 88,150 76,144" stroke="url(#skin)" stroke-width="14" stroke-linecap="round" fill="none"/>
+              <path d="M182,170 C198,158 212,150 224,144" stroke="url(#skin)" stroke-width="14" stroke-linecap="round" fill="none"/>
+
+              <g stroke="var(--base)" stroke-width="3.2" stroke-linecap="round" opacity=".95">
+                <path d="M74,258 L58,252"/><path d="M74,258 L56,260"/><path d="M74,258 L60,270"/><path d="M74,258 L70,274"/>
+                <path d="M226,258 L242,252"/><path d="M226,258 L244,260"/><path d="M226,258 L240,270"/><path d="M226,258 L230,274"/>
+                <path d="M76,144 L60,136"/><path d="M76,144 L59,144"/><path d="M76,144 L64,154"/><path d="M76,144 L74,158"/>
+                <path d="M224,144 L240,136"/><path d="M224,144 L241,144"/><path d="M224,144 L236,154"/><path d="M224,144 L226,158"/>
+              </g>
+              <g fill="var(--base2)">
+                <circle cx="58" cy="252" r="2.4"/><circle cx="56" cy="260" r="2.4"/><circle cx="60" cy="270" r="2.4"/>
+                <circle cx="242" cy="252" r="2.4"/><circle cx="244" cy="260" r="2.4"/><circle cx="240" cy="270" r="2.4"/>
+                <circle cx="60" cy="136" r="2.2"/><circle cx="59" cy="144" r="2.2"/><circle cx="64" cy="154" r="2.2"/>
+                <circle cx="240" cy="136" r="2.2"/><circle cx="241" cy="144" r="2.2"/><circle cx="236" cy="154" r="2.2"/>
+              </g>
+
+              <ellipse cx="150" cy="200" rx="53" ry="61" fill="url(#skin)"/>
+              <path d="M150,64 C188,64 210,88 211,116 C212,146 184,166 150,166 C116,166 88,146 89,116 C90,88 112,64 150,64 Z" fill="url(#skin)"/>
+
+              <g fill="var(--base2)" opacity=".95">
+                <path d="M98,92 C88,84 76,78 62,76 C68,84 74,90 82,94 C76,98 72,104 70,110 C80,104 90,98 98,96 Z"/>
+                <path d="M202,92 C212,84 224,78 238,76 C232,84 226,90 218,94 C224,98 228,104 230,110 C220,104 210,98 202,96 Z"/>
+              </g>
+
+              <g id="pattern" clip-path="url(#skinClip)"></g>
+              <g id="spots" clip-path="url(#skinClip)"></g>
+              <g id="redspots" clip-path="url(#skinClip)" style="display:none"></g>
+
+              <g>
+                <circle cx="112" cy="112" r="16.5" fill="#0B0B0D"/>
+                <circle cx="188" cy="112" r="16.5" fill="#0B0B0D"/>
+                <circle cx="112" cy="112" r="16.5" fill="none" stroke="var(--base2)" stroke-width="2.6" opacity=".7"/>
+                <circle cx="188" cy="112" r="16.5" fill="none" stroke="var(--base2)" stroke-width="2.6" opacity=".7"/>
+                <ellipse cx="112" cy="112" rx="7.6" ry="11.4" fill="#17171A"/>
+                <ellipse cx="188" cy="112" rx="7.6" ry="11.4" fill="#17171A"/>
+                <ellipse cx="112" cy="112" rx="2.4" ry="8.4" fill="#000"/>
+                <ellipse cx="188" cy="112" rx="2.4" ry="8.4" fill="#000"/>
+                <circle cx="106.5" cy="105.5" r="3.2" fill="#fff" opacity=".9"/>
+                <circle cx="182.5" cy="105.5" r="3.2" fill="#fff" opacity=".9"/>
+                <circle cx="116" cy="119" r="1.7" fill="#fff" opacity=".4"/>
+                <circle cx="192" cy="119" r="1.7" fill="#fff" opacity=".4"/>
+                <path d="M97,100 C104,94 120,94 127,100" stroke="var(--base2)" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+                <path d="M173,100 C180,94 196,94 203,100" stroke="var(--base2)" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+              </g>
+
+              <g fill="#0B0B0D" opacity=".55">
+                <ellipse cx="143" cy="146" rx="2.1" ry="1.5"/>
+                <ellipse cx="157" cy="146" rx="2.1" ry="1.5"/>
+              </g>
+              <path d="M133,154 C142,160 158,160 167,154" stroke="#0B0B0D" stroke-width="1.8" fill="none" opacity=".4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="tintKelvin" id="tintK"></div>
+          <div class="tintMag" id="tintM"></div>
+          <div class="vign"></div>
+          <div class="hud">
+            <div class="tl">
+              <span class="rec"></span>
+              <span class="tag auto" id="hudIso">AUTO ISO 1600</span>
+            </div>
+            <div class="tr" id="hudTr">RAW · 20.9M<br><span id="hudLens">75mm eq</span></div>
+            <div class="bl"><span class="tag" id="hudShut">1/200</span></div>
+            <div class="br" id="hudBr">f/5.6</div>
+            <div class="focusbox"></div>
+            <div class="wchips" id="wchips"></div>
+          </div>
+          <div class="corner c1"></div><div class="corner c2"></div>
+          <div class="corner c3"></div><div class="corner c4"></div>
+        </div>
+        <video class="camfeed" id="camVideo" autoplay playsinline muted></video>
+      </div>
+
+      <div class="camrow">
+        <div class="camseg" role="group" aria-label="촬영 화면">
+          <button id="segCam" data-act="camOn">📸 카메라 켜기</button>
+          <button id="segSchem" class="on" data-act="camOff">도식 보기</button>
+        </div>
+        <div class="hw" id="hwBadge">도식 · 미리보기</div>
+      </div>
+
+      <div class="camctl">
+        <div class="side" id="camL"><b>도식</b>값 미리보기</div>
+        <button class="shutter" id="shutter" data-act="shoot" aria-label="촬영"><i></i></button>
+        <div class="side r" id="camR"><b>0컷</b>셔터 → 인앱 카메라</div>
+      </div>
+
+      <a class="chromeMini" id="chromeMini" href="https://geckodonia-official.github.io/cam/" target="_blank" rel="noopener">📸 크롬에서 바로 촬영하기 (라이브 카메라)</a>
+
+      <div id="camErr"></div>
+      <div class="pstrip" id="pstrip"></div>
+      <div class="snapnote" id="snapNote"></div>
+
+      <div class="vfdata">
+        <div><span id="labA">SHUTTER</span><b id="dA">1/200</b></div>
+        <div><span id="labB">APERTURE</span><b id="dB">f/5.6</b></div>
+        <div id="dEvCell"><span>EXPO COMP</span><b id="dEv">0.0</b></div>
+        <div><span id="labD">WB</span><b id="dWb">5600K</b></div>
+      </div>
+
+      <div class="meter" aria-hidden="true">
+        <span class="sc l">−2</span><span class="sc r">+2</span>
+        <div class="trk"></div>
+        <div class="zn dk" id="mzD"></div>
+        <div class="zn cl" id="mzC"></div>
+        <div class="mark" id="mMark"></div>
+      </div>
+    </div>
+
+    <div class="col-r">
+
+      <div class="mhead">
+        <div class="big" id="bigSw"></div>
+        <div class="txt">
+          <h2 id="mName">트라이</h2>
+          <div class="en" id="mEn">Tri-color</div>
+        </div>
+        <div class="st" id="mState"><b>기준값</b>기본 프리셋</div>
+      </div>
+
+      <div class="rsseg" id="rsseg">
+        <button data-act="rs" data-val="0">레드스팟 없음</button>
+        <button data-act="rs" data-val="1"><i></i>레드스팟 있음</button>
+      </div>
+
+      <section class="card" id="cardF"></section>
+
+      <section class="card">
+        <div class="card-h"><h3>Exposure</h3><span class="v" id="evHint">EV −2.0 … +2.0 · 1/3스텝</span></div>
+        <div class="evrow">
+          <button class="evbtn" data-act="ev" data-val="-">−</button>
+          <div class="evmid">
+            <div class="evval" id="evVal">0.0</div>
+            <div class="evsub" id="evSub">MIDDLE GREY</div>
+          </div>
+          <button class="evbtn" data-act="ev" data-val="+">+</button>
+        </div>
+        <input class="ev" type="range" id="evRange" min="0" max="12" step="1" aria-label="노출 보정">
+        <div class="evticks" id="evTicks"></div>
+      </section>
+
+      <div id="devCards"></div>
+
+      <section class="card">
+        <div class="card-h"><h3>Field Steps</h3><span class="v" id="stepDev">Z30</span></div>
+        <div class="steps" id="steps"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Set-up & Tips</h3><span class="v">현장</span></div>
+        <div class="tips">
+          <div class="tip"><div class="ic">☀</div><div class="bd"><em>LIGHT</em><p id="tipLight"></p></div></div>
+          <div class="tip"><div class="ic">▤</div><div class="bd"><em>BACKDROP</em><p id="tipBg"></p></div></div>
+          <div class="tip"><div class="ic">◎</div><div class="bd"><em>SPOTS</em><p id="tipSpots"></p></div></div>
+          <div class="tip" id="rsTip" style="display:none"><div class="ic">●</div><div class="bd"><em>RED SPOT MODE</em><p id="tipRs">레드스팟 경계·발색 보존 — −0.3 EV / 채도 −1 / 5200–5400K 유지</p></div></div>
+          <div class="tip warn"><div class="ic">!</div><div class="bd"><em>WATCH</em><p id="tipWarn"></p></div></div>
+          <div class="tip"><div class="ic">◉</div><div class="bd"><em>LIVE CHECK</em><div class="live ok" id="live"><i></i><span id="liveText">노출·심도 균형 양호</span></div></div></div>
+        </div>
+      </section>
+
+      <div class="save">
+        <div class="state"><i></i><span id="saveText">저장됨</span><em id="saveDiff"></em></div>
+        <button data-act="reset">기본값 복원</button>
+      </div>
+
+      <div class="foot" id="foot"></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<button class="quickshoot" id="quickshoot" data-act="shoot" aria-label="바로 촬영">📷<i id="qsCount"></i></button>
+
+<input class="filecam" type="file" id="fileCam" accept="image/*" capture="environment" aria-label="사진 불러오기 (앨범/카메라)">
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="촬영한 사진">
+  <div class="top">
+    <div class="f" id="lbName"></div>
+    <button data-act="lbClose" aria-label="닫기">✕</button>
+  </div>
+  <div class="img"><img id="lbImg" alt="촬영한 사진"></div>
+  <div class="acts">
+    <button class="primary" data-act="save">💾 사진 저장</button>
+    <button data-act="share">공유</button>
+  </div>
+  <div class="meta" id="lbMeta"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var FZ = ['2.8','3.5','4.0','5.6','8.0','11','16'];
+  var FP = ['1.4','2.0','2.8','4.0','5.6','8.0','11','16'];
+  var EVS = [-2,-1.7,-1.3,-1,-0.7,-0.3,0,0.3,0.7,1,1.3,1.7,2];
+
+  var DEV = {
+    iphone:{key:'iphone', name:'아이폰', sub:'iPhone', fLabel:'가상 심도', fNote:'인물 모드 f/1.4–f/16', steps:FP, cols:4,
+      hudTag:'PRO RAW', hudTr:'48MP · HEIF', lensF:{'1x':'24mm','2x':'48mm'}, br:function(f){return '가상 f/'+f;},
+      how:['설정 → 카메라 → 보정 유지 OFF · 렌즈 보정 최소','ProRAW ON · 사진 스타일은 ‘표준’ 고정','탭 초점 + 태양 아이콘 EV만 · 야간모드 해제'],
+      foot:'<b>아이폰</b> · 2x(48mm) 인물 모드 · ProRAW(무보정) · 샤프니스 가공 없음'},
+    galaxy:{key:'galaxy', name:'갤럭시', sub:'Galaxy', fLabel:'심도 가이드', fNote:'Pro 모드 · 배경 흐림', steps:FP, cols:4,
+      hudTag:'PRO · AUTO', hudTr:'RAW · 50MP', lensF:{'2x':'광각 크롭','3x':'69mm'}, br:function(f){return '배경흐림 f/'+f;},
+      how:['카메라 설정 → 장면별 최적 촬영 OFF','Pro 모드 또는 Expert RAW · ISO 자동/셔터/WB 직접','갤러리 자동 리마스터·필터 금지 (잔점 날아감)'],
+      foot:'<b>갤럭시</b> · Pro 모드 · Expert RAW · 장면 최적화 OFF · 조리개 고정'},
+    z30:{key:'z30', name:'카메라', sub:'Z30', fLabel:'조리개', fNote:'f/2.8–f/16', steps:FZ, cols:7,
+      hudTag:'AUTO ISO', hudTr:'RAW · 20.9M', lensF:{'75':'75mm eq'}, br:function(f){return 'f/'+f;},
+      how:['M 모드 · ISO 자동 · RAW(NEF)+JPEG 저장','픽처컨트롤 Neutral/Standard · 샤프니스 0','액티브 D-Lighting OFF · 하이라이트 측광'],
+      foot:'<b>Z30(DX)</b> · 50mm(75mm 환산) · 25–35cm · ISO 자동 · ADL OFF'}
+  };
+  var DEVS = ['iphone','galaxy','z30'];
+
+  var DOFZ = {
+    '2.8':{lead:'눈 하나만', sub:'눈만 선명 · 크레스트 흐림', mm:'≈3.4mm'},
+    '3.5':{lead:'눈·주둥이', sub:'얼굴 앞쪽만 선명', mm:'≈4.2mm'},
+    '4.0':{lead:'눈가 중심', sub:'눈가 중심 · 볼 흐림', mm:'≈4.8mm'},
+    '5.6':{lead:'두상 전체', sub:'두상 전체 · 목부터 흐림', mm:'≈6.7mm'},
+    '8.0':{lead:'두상 + 어깨', sub:'두상과 어깨까지 선명', mm:'≈9.6mm'},
+    '11':{lead:'전신까지', sub:'체형·전신 촬영용', mm:'≈13mm'},
+    '16':{lead:'최대 심도', sub:'회절로 선예도 저하', mm:'≈19mm'}
+  };
+  var DOFP = {
+    '1.4':{lead:'보케 최대', sub:'배경이 완전히 날아감', mm:'인물 모드'},
+    '2.0':{lead:'보케 강함', sub:'배경 부드럽게 정리', mm:'인물 모드'},
+    '2.8':{lead:'보케 자연', sub:'두상 강조 · 판매사진 기본', mm:'인물 모드'},
+    '4.0':{lead:'균형', sub:'두상 + 어깨까지', mm:'인물 모드'},
+    '5.6':{lead:'심도 넓게', sub:'앞다리·가슴까지', mm:'인물 모드'},
+    '8.0':{lead:'전신', sub:'체형 촬영에 적합', mm:'인물 모드'},
+    '11':{lead:'최대 심도', sub:'배경까지 또렷', mm:'인물 모드'},
+    '16':{lead:'배경까지 선명', sub:'스튜디오 배경 보일 때', mm:'인물 모드'}
+  };
+
+  var MORPHS = [
+  {id:'tricolor', name:'트라이', en:'Tri-color', pattern:'harlequin', spots:16,
+   base:'#3B2A22', base2:'#57402E', cream:'#EAD9B6', orange:'#C96A2E', spot:'#140F0C',
+   bg1:'#24272C', bg2:'#131519',
+   light:'5500–5600K 확산광 2등을 45°로. 정면 직광은 크림을 태웁니다.',
+   bgTip:'뉴트럴 그레이(18%). 크림과 오렌지가 배경에 먹히지 않는 유일한 조합입니다.',
+   warn:'크림이 하얗게 날아가면 오렌지도 같이 죽어요. 노출은 오렌지 기준으로 맞추고 크림은 살짝 눌러 두세요.',
+   D:{
+    iphone:{f:'2.8', ev:0, lens:'2x', style:'리치 워머', tone:'따뜻함 +10 · 하이라이트 −15', raw:1, clip:0.7, dark:-1.0,
+      note:'2x 인물 모드로 크림과 오렌지를 분리. 하이라이트를 −15로 눌러 크림 경계 보존.'},
+    galaxy:{f:'2.8', ev:0, lens:'3x', cap:1600, wb:5500, tint:1, shutter:'1/125', tone:'내추럴 · 채도 −5', clip:0.7, dark:-1.0,
+      note:'장면 최적화 OFF. 3x로 30cm 거리를 확보하면 크림 패턴이 뭉개지지 않습니다.'},
+    z30:{f:'5.6', ev:0, cap:1600, wb:5600, tint:2, shutter:'1/200', pic:{con:1,sat:1,sharp:0}, clip:0.9, dark:-1.0,
+      note:'크림 하이라이트를 보며 EV를 1/3스텝으로 미세 조정.'}
+   }},
+
+  {id:'axanthic', name:'아잔틱', en:'Axanthic', pattern:'clean', spots:12,
+   base:'#6E6E73', base2:'#85858C', cream:'#B9B9BF', orange:'#7A7A80', spot:'#3A3A41',
+   bg1:'#23262B', bg2:'#101216',
+   light:'5300K 뉴트럴 · CRI 95+. 색이 없는 개체라 조명 색이 그대로 틴트가 됩니다.',
+   bgTip:'중간 회색 또는 짙은 슬레이트. 베이스와 명도 차를 줘야 실루엣이 삽니다.',
+   warn:'아잔틱은 채도를 올려도 색이 돌아오지 않고 노이즈만 늘어요. WB는 뉴트럴 고정, 채도는 0.',
+   D:{
+    iphone:{f:'4.0', ev:0.3, lens:'1x', style:'스탠다드', tone:'온도 0 · 틴트 +2', raw:1, clip:0.5, dark:-0.7,
+      note:'1x 접사로 무늬 디테일. 스타일은 건드리지 말고 온도 0을 유지하세요.'},
+    galaxy:{f:'4.0', ev:0.3, lens:'3x', cap:1600, wb:5300, tint:0, shutter:'1/125', tone:'내추럴 · 채도 0', clip:0.5, dark:-0.7,
+      note:'조명 색이 그대로 찍히는 개체 — WB 5300K 고정, 채도는 손대지 않습니다.'},
+    z30:{f:'5.6', ev:0.3, cap:1600, wb:5300, tint:0, shutter:'1/200', pic:{con:0,sat:0,sharp:0}, clip:0.6, dark:-0.8,
+      note:'회색 베이스는 노출 부족하면 초록/마젠타로 뜹니다. EV +0.3 유지.'}
+   }},
+
+  {id:'lilywhite', name:'릴리화이트', en:'Lily White', pattern:'white', spots:8,
+   base:'#E7E2DA', base2:'#F8F5EF', cream:'#FFFDF8', orange:'#E3C9A6', spot:'#2C2823',
+   bg1:'#26292E', bg2:'#131519',
+   light:'디퓨저 필수. 정면광을 세게 넣으면 흰색이 통째로 날아갑니다.',
+   bgTip:'차콜 그레이. 흰 베이스와 경계를 만들고 배경 반사까지 줄여 줍니다.',
+   warn:'릴리화이트는 흰색 자체가 하이라이트예요. −0.3에서 시작해 히스토그램 오른쪽 끝을 비워 두세요.',
+   D:{
+    iphone:{f:'4.0', ev:-0.7, lens:'2x', style:'스탠다드', tone:'온도 −5 · 하이라이트 −25', raw:1, clip:0.0, dark:-1.4,
+      note:'아이폰은 흰색을 밝게 뽑아요. −0.7에서 시작, 야간모드 해제 — 하이라이트는 현상에서 −25.'},
+    galaxy:{f:'4.0', ev:-0.7, lens:'3x', cap:1600, wb:5400, tint:2, shutter:'1/160', tone:'내추럴 · 채도 −10 · 하이라이트 −20', clip:0.0, dark:-1.4,
+      note:'장면 최적화가 흰색을 더 태우니 반드시 OFF. 노출은 −0.7부터.'},
+    z30:{f:'8.0', ev:-0.3, cap:1600, wb:5400, tint:3, shutter:'1/250', pic:{con:-1,sat:-1,sharp:0}, clip:0.2, dark:-1.2,
+      note:'하이라이트 웨이티드 측광으로 재고 EV −0.3. 대비를 낮춰야 흰색 계조가 남습니다.'}
+   }},
+
+  {id:'sd_pale', name:'슈퍼달마시안 · 페일옐로우', short:'페일옐로우', en:'Super Dalmatian · Pale Yellow', pattern:'dal', spots:88,
+   base:'#E7D48E', base2:'#F4E8B7', cream:'#FFF7DA', orange:'#EBD79F', spot:'#16130F',
+   bg1:'#22252A', bg2:'#121418',
+   light:'5500K 상단 확산광 + 정면 약한 필. 스팟 경계가 살아납니다.',
+   bgTip:'웜그레이 또는 짙은 올리브. 옐로우와 명도가 붙으면 개체가 사라집니다.',
+   warn:'페일옐로우는 밝아서 배경과 붙기 쉬워요. 배경을 한 단 어둡게 두고 EV +0.3까지만.',
+   D:{
+    iphone:{f:'2.8', ev:0.3, lens:'2x', style:'리치 워머', tone:'따뜻함 +8', raw:1, clip:0.6, dark:-1.0,
+      note:'2x 인물 모드로 담고, 색은 현상(ProRAW)에서 리치 워머 톤으로 — 촬영은 표준 고정.'},
+    galaxy:{f:'2.8', ev:0.3, lens:'3x', cap:1600, wb:5500, tint:1, shutter:'1/125', tone:'내추럴 · 채도 −5', clip:0.6, dark:-1.0,
+      note:'삼성 기본 처리는 노랑을 과하게 올립니다. 채도 −5, 장면 최적화 OFF.'},
+    z30:{f:'8.0', ev:0.3, cap:1600, wb:5500, tint:2, shutter:'1/200', pic:{con:1,sat:1,sharp:0}, clip:0.8, dark:-1.0,
+      note:'배경을 한 단 어둡게 두고 EV +0.3에서 스팟 경계를 확인.'}
+   }},
+
+  {id:'sd_yellow', name:'슈퍼달마시안 · 옐로우', short:'옐로우', en:'Super Dalmatian · Yellow', pattern:'dal', spots:90,
+   base:'#E2B93B', base2:'#F3D660', cream:'#FFF0B8', orange:'#E8C34F', spot:'#16130F',
+   bg1:'#22252A', bg2:'#121418',
+   light:'5500K 확산광. 노란 반사판·노란 벽은 절대 금지.',
+   bgTip:'뉴트럴 그레이. 배경에 노랑이 반사되면 스팟이 흐려집니다.',
+   warn:'강한 옐로우는 채도 +1에서 바로 클리핑돼요. 채도 0에서 대비로만 밀어 주세요.',
+   D:{
+    iphone:{f:'2.8', ev:0, lens:'2x', style:'스탠다드', tone:'채도 −10 · 하이라이트 −15', raw:1, clip:0.4, dark:-1.0,
+      note:'화면 단계에서 채도를 올리면 옐로우가 즉시 터집니다. 표준 고정 + 현상에서 채도 −10.'},
+    galaxy:{f:'2.8', ev:0, lens:'3x', cap:1600, wb:5500, tint:1, shutter:'1/125', tone:'내추럴 · 채도 −10', clip:0.4, dark:-1.0,
+      note:'Expert RAW로 찍어야 옐로우 디테일이 남습니다. 채도 −10 고정.'},
+    z30:{f:'8.0', ev:0, cap:1600, wb:5500, tint:2, shutter:'1/200', pic:{con:1,sat:0,sharp:0}, clip:0.6, dark:-1.0,
+      note:'채도 0 · 대비 +1로만. 히스토그램 오른쪽 5%를 남기세요.'}
+   }},
+
+  {id:'sd_hypoyellow', name:'슈퍼달마시안 · 하이포옐로우', short:'하이포옐로우', en:'Super Dalmatian · Hypo Yellow', pattern:'dal', spots:84,
+   base:'#EBD79F', base2:'#F8EAC6', cream:'#FFFAE6', orange:'#F0DFB2', spot:'#4A4033',
+   bg1:'#23262B', bg2:'#121418',
+   light:'5600K 약한 필광. 대비를 살짝 올려 스팟을 세우는 게 핵심.',
+   bgTip:'미디엄 그레이. 너무 밝은 배경은 하이포 베이스를 더 옅게 만듭니다.',
+   warn:'하이포는 점이 옅게 떠요. 채도 대신 대비 +2로 스팟을 세우고, 점이 회색으로 뜨면 EV를 내리세요.',
+   D:{
+    iphone:{f:'2.8', ev:0.3, lens:'1x', style:'리치 콘트라스트', tone:'대비 +10 · 채도 −5', raw:1, clip:0.5, dark:-1.0,
+      note:'1x 접사로 옅은 스팟을 담고, 점은 현상에서 대비로만 세웁니다(샤프니스 금지).'},
+    galaxy:{f:'2.8', ev:0.3, lens:'3x', cap:1600, wb:5600, tint:2, shutter:'1/125', tone:'내추럴 · 대비 +10 · 채도 −5', clip:0.5, dark:-1.0,
+      note:'하이포는 색보다 대비 싸움. 채도 −5, 대비 +10으로 점만 살립니다.'},
+    z30:{f:'8.0', ev:0.3, cap:1600, wb:5600, tint:3, shutter:'1/200', pic:{con:2,sat:-1,sharp:0}, clip:0.7, dark:-1.0,
+      note:'대비 +2, 채도 −1. 스팟이 회색으로 뜨면 EV를 −0.3 내리세요.'}
+   }},
+
+  {id:'sd_cicle', name:'슈퍼달마시안 · 시클', short:'시클', en:'Super Dalmatian · Creamsicle', pattern:'dal', spots:86,
+   base:'#F0C79A', base2:'#FBDDBA', cream:'#FFF3E2', orange:'#F3C89C', spot:'#171310',
+   bg1:'#23262B', bg2:'#121418',
+   light:'5600K 45° 확산 2등. 그림자를 최소화해 크림 오렌지를 고르게.',
+   bgTip:'살짝 푸른 쿨그레이. 크림오렌지의 핑크 캐스트를 상쇄합니다.',
+   warn:'시클(크림 오렌지)은 틴트가 밀리면 얼굴이 핑크로 떠요. 볼·옆구리를 매 컷 확인하세요.',
+   D:{
+    iphone:{f:'2.8', ev:0, lens:'2x', style:'리치 워머', tone:'따뜻함 +6 · 틴트 +6', raw:1, clip:0.4, dark:-1.0,
+      note:'따뜻함 +6·틴트 +6이 크림오렌지의 기준. 볼이 분홍으로 뜨면 틴트를 줄이세요.'},
+    galaxy:{f:'2.8', ev:0, lens:'3x', cap:1600, wb:5600, tint:3, shutter:'1/125', tone:'내추럴 · 채도 −5 · 틴트 M+3', clip:0.4, dark:-1.0,
+      note:'G-M 슬라이더를 M+3에 두고 볼 색을 확인. 장면 최적화 OFF.'},
+    z30:{f:'8.0', ev:0.3, cap:1600, wb:5600, tint:4, shutter:'1/200', pic:{con:1,sat:0,sharp:0}, clip:0.6, dark:-1.0,
+      note:'틴트 M+4 상한. 얼굴 핑크가 과하면 −1 내리고 WB는 5600K 유지.'}
+   }},
+
+  {id:'sd_robuster', name:'슈퍼달마시안 · 로부스터', short:'로부스터', en:'Super Dalmatian · Robuster', pattern:'dal', spots:82,
+   base:'#B99A6B', base2:'#CDB187', cream:'#EFE0C4', orange:'#C8A87A', spot:'#151210',
+   bg1:'#22252A', bg2:'#111317',
+   light:'5500K 대형 소프트박스를 위에서. 체형 그림자가 덩치를 만들어 줍니다.',
+   bgTip:'짙은 그레이. 개체를 살짝 띄워 촬영하면 다리까지 분리됩니다.',
+   warn:'로부스터는 체형이 상품성이에요. 심도를 끝까지 조여 두상·등·다리까지 담으세요.',
+   D:{
+    iphone:{f:'8.0', ev:0, lens:'2x', style:'스탠다드', tone:'선명도 +10 · 대비 +5', raw:0, clip:0.6, dark:-1.0,
+      note:'인물 모드 f/8로 전신 심도. ProRAW보다 HEIF가 오히려 깔끔합니다.'},
+    galaxy:{f:'8.0', ev:0, lens:'3x', cap:1600, wb:5500, tint:1, shutter:'1/125', tone:'내추럴 · 선명도 +5', clip:0.6, dark:-1.0,
+      note:'3x 망원 + f/8 상당으로 체형 왜곡 없이. 선명도 +5면 충분.'},
+    z30:{f:'11', ev:0, cap:1600, wb:5500, tint:2, shutter:'1/200', pic:{con:1,sat:1,sharp:0}, clip:0.7, dark:-1.0,
+      note:'f/11로 두상·등·다리까지 심도 확보. 회절 보이면 f/8로 한 단.'}
+   }},
+
+  {id:'sd_orange', name:'슈퍼달마시안 · 오렌지', short:'오렌지', en:'Super Dalmatian · Orange', pattern:'dal', spots:88,
+   base:'#E07A2B', base2:'#F09A45', cream:'#FFD9A8', orange:'#E07A2B', spot:'#171310',
+   bg1:'#22252A', bg2:'#121418',
+   light:'5400K · CRI 95+ 확산광. 오렌지는 조명 색에 가장 민감합니다.',
+   bgTip:'뉴트럴 그레이. 오렌지 배경은 개체 색을 통째로 끌어올려 버립니다.',
+   warn:'오렌지는 채도 +1에서 이미 터져요. 히스토그램 오른쪽 5%를 남기고 채도는 건드리지 마세요.',
+   D:{
+    iphone:{f:'2.8', ev:-0.3, lens:'2x', style:'스탠다드', tone:'채도 −15 · 하이라이트 −15', raw:1, clip:0.2, dark:-1.0,
+      note:'아이폰 기본 처리가 오렌지를 밀어 올려요. 채도 −15로 시작.'},
+    galaxy:{f:'2.8', ev:-0.3, lens:'3x', cap:1600, wb:5400, tint:2, shutter:'1/125', tone:'내추럴 · 채도 −15', clip:0.2, dark:-1.0,
+      note:'삼성 특유의 오렌지 과포화 — 채도 −15, 선명도 −5, 장면 최적화 OFF.'},
+    z30:{f:'8.0', ev:0, cap:1600, wb:5400, tint:3, shutter:'1/200', pic:{con:1,sat:0,sharp:0}, clip:0.4, dark:-1.0,
+      note:'EV 0에서 오른쪽 5%를 비우고 채도는 0 유지.'}
+   }},
+
+  {id:'sd_red', name:'슈퍼달마시안 · 레드', short:'레드', en:'Super Dalmatian · Red', pattern:'dal', spots:92,
+   base:'#B8321F', base2:'#D1482C', cream:'#F6C9AE', orange:'#C04227', spot:'#150F0D',
+   bg1:'#212429', bg2:'#111317',
+   light:'5500K 고정. 붉은 조명·붉은 반사판은 레드 채널을 먼저 태웁니다.',
+   bgTip:'뉴트럴 그레이 또는 차콜. 배경 반사를 줄이는 게 채도 유지의 핵심.',
+   warn:'레드는 R 채널이 먼저 클리핑돼요. −0.3에서 시작하고 레드 디테일이 사라지면 채도를 더 빼세요.',
+   D:{
+    iphone:{f:'2.8', ev:-0.7, lens:'2x', style:'리치 콘트라스트', tone:'채도 −10 · 하이라이트 −25', raw:1, clip:0.1, dark:-1.4,
+      note:'−0.7 + 하이라이트 −25. 레드가 주황으로 뜨면 따뜻함을 −5.'},
+    galaxy:{f:'2.8', ev:-0.7, lens:'3x', cap:1600, wb:5400, tint:1, shutter:'1/160', tone:'내추럴 · 채도 −15 · 선명도 −5', clip:0.1, dark:-1.4,
+      note:'삼성은 레드를 특히 과포화. 채도 −15, 선명도 −5, Expert RAW 권장.'},
+    z30:{f:'8.0', ev:-0.3, cap:1600, wb:5400, tint:2, shutter:'1/250', pic:{con:1,sat:-1,sharp:0}, clip:0.3, dark:-1.0,
+      note:'EV −0.3 · 채도 −1. 레드 디테일이 사라지면 채도를 한 단 더.'}
+   }},
+
+  {id:'sd_redhypo', name:'슈퍼달마시안 · 레드하이포', short:'레드하이포', en:'Super Dalmatian · Red Hypo', pattern:'dal', spots:86,
+   base:'#C65440', base2:'#DC7A5F', cream:'#F8D7C2', orange:'#CD6449', spot:'#3A2A22',
+   bg1:'#22252A', bg2:'#111317',
+   light:'5500K 확산광 + 흰 반사판으로 그림자를 들어올리세요.',
+   bgTip:'미디엄 그레이. 어두운 배경은 하이포 색을 회색으로 만듭니다.',
+   warn:'하이포 레드는 채도로 밀면 회색으로 뜨고 대비로 밀면 살아나요. 대비로 승부하세요.',
+   D:{
+    iphone:{f:'2.8', ev:-0.3, lens:'2x', style:'리치 콘트라스트', tone:'대비 +15 · 채도 −10', raw:1, clip:0.3, dark:-1.0,
+      note:'하이포 레드는 현상에서 대비로 살립니다. 채도 −10, 샤프니스는 올리지 마세요.'},
+    galaxy:{f:'2.8', ev:-0.3, lens:'3x', cap:1600, wb:5500, tint:1, shutter:'1/160', tone:'내추럴 · 대비 +10 · 채도 −10', clip:0.3, dark:-1.0,
+      note:'대비 +10으로 색을 세우고 채도는 낮게. 장면 최적화 OFF.'},
+    z30:{f:'8.0', ev:0, cap:1600, wb:5500, tint:2, shutter:'1/250', pic:{con:2,sat:-1,sharp:0}, clip:0.5, dark:-1.0,
+      note:'대비 +2 · 채도 −1. EV는 0에서 시작.'}
+   }},
+
+  {id:'sd_solar', name:'슈퍼달마시안 · 솔라레드', short:'솔라레드', en:'Super Dalmatian · Solar Red', pattern:'dal', spots:92,
+   base:'#D33A22', base2:'#EE6034', cream:'#FFD2B0', orange:'#DC4B26', spot:'#1A100C',
+   bg1:'#212429', bg2:'#101215',
+   light:'5300K 약한 확산광. 강한 광은 솔라레드를 주황으로 태워 버립니다.',
+   bgTip:'짙은 차콜. 밝은 배경은 하이라이트를 앞당깁니다.',
+   warn:'솔라레드는 밝은 레드라 하이라이트가 가장 먼저 날아가요. −0.7, 채도 −2로 시작하세요.',
+   D:{
+    iphone:{f:'2.8', ev:-1.0, lens:'2x', style:'스탠다드', tone:'노출 −0.3 · 채도 −20', raw:1, clip:-0.2, dark:-1.7,
+      note:'−1.0에서 시작. 하이라이트가 살아나면 −0.7까지 올리세요.'},
+    galaxy:{f:'2.8', ev:-1.0, lens:'3x', cap:1600, wb:5300, tint:1, shutter:'1/160', tone:'내추럴 · 채도 −20', clip:-0.2, dark:-1.7,
+      note:'채도 −20 · 장면 최적화 OFF · Expert RAW. 삼성은 이 색을 주황으로 밀어요.'},
+    z30:{f:'8.0', ev:-0.7, cap:1600, wb:5300, tint:2, shutter:'1/250', pic:{con:1,sat:-2,sharp:0}, clip:0.1, dark:-1.2,
+      note:'EV −0.7 · 채도 −2. 히스토그램 오른쪽이 비었는지 매 컷 확인.'}
+   }},
+
+  {id:'sd_grapefruit', name:'슈퍼달마시안 · 레드자몽', short:'레드자몽', en:'Super Dalmatian · Red Grapefruit', pattern:'dal', spots:88,
+   base:'#C9455A', base2:'#E0687A', cream:'#FBD3D8', orange:'#D25A6B', spot:'#1A1012',
+   bg1:'#22252A', bg2:'#111317',
+   light:'5400K 확산광 + 정면 약한 필. 핑크가 도는지 매 컷 확인.',
+   bgTip:'쿨그레이. 핑크 캐스트를 배경 쪽에서 먼저 정리해 줍니다.',
+   warn:'레드자몽은 레드와 핑크 경계예요. 틴트로 핑크를 잡고, 볼이 분홍으로 뜨면 한 단 내리세요.',
+   D:{
+    iphone:{f:'2.8', ev:-0.7, lens:'2x', style:'리치 워머', tone:'틴트 +10 · 채도 −10', raw:1, clip:0.2, dark:-1.4,
+      note:'틴트 +10으로 자몽 톤 유지. 볼이 분홍으로 뜨면 틴트를 −5.'},
+    galaxy:{f:'2.8', ev:-0.7, lens:'3x', cap:1600, wb:5400, tint:3, shutter:'1/160', tone:'내추럴 · 틴트 M+3 · 채도 −10', clip:0.2, dark:-1.4,
+      note:'G-M을 M+3에 두고, 채도 −10. 핑크가 과하면 M+2로.'},
+    z30:{f:'8.0', ev:-0.3, cap:1600, wb:5400, tint:4, shutter:'1/250', pic:{con:1,sat:-1,sharp:0}, clip:0.4, dark:-1.0,
+      note:'틴트 M+4 · EV −0.3. 자몽은 핑크가 조금만 넘어도 다른 색이 됩니다.'}
+   }},
+
+  {id:'sd_darkred', name:'슈퍼달마시안 · 다크레드', short:'다크레드', en:'Super Dalmatian · Dark Red', pattern:'dal', spots:96,
+   base:'#6E1A14', base2:'#8E2C1F', cream:'#C99A88', orange:'#7A2318', spot:'#0E0908',
+   bg1:'#23262B', bg2:'#121418',
+   light:'5200K 측광 + 흰 반사판. 암부를 채워야 스팟이 베이스에서 떨어집니다.',
+   bgTip:'중간 회색. 어두운 배경은 다크레드의 암부를 더 죽입니다.',
+   warn:'다크레드는 암부가 곧 정보예요. EV를 올려 들고, 셔터를 확보한 뒤 ISO 상한을 열어 두세요.',
+   D:{
+    iphone:{f:'2.0', ev:0.7, lens:'1x', style:'리치 콘트라스트', tone:'노출 +0.3 · 그림자 +25', raw:1, clip:1.1, dark:-0.5,
+      note:'1x 접사로 광량을 확보하고 그림자 +25. 2x는 어두워서 노이즈가 올라옵니다.'},
+    galaxy:{f:'2.0', ev:0.7, lens:'3x', cap:3200, wb:5200, tint:1, shutter:'1/125', tone:'내추럴 · 그림자 +20 · 채도 −5', clip:1.1, dark:-0.5,
+      note:'ISO 상한 3200, 셔터 1/125 유지. 그림자 +20으로 암부를 세웁니다.'},
+    z30:{f:'8.0', ev:0.7, cap:3200, wb:5200, tint:2, shutter:'1/200', pic:{con:2,sat:-1,sharp:0}, clip:1.2, dark:-0.6,
+      note:'EV +0.7 · ISO 상한 3200. 반사판으로 암부를 채우면 노이즈를 줄일 수 있어요.'}
+   }}
+  ];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { id: MORPHS[0].id, dev: 'z30', auto: 'z30', force: false };
+  var cfg = null;
+
+  /* 이 페이지가 이미 웹(외부 브라우저)에 올라가 있으면 크롬 안내는 숨긴다 */
+  var CAM_URL = 'https://geckodonia-official.github.io/cam/';
+  var WEB_HOST = /(^|\.)geckodonia-official\.github\.io$|(^|\.)geckodonia\.com$/i.test(location.hostname || '');
+  function showChromeCta(){
+    if(WEB_HOST) return;
+    var b = $('chromeCta'), m = $('chromeMini');
+    if(b) b.classList.add('on');
+    if(m) m.classList.add('on');
+  }
+
+  function detectDevice(){
+    var ua = navigator.userAgent || '';
+    if(/iPhone|iPod/i.test(ua)) return 'iphone';
+    if(/iPad/i.test(ua)) return 'iphone';
+    if(/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return 'iphone'; // iPadOS
+    if(/Android/i.test(ua)) return 'galaxy';
+    return 'z30';
+  }
+
+  function badgeText(){
+    if(state.dev === 'z30'){
+      if(state.auto === 'z30') return '🖥 데스크톱 · Z30 자동';
+      return '🎛 Z30 · 스튜디오 수동';
+    }
+    return state.dev === 'iphone' ? '📱 iPhone 자동 인식' : '📱 Galaxy(Android) 자동 인식';
+  }
+
+  function morph(){ for(var i=0;i<MORPHS.length;i++){ if(MORPHS[i].id===state.id) return MORPHS[i]; } return MORPHS[0]; }
+  /* 레드스팟은 슈퍼달마시안 계열에서만 의미가 있음 — 다른 모프에서는 토글 자체를 숨김 */
+  function rsAllowed(){ return state.id.indexOf('sd_') === 0; }
+  function spec(){ return morph().D[state.dev]; }
+  function cfgKey(){ return 'gch.cfg.' + state.dev + '.' + state.id; }
+
+  function clampEv(v){
+    var best = EVS[0], d = 9;
+    for(var i=0;i<EVS.length;i++){ var dd = Math.abs(EVS[i]-v); if(dd<d){ d=dd; best=EVS[i]; } }
+    return best;
+  }
+  function loadCfg(){
+    var s = spec();
+    var out = { f:s.f, ev:s.ev, cap:s.cap || 1600, lens:s.lens || '2x', rs:false };
+    try{
+      var raw = localStorage.getItem(cfgKey());
+      if(raw){
+        var o = JSON.parse(raw);
+        var dev = DEV[state.dev];
+        if(o && dev.steps.indexOf(o.f) > -1) out.f = o.f;
+        if(o && typeof o.ev === 'number') out.ev = clampEv(o.ev);
+        if(o && (o.cap === 1600 || o.cap === 3200 || o.cap === 800)) out.cap = o.cap;
+        if(o && o.lens) out.lens = o.lens;
+      }
+    }catch(e){}
+    try{ out.rs = rsAllowed() && localStorage.getItem('gch.rs.' + state.id) === '1'; }catch(e){ out.rs = false; }
+    return out;
+  }
+  function saveCfg(){
+    try{ localStorage.setItem(cfgKey(), JSON.stringify(cfg)); }catch(e){}
+  }
+  function saveDev(){
+    try{ localStorage.setItem('gch.device', state.dev); }catch(e){}
+  }
+  function clearCfg(){
+    try{ localStorage.removeItem(cfgKey()); }catch(e){}
+  }
+
+  function evIndex(ev){
+    var best = 0, d = 9;
+    for(var i=0;i<EVS.length;i++){ var dd = Math.abs(EVS[i]-ev); if(dd<d){ d=dd; best=i; } }
+    return best;
+  }
+  function evLabel(ev){
+    if(Math.abs(ev) < 0.05) return '0.0';
+    return (ev>0?'+':'−') + Math.abs(ev).toFixed(1);
+  }
+  function rng(seed){
+    var s = seed>>>0;
+    return function(){ s = (s*1664525 + 1013904223)>>>0; return s/4294967296; };
+  }
+  function hash(str){
+    var h = 2166136261;
+    for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,16777619); }
+    return h>>>0;
+  }
+  function pct(v){ return Math.max(0, Math.min(100, (v+2)/4*100)); }
+
+  function swStyle(m){
+    var dots = 'none';
+    if(m.pattern === 'dal'){
+      dots = 'radial-gradient(circle at 26% 30%, '+m.spot+' 1.2px, transparent 1.6px),'
+           + 'radial-gradient(circle at 62% 52%, '+m.spot+' 1.6px, transparent 2px),'
+           + 'radial-gradient(circle at 42% 74%, '+m.spot+' 1px, transparent 1.4px),'
+           + 'radial-gradient(circle at 78% 22%, '+m.spot+' 0.9px, transparent 1.3px),'
+           + 'radial-gradient(circle at 72% 82%, '+m.spot+' 1.3px, transparent 1.7px),'
+           + 'radial-gradient(circle at 34% 52%, '+m.spot+' 0.8px, transparent 1.2px)';
+    }
+    return '--c1:'+m.base+';--c2:'+m.base2+';--dots:'+dots;
+  }
+
+  var REF = {
+    sd_pale:{point:'버터 크림옐로우', c:3},
+    sd_yellow:{point:'골드 옐로우', c:3},
+    sd_hypoyellow:{point:'옅은 크림옐로우', c:1},
+    sd_cicle:{point:'크림 오렌지', c:3},
+    sd_robuster:{point:'탠 브라운', c:2},
+    sd_orange:{point:'비비드 오렌지', c:3},
+    sd_red:{point:'딥 브릭레드', c:3},
+    sd_redhypo:{point:'무디 레드', c:2},
+    sd_solar:{point:'브라이트 솔라', c:2},
+    sd_grapefruit:{point:'핑크 자몽', c:3},
+    sd_darkred:{point:'딥 버건디', c:2}
+  };
+
+  function buildRef(){
+    var el = $('refrail');
+    el.innerHTML = '';
+    MORPHS.forEach(function(m){
+      if(m.id.indexOf('sd_') !== 0) return;
+      var r = REF[m.id] || {point:'', c:2};
+      var dots = r.c === 3 ? '●●●' : (r.c === 2 ? '●●○' : '●○○');
+      var word = r.c === 3 ? '강' : (r.c === 2 ? '중' : '약');
+      var b = document.createElement('button');
+      b.className = 'refcard'; b.type = 'button';
+      b.setAttribute('data-ref', m.id);
+      b.innerHTML = '<span class="sw" style="' + swStyle(m) + '"></span>' +
+        '<b>' + m.short + '</b>' +
+        '<span>' + r.point + '</span>' +
+        '<em><u>' + dots + '</u>스팟 대비 ' + word + '</em>';
+      b.addEventListener('click', function(){ select(m.id); });
+      el.appendChild(b);
+    });
+  }
+
+  function buildRail(el, list){
+    el.innerHTML = '';
+    list.forEach(function(m){
+      var b = document.createElement('button');
+      b.className = 'chip'; b.type = 'button';
+      b.setAttribute('data-id', m.id);
+      b.innerHTML = '<span class="sw" style="' + swStyle(m) + '"></span>' + (m.short || m.name);
+      b.addEventListener('click', function(){ select(m.id); });
+      el.appendChild(b);
+    });
+  }
+
+  function renderScene(m){
+    var plate = $('scenefilt');
+    plate.style.setProperty('--base', m.base);
+    plate.style.setProperty('--base2', m.base2);
+    plate.style.setProperty('--cream', m.cream);
+    plate.style.setProperty('--orange', m.orange);
+    $('bgwrap').style.setProperty('--bg1', m.bg1);
+    $('bgwrap').style.setProperty('--bg2', m.bg2);
+
+    var pat = '';
+    if(m.pattern === 'harlequin'){
+      pat += '<g filter="url(#washBlur)">';
+      pat += '<ellipse cx="150" cy="196" rx="44" ry="56" fill="url(#washC)"/>';
+      pat += '<ellipse cx="150" cy="102" rx="32" ry="30" fill="url(#washC)" opacity=".9"/>';
+      pat += '<ellipse cx="110" cy="238" rx="24" ry="20" fill="url(#washO)"/>';
+      pat += '<ellipse cx="190" cy="238" rx="24" ry="20" fill="url(#washO)"/>';
+      pat += '</g>';
+    } else if(m.pattern === 'white'){
+      pat += '<g filter="url(#washBlur)">';
+      pat += '<ellipse cx="150" cy="196" rx="40" ry="50" fill="url(#washC)" opacity=".7"/>';
+      pat += '<ellipse cx="150" cy="104" rx="28" ry="26" fill="url(#washC)" opacity=".55"/>';
+      pat += '<ellipse cx="150" cy="214" rx="30" ry="26" fill="url(#washO)" opacity=".45"/>';
+      pat += '</g>';
+    }
+    $('pattern').innerHTML = pat;
+
+    var r = rng(hash(m.id));
+    var out = '', tries = 0, n = 0;
+    while(n < m.spots && tries < 6000){
+      tries++;
+      var inHead = r() < 0.34;
+      var a = r()*Math.PI*2, rad = Math.sqrt(r());
+      var x, y;
+      if(inHead){ x = 150 + Math.cos(a)*54*rad; y = 116 + Math.sin(a)*46*rad; }
+      else { x = 150 + Math.cos(a)*51*rad; y = 202 + Math.sin(a)*58*rad; }
+      if(inHead && (Math.hypot(x-112,y-112) < 27 || Math.hypot(x-188,y-112) < 27)) continue;
+      if(!inHead && y > 244 && Math.abs(x-150) > 26) continue;
+      var size = 1.5 + Math.pow(r(), 2.1) * (m.pattern==='dal' ? 6.2 : 3.4);
+      var op = (m.id === 'sd_hypoyellow' || m.id === 'sd_redhypo') ? 0.72 : 0.92;
+      out += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+size.toFixed(2)+'" fill="'+m.spot+'" opacity="'+op+'"/>';
+      n++;
+    }
+    var tn = m.pattern === 'dal' ? 10 : 3;
+    for(var i=0;i<tn;i++){
+      var ty = 258 + r()*66;
+      var tx = 150 + (r()-0.5) * (14 - (ty-258)*0.12);
+      out += '<circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="'+(1.2+r()*2.6).toFixed(2)+'" fill="'+m.spot+'" opacity=".88"/>';
+    }
+    $('spots').innerHTML = out;
+
+    if(!$('redspots').dataset.built){
+      var rr = rng(hash('rs' + m.id)), rsOut = '';
+      for(var k2=0;k2<9;k2++){
+        var inH = rr() < 0.3, aa = rr()*Math.PI*2, rad2 = Math.sqrt(rr()), xx, yy;
+        if(inH){ xx = 150 + Math.cos(aa)*46*rad2; yy = 116 + Math.sin(aa)*38*rad2; }
+        else { xx = 150 + Math.cos(aa)*42*rad2; yy = 202 + Math.sin(aa)*50*rad2; }
+        rsOut += '<circle cx="'+xx.toFixed(1)+'" cy="'+yy.toFixed(1)+'" r="'+(1.9+rr()*1.7).toFixed(2)+'" fill="#E01F17"/>';
+        rsOut += '<circle cx="'+(xx-0.5).toFixed(1)+'" cy="'+(yy-0.6).toFixed(1)+'" r="'+(0.7+rr()*0.6).toFixed(2)+'" fill="#FF9A7C" opacity=".85"/>';
+      }
+      $('redspots').innerHTML = rsOut;
+      $('redspots').dataset.built = '1';
+    }
+
+    var bk = $('bokeh');
+    if(!bk.dataset.built){
+      var seed = rng(7), html = '';
+      for(var k=0;k<7;k++){
+        var s = 10 + seed()*46;
+        html += '<div class="bokeh" style="left:'+(seed()*88)+'%;top:'+(seed()*84)+'%;width:'+s+'px;height:'+s+'px;opacity:'+(0.10+seed()*0.16).toFixed(2)+'"></div>';
+      }
+      bk.innerHTML = html;
+      bk.dataset.built = '1';
+    }
+  }
+
+  /* ── device cards ── */
+  function cardF(m, d, dev){
+    var steps = dev.steps, n = steps.length;
+    var word = (dev.key === 'z30'
+      ? {'2.8':'눈만','3.5':'주둥이','4.0':'눈가','5.6':'두상','8.0':'어깨','11':'전신','16':'회절'}
+      : {'1.4':'보케최대','2.0':'보케강','2.8':'자연','4.0':'균형','5.6':'넓게','8.0':'전신','11':'심도','16':'배경'});
+    var btns = steps.map(function(s){
+      return '<button data-act="f" data-val="'+s+'" class="'+(s===cfg.f?'on':'')+'">'+s+'<small>'+(word[s]||'')+'</small></button>';
+    }).join('');
+    var dof = (dev.key === 'z30' ? DOFZ : DOFP)[cfg.f] || {lead:'',sub:'',mm:''};
+    var idx = steps.indexOf(cfg.f);
+    var note = dev.key === 'z30' ? '' :
+      '<div class="mini" style="margin-top:10px;padding-top:9px"><span>' +
+      (dev.key === 'iphone' ? '인물 모드에서만 적용 · 접사(1x)는 심도가 거리로 결정' : 'Pro 모드는 조리개 고정 — 값은 배경 흐림 가이드') +
+      '</span></div>';
+    return '<div class="card-h"><h3>' + dev.fLabel + '</h3><span class="v">' + dev.fNote + '</span></div>' +
+      '<div class="fseg" style="--n:'+n+'">'+btns+'</div>' +
+      '<div class="dof"><div class="l"><b>'+dof.lead+'</b><div class="sub">'+dof.sub+'</div></div>' +
+      '<div style="width:92px;flex:0 0 auto"><div class="bar"><i style="--a:'+(idx/n*100).toFixed(0)+'%;--w:'+(100/n*0.9).toFixed(0)+'%"></i></div>' +
+      '<div class="mk">'+(dev.key==='z30'?'f/':'f/')+cfg.f+'</div></div></div>' + note;
+  }
+
+  function cardWB(d, wb, rs){
+    var kk = wb || d.wb;
+    var tint = d.tint || 0;
+    return '<section class="card"><div class="card-h"><h3>White Balance</h3><span class="v">'+(rs?'뉴트럴 유지':'고정')+'</span></div>' +
+      '<div class="kv"><div class="big">'+kk+'<u>K</u></div><div class="sub">'+(tint?'틴트 M+'+tint:'틴트 0')+'</div></div>' +
+      '<div class="sub" style="text-align:left;max-width:100%;margin-top:8px;font-size:10.5px">' +
+      (rs ? '레드스팟 · 5200–5400K 뉴트럴 유지로 빨간 점 변색 방지'
+          : (d.tint>=3?'마젠타 쪽으로 살짝 — 핑크 캐스트 억제':(d.tint===0?'뉴트럴 고정 — 조명 색을 그대로':'마젠타 미세 보정'))) +
+      '</div></section>';
+  }
+
+  function cardISO(m, d){
+    var shutN = d.shutter === '1/160' ? 1 : (d.shutter === '1/250' ? 3 : 2);
+    var sg = '';
+    for(var i=0;i<4;i++){ sg += '<i class="'+(i<shutN?'on':'')+'"></i>'; }
+    return '<section class="card"><div class="card-h"><h3>Auto ISO</h3><span class="v">탭하여 상한</span></div>' +
+      '<button data-act="cap" style="display:block;width:100%;text-align:left">' +
+      '<div class="kv"><div class="big">'+cfg.cap+'</div><div class="sub">AUTO<br>셔터 '+d.shutter+'</div></div></button>' +
+      '<div class="pc" style="margin-top:9px"><div class="pc-row"><span>셔터</span><div class="segs">'+sg+'</div><b style="width:auto">'+d.shutter+'</b></div></div>' +
+      '<div class="mini"><span>'+d.note+'</span></div></section>';
+  }
+
+  function cardPC(d, sat, rs){
+    var rows = [['채도', sat], ['대비', d.pic.con], ['샤픈', d.pic.sharp]];
+    var html = '';
+    rows.forEach(function(r){
+      var val = r[1], segs = '';
+      if(val === 0){
+        segs = '<i class="on" style="flex:.18;background:var(--dim2)"></i><i></i><i></i><i></i><i></i>';
+      } else {
+        for(var v=-2; v<=2; v++){
+          var on = (val > 0) ? (v > 0 && v <= val) : (v < 0 && v >= val);
+          segs += '<i class="'+(on?'on':'')+'"></i>';
+        }
+      }
+      html += '<div class="pc-row"><span>'+r[0]+'</span><div class="segs">'+segs+'</div><b class="'+(val>0?'pos':(val<0?'neg':''))+'">'+(val>0?'+':'')+val+'</b></div>';
+    });
+    var name = (d.pic.con <= -1 || sat <= -1) ? 'NEUTRAL' : 'STANDARD';
+    var rowsHtml = '<section class="card"><div class="card-h"><h3>Picture Control</h3><span class="v">'+name+' · ADL OFF</span></div><div class="pc">'+html+'</div>' +
+      '<div class="mini"><span>샤프니스 가공 없이 <b>광학 초점·F값</b>으로 점 분리'+(rs?' · <b style="color:var(--red)">레드스팟 채도 −1</b>':'')+'</span><span>RAW+JPEG</span></div></section>';
+    return rowsHtml;
+  }
+
+  function cardLens(m, d, dev){
+    var opts = dev.key === 'iphone'
+      ? [['1x','1x 접사','24mm'], ['2x','2x 망원','48mm']]
+      : [['2x','2x','광각 크롭'], ['3x','3x 망원','69mm']];
+    var btns = opts.map(function(o){
+      return '<button class="pill '+(cfg.lens===o[0]?'on':'')+'" data-act="lens" data-val="'+o[0]+'">'+o[1]+'<small>'+o[2]+'</small></button>';
+    }).join('');
+    var raw = dev.key === 'iphone'
+      ? (d.raw ? '<div class="mini"><span>ProRAW <b class="on">ON</b> · 48MP · 색 보존</span><span>DNG</span></div>'
+               : '<div class="mini"><span>ProRAW <b>OFF</b> · HEIF로 충분</span><span>HEIF</span></div>')
+      : '<div class="mini"><span>Expert RAW <b class="on">권장</b> · 50MP</span><span>DNG</span></div>';
+    return '<section class="card"><div class="card-h"><h3>Lens & Format</h3><span class="v">'+(dev.key==='iphone'?'iPhone':'Galaxy')+'</span></div>' +
+      '<div class="pillrow">'+btns+'</div>'+ raw + '</section>';
+  }
+
+  function cardStyle(d, dev, rs){
+    var isPhone = dev.key === 'iphone';
+    var label = isPhone ? 'Photo Style' : 'Tone & Color';
+    var sub = isPhone ? '고정 · 현상 가이드' : 'Pro · 무보정';
+    var name = isPhone ? '표준 (고정)' : '무보정 · 내추럴';
+    var tone = isPhone ? ('현상 룩 · ' + d.style + ' / ' + d.tone)
+                       : d.tone.replace(/^내추럴\s*·\s*/, '');
+    if(rs) tone += ' · RS 채도 −1';
+    return '<section class="card"><div class="card-h"><h3>'+label+'</h3><span class="v">'+sub+'</span></div>' +
+      '<div class="stylename">'+name+'</div>' +
+      '<div class="styleres">'+tone+'</div>' +
+      '<div class="sub" style="text-align:left;max-width:100%;margin-top:9px;font-size:10.5px">'+d.note+'</div></section>';
+  }
+
+  function cardPro(d, dev, wb){
+    var isoN = cfg.cap >= 3200 ? 4 : (cfg.cap >= 1600 ? 2 : 1);
+    var iSeg = '';
+    for(var i=0;i<4;i++){ iSeg += '<i class="'+(i<isoN?'on':'')+'"></i>'; }
+    return '<section class="card"><div class="card-h"><h3>Pro Setting</h3><span class="v">Pro mode</span></div>' +
+      '<div class="kv"><div class="big">'+(wb||d.wb)+'<u>K</u></div><div class="sub">'+(d.tint?'틴트 M+'+d.tint:'틴트 0')+'<br>'+d.shutter+'</div></div>' +
+      '<div class="pc" style="margin-top:10px"><button data-act="cap" class="pc-row" style="width:100%;text-align:left"><span>ISO</span><div class="segs">'+iSeg+'</div><b style="width:auto;color:var(--red)">'+cfg.cap+'</b></button>' +
+      '<div class="pc-row"><span>셔터</span><div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><b style="width:auto">'+d.shutter+'</b></div></div>' +
+      '<div class="mini"><span class="on">장면 최적화 OFF</span><span>ISO 자동 · 탭하여 상한</span></div></section>';
+  }
+
+  /* ── render ── */
+  function render(){
+    var m = morph(), s = spec(), dev = DEV[state.dev];
+    var ev = cfg.ev, f = cfg.f;
+    var isSD = rsAllowed();
+    var rsOn = isSD && !!cfg.rs;
+    var evEff = Math.round((ev + (rsOn ? -0.3 : 0)) * 10) / 10;
+    var wbEff = (rsOn && s.wb) ? Math.min(5400, Math.max(5200, s.wb)) : s.wb;
+    var pcSat = Math.max(-2, ((s.pic ? s.pic.sat : 0)) - (rsOn ? 1 : 0));
+
+    // device toggle
+    $('zsw').classList.toggle('on', state.dev === 'z30');
+    $('zsw').style.display = (state.auto === 'z30') ? 'none' : 'flex';
+    $('devBadge').classList.toggle('manual', state.dev === 'z30');
+    $('devText').textContent = badgeText();
+    document.documentElement.setAttribute('data-device', state.dev);
+    $('hdrMode').textContent = state.dev === 'z30' ? 'Z30 · DX · LIVE' : (state.dev === 'iphone' ? 'iPhone · LIVE' : 'Galaxy · PRO');
+
+    // chips
+    var chips = document.querySelectorAll('.chip');
+    for(var c=0;c<chips.length;c++){
+      chips[c].classList.toggle('on', chips[c].getAttribute('data-id') === state.id);
+    }
+
+    $('bigSw').setAttribute('style', swStyle(m));
+    $('mName').textContent = m.name;
+    $('mEn').textContent = m.en;
+
+    // red spot mode — 슈퍼달마시안에서만 표시·적용
+    $('rsseg').style.display = isSD ? 'grid' : 'none';
+    var rsbtns = document.querySelectorAll('#rsseg button');
+    for(var rb=0; rb<rsbtns.length; rb++){
+      var rv = rsbtns[rb].getAttribute('data-val');
+      rsbtns[rb].classList.toggle('on', (rv === '1') === rsOn);
+    }
+    $('rsTip').style.display = rsOn ? 'flex' : 'none';
+    $('redspots').style.display = rsOn ? '' : 'none';
+
+    // baseline strip
+    $('baseLab').textContent = isSD ? 'SUPER DALMATIAN BASELINE' : 'NO-PROCESS BASE';
+    $('baseNote').textContent = isSD
+      ? '점이 작아지거나 지워지지 않게 — 무보정·저샤프니스 기본'
+      : '자동 보정 없이 원본 질감 유지 — 점은 광학으로만';
+    $('bcRaw').textContent = state.dev === 'z30' ? 'NEF+JPEG' : (state.dev === 'iphone' ? 'ProRAW' : 'Expert RAW');
+
+    // base color reference active
+    var refs = document.querySelectorAll('.refcard');
+    for(var rf=0; rf<refs.length; rf++){
+      refs[rf].classList.toggle('on', refs[rf].getAttribute('data-ref') === state.id);
+    }
+
+    var isDefault = (cfg.f === s.f && Math.abs(cfg.ev - s.ev) < 0.05 && !rsOn &&
+      cfg.cap === (s.cap || 1600) && cfg.lens === (s.lens || '2x'));
+    $('mState').innerHTML = isDefault
+      ? '<b>기준값</b>'+dev.name+' 기본'
+      : '<b style="color:var(--red)">조정됨</b>f/'+cfg.f+' · EV '+evLabel(evEff);
+
+    renderScene(m);
+
+    // exposure sim
+    var exp = Math.pow(2, (evEff - s.ev)*0.62);   // 프리셋 EV = 기준 노출(1.0), 조정분만 시뮬레이션
+    var sat = state.dev === 'z30' ? 1 + pcSat*0.07 : ((state.dev === 'iphone' ? 1.02 : 1.04) - (rsOn ? 0.05 : 0));
+    var con = state.dev === 'z30' ? 1 + (s.pic.con||0)*0.05 : 1.02;
+    var plate = $('scenefilt');
+    plate.style.setProperty('--exp', exp.toFixed(3));
+    plate.style.setProperty('--sat', sat.toFixed(2));
+    plate.style.setProperty('--con', con.toFixed(2));
+
+    var bf = state.dev === 'z30'
+      ? {'2.8':9,'3.5':6.5,'4.0':5,'5.6':3.2,'8.0':1.8,'11':0.9,'16':0.35}[f]
+      : {'1.4':17,'2.0':12,'2.8':9,'4.0':5.6,'5.6':3.4,'8.0':2,'11':1,'16':0.4}[f];
+    $('bokeh').style.setProperty('--bh', bf + 'px');
+    $('gecko').style.setProperty('--sh', (f === '16' && state.dev === 'z30' ? 0.5 : 0) + 'px');
+
+    // WB tint visual
+    var k = state.dev === 'iphone' ? 5400 : wbEff;
+    var tk = $('tintK');
+    if(k < 5500) tk.style.background = 'rgba(255,164,84,' + Math.min(0.26, (5500-k)/5300*1.1).toFixed(3) + ')';
+    else if(k > 5500) tk.style.background = 'rgba(122,180,255,' + Math.min(0.2, (k-5500)/1800*0.8).toFixed(3) + ')';
+    else tk.style.background = 'transparent';
+    var tintVal = state.dev === 'z30' ? s.tint : (s.tint || 0);
+    $('tintM').style.background = 'rgba(255,110,170,' + (tintVal*0.016).toFixed(3) + ')';
+
+    // HUD / data strip
+    $('hudIso').textContent = state.dev === 'z30' ? 'AUTO ISO ' + cfg.cap
+      : (state.dev === 'iphone' ? 'PRO RAW' : 'PRO · ISO ' + cfg.cap);
+    $('hudTr').innerHTML = dev.hudTr + '<br><span id="hudLens">' + (dev.lensF[cfg.lens] || '') + '</span>';
+    $('hudShut').textContent = state.dev === 'z30' ? m.shutter : (state.dev === 'galaxy' ? s.shutter : 'AE/AF LOCK');
+    $('hudBr').textContent = dev.br(f);
+
+    $('labA').textContent = state.dev === 'z30' ? 'SHUTTER' : (state.dev === 'galaxy' ? 'SHUTTER' : 'MODE');
+    $('dA').textContent = state.dev === 'z30' ? m.shutter : (state.dev === 'galaxy' ? s.shutter : '인물 2x');
+    $('labB').textContent = state.dev === 'z30' ? 'APERTURE' : 'DEPTH';
+    $('dB').innerHTML = (state.dev === 'z30' ? 'f/' : (state.dev === 'iphone' ? '가상 f/' : '가이드 f/')) + f;
+    $('dEv').textContent = evLabel(evEff);
+    $('labD').textContent = 'WB';
+    $('dWb').textContent = (state.dev === 'iphone' ? 'AUTO' : wbEff + 'K');
+    $('dEvCell').classList.toggle('hot', Math.abs(evEff - s.ev) > 0.01 || rsOn);
+
+    // aperture card
+    $('cardF').innerHTML = cardF(m, s, dev);
+
+    // EV
+    $('evVal').textContent = evLabel(evEff);
+    $('evVal').classList.toggle('zero', Math.abs(evEff) < 0.05);
+    $('evSub').textContent = rsOn
+      ? ('RED SPOT  −0.3  ·  기준 ' + evLabel(ev))
+      : (Math.abs(ev) < 0.05 ? 'MIDDLE GREY'
+        : (ev > 0 ? 'BRIGHTER  +' + Math.abs(ev).toFixed(1) : 'DARKER  −' + Math.abs(ev).toFixed(1)));
+    $('evRange').value = String(evIndex(ev));
+    var ticks = $('evTicks');
+    if(!ticks.dataset.built){
+      ticks.innerHTML = [['−2',0],['−1',25],['0',50],['+1',75],['+2',100]].map(function(a){
+        return '<span style="left:'+a[1]+'%">'+a[0]+'</span>';
+      }).join('');
+      ticks.dataset.built = '1';
+    }
+    var ts = ticks.querySelectorAll('span');
+    for(var t=0;t<ts.length;t++){ ts[t].classList.toggle('on', Math.round(ev) === (t-2)); }
+
+    // meter
+    $('mzD').style.left = '0%';
+    $('mzD').style.width = pct(s.dark) + '%';
+    $('mzC').style.left = pct(s.clip) + '%';
+    $('mzC').style.width = Math.max(0, 100-pct(s.clip)) + '%';
+    $('mMark').style.left = 'calc(' + pct(evEff).toFixed(1) + '% - 1px)';
+    $('mMark').classList.toggle('over', evEff >= s.clip || evEff <= s.dark);
+
+    // device cards
+    var body = '';
+    if(state.dev === 'z30'){
+      body = '<div class="rd">' + cardWB(s, wbEff, rsOn) + cardISO(m, s) + '</div>' + cardPC(s, pcSat, rsOn);
+    } else if(state.dev === 'iphone'){
+      body = cardLens(m, s, dev) + cardStyle(s, dev, rsOn);
+    } else {
+      body = cardPro(s, dev, wbEff) + cardLens(m, s, dev) + cardStyle(s, dev, rsOn);
+    }
+    $('devCards').innerHTML = body;
+
+    // steps
+    $('stepDev').textContent = state.dev === 'z30' ? 'Z30' : dev.sub;
+    $('steps').innerHTML = dev.how.map(function(h){ return '<div>'+h+'</div>'; }).join('');
+
+    // tips
+    $('tipLight').textContent = m.light;
+    $('tipBg').textContent = m.bgTip;
+    $('tipSpots').textContent = state.dev === 'z30'
+      ? '점은 자동 선명도가 아니라 초점과 F값으로 분리합니다. 픽처컨트롤 샤프니스 0, ADL OFF — 점 경계가 뭉개지면 조리개를 한 단 조이고 초점을 등 중앙에 두세요.'
+      : (state.dev === 'iphone'
+        ? 'AI 샤프니스·과한 HDR은 점을 뭉갭니다. 사진 스타일은 표준 고정, ProRAW로 찍고 현상은 직접 — 초점은 눈이 아니라 점이 가장 촘촘한 등에 맞추세요.'
+        : '장면 최적화·자동 리마스터는 잔점을 지웁니다. Pro/Expert RAW에 선명도·샤프니스 0, 점 분리는 렌즈(2x/3x)와 F값(심도)으로만.');
+    $('tipWarn').textContent = m.warn;
+
+    var lv = liveCheck(m, s, f, evEff);
+    $('live').className = 'live ' + lv.level;
+    $('liveText').textContent = lv.text;
+
+    // in-frame chips
+    var wc = '';
+    if(rsOn) wc += '<span class="wc">레드스팟 모드 −0.3EV</span>';
+    if(evEff >= s.clip) wc += '<span class="wc">하이라이트 클리핑</span>';
+    else if(evEff > s.clip - 0.35) wc += '<span class="wc amber">하이라이트 근접</span>';
+    if(evEff <= s.dark) wc += '<span class="wc amber">암부 손실</span>';
+    var wide = state.dev === 'z30' ? (f === '2.8' || f === '3.5') : (f === '1.4' || f === '2.0');
+    if(wide) wc += '<span class="wc amber">심도 얕음</span>';
+    if(f === '16') wc += '<span class="wc amber">회절</span>';
+    $('wchips').innerHTML = wc;
+    $('vf').classList.toggle('clip', evEff >= s.clip);
+
+    // save bar
+    $('saveText').textContent = isDefault ? '기본값 그대로' : '저장됨 · ' + dev.name;
+    $('saveDiff').textContent = isDefault ? '' : ('f/' + cfg.f + ' · EV ' + evLabel(evEff) + (rsOn ? ' · RS' : ''));
+
+    $('foot').innerHTML = dev.foot + '<br>모프별 기준 프리셋 · 실제 광량·발화 상태에 따라 EV로 미세 조정.';
+
+    // chip into view (가로 스크롤만)
+    var on = document.querySelector('.chip.on');
+    if(on){
+      var rail = on.parentNode;
+      var r = on.getBoundingClientRect(), rr = rail.getBoundingClientRect();
+      if(r.left < rr.left + 8 || r.right > rr.right - 8){
+        rail.scrollLeft += (r.left - rr.left) - 12;
+      }
+    }
+    var ron = document.querySelector('.refcard.on');
+    if(ron){
+      var rrail = ron.parentNode;
+      var a2 = ron.getBoundingClientRect(), b2 = rrail.getBoundingClientRect();
+      if(a2.left < b2.left + 8 || a2.right > b2.right - 8){
+        rrail.scrollLeft += (a2.left - b2.left) - 12;
+      }
+    }
+
+    camApplySoon();
+    camRender();
+  }
+
+  function liveCheck(m, s, f, ev){
+    if(ev >= s.clip) return {level:'bad', text:'하이라이트 클리핑 — 스팟·크림 경계가 날아갑니다. EV를 한 단 내리세요.'};
+    if(ev <= s.dark) return {level:'bad', text:'암부 손실 — 스팟이 베이스에 묻힙니다. EV를 올리거나 반사판을 세우세요.'};
+    if(f === '16') return {level:'amber', text:'f/16은 회절로 선예도가 떨어져요. 전신이 아니면 한 단 열어 두세요.'};
+    if(state.dev === 'z30' && (f === '2.8' || f === '3.5')) return {level:'amber', text:'심도가 얕아 눈만 선명합니다. 두상을 담으려면 f/5.6 이상.'};
+    if(state.dev !== 'z30' && (f === '1.4' || f === '2.0')) return {level:'amber', text:'가상 심도가 최대예요. 스팟 확인용이면 f/2.8 이상이 안전합니다.'};
+    if(ev > s.clip - 0.35) return {level:'amber', text:'하이라이트에 0.3스텝 남았습니다. 히스토그램 오른쪽 끝을 확인하세요.'};
+    if(Math.abs(ev - s.ev) < 0.05 && f === s.f) return {level:'ok', text:'기준값 그대로 — 이 모프·기기에 맞는 노출과 심도입니다.'};
+    return {level:'ok', text:'노출·심도 균형 양호. 이대로 촬영 가능합니다.'};
+  }
+
+  var toastT = null;
+  function flash(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove('on'); }, 1300);
+  }
+
+  function toggleZ30(){
+    state.force = !state.force;
+    state.dev = state.force ? 'z30' : state.auto;
+    try{ localStorage.setItem('gch.forceZ30', state.force ? '1' : '0'); }catch(e){}
+    cfg = loadCfg();
+    render();
+    flash(state.force ? 'Z30 스튜디오 모드' : (DEV[state.auto].name + ' 자동 모드'));
+  }
+  function select(id){
+    state.id = id;
+    try{ localStorage.setItem('gch.morph', id); }catch(e){}
+    cfg = loadCfg();
+    render();
+  }
+
+  /* ══════════════ in-app camera ══════════════ */
+  var CAM = {
+    on:false, starting:false, failed:false,
+    stream:null, track:null, io:null, caps:null,
+    hw:{ev:false, wb:false, zoom:false, focus:false},
+    photos:[], sel:-1, applyT:null
+  };
+
+  function camSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+
+  function camEv(){
+    var rsOn = rsAllowed() && !!cfg.rs;
+    return Math.round((cfg.ev + (rsOn ? -0.3 : 0)) * 10) / 10;
+  }
+  function camWb(){
+    var s = spec(), rsOn = rsAllowed() && !!cfg.rs;
+    var k = s.wb || 5600;
+    return (rsOn && s.wb) ? Math.min(5400, Math.max(5200, k)) : k;
+  }
+
+  function camStart(){
+    if(CAM.on || CAM.starting) return;
+    if(!camSupported()){ camFail({name:'NotSupportedError'}); return; }
+    CAM.starting = true;
+    $('camErr').innerHTML = '';
+    camRender();
+    var want = { audio:false, video:{ facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} } };
+    var req;
+    try{ req = navigator.mediaDevices.getUserMedia(want); }
+    catch(e){ CAM.starting = false; camFail(e); return; }
+    req.then(function(st){
+      CAM.stream = st;
+      CAM.track = st.getVideoTracks()[0] || null;
+      CAM.on = true; CAM.starting = false; CAM.failed = false;
+      var v = $('camVideo');
+      v.muted = true;
+      try{ v.srcObject = st; }catch(e){}
+      var pr = v.play(); if(pr && pr.catch) pr.catch(function(){});
+      try{ CAM.caps = (CAM.track && CAM.track.getCapabilities) ? CAM.track.getCapabilities() : null; }
+      catch(e2){ CAM.caps = null; }
+      if(!CAM.caps) CAM.caps = {};
+      try{ CAM.io = (window.ImageCapture && CAM.track) ? new ImageCapture(CAM.track) : null; }
+      catch(e3){ CAM.io = null; }
+      $('vf').classList.add('live');
+      camApply();
+      camRender();
+      flash('라이브 카메라 · EV ' + evLabel(camEv()));
+    }, function(err){ CAM.starting = false; camFail(err); });
+  }
+
+  /* 현재 EV·화밸·배율을 하드웨어 트랙에 반영 (기기 지원 항목만, 실패는 조용히 넘김) */
+  function camApply(){
+    if(!CAM.on || !CAM.track) return;
+    var caps = CAM.caps || {};
+    var ev = camEv(), wbK = camWb(), dev = DEV[state.dev];
+    var want = [];
+    if(caps.exposureCompensation && caps.exposureCompensation.max > caps.exposureCompensation.min){
+      var ec = caps.exposureCompensation, step = ec.step || 0.1;
+      var evc = Math.max(ec.min, Math.min(ec.max, Math.round(ev / step) * step));
+      want.push({k:'ev', adv:{exposureCompensation: Math.round(evc * 100) / 100}});
+    }
+    if(caps.colorTemperature && caps.whiteBalanceMode && caps.whiteBalanceMode.indexOf('manual') > -1){
+      var ct = caps.colorTemperature;
+      want.push({k:'wb', adv:{whiteBalanceMode:'manual'}});
+      want.push({k:'wb', adv:{colorTemperature: Math.max(ct.min, Math.min(ct.max, wbK))}});
+    }
+    if(caps.zoom && caps.zoom.max > caps.zoom.min){
+      var z = dev.key === 'z30' ? 1 : (parseFloat(String(cfg.lens || '2x').replace('x','')) || 1);
+      want.push({k:'zoom', adv:{zoom: Math.max(caps.zoom.min, Math.min(caps.zoom.max, z))}});
+    }
+    if(caps.focusMode && caps.focusMode.indexOf('continuous') > -1){
+      want.push({k:'focus', adv:{focusMode:'continuous'}});
+    }
+    CAM.hw = {ev:false, wb:false, zoom:false, focus:false};
+    var i = 0;
+    (function next(){
+      if(i >= want.length){ camRender(); return; }
+      var w = want[i++];
+      var p;
+      try{ p = CAM.track.applyConstraints({ advanced:[w.adv] }); }
+      catch(e){ next(); return; }
+      if(!p || !p.then){ next(); return; }
+      p.then(function(){ CAM.hw[w.k] = true; }, function(){}).then(next);
+    })();
+  }
+
+  function camApplySoon(){
+    if(!CAM.on) return;
+    clearTimeout(CAM.applyT);
+    CAM.applyT = setTimeout(camApply, 130);
+  }
+
+  function camStop(){
+    if(CAM.stream){
+      try{ CAM.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    }
+    CAM.stream = null; CAM.track = null; CAM.io = null; CAM.caps = null;
+    CAM.on = false; CAM.starting = false; CAM.failed = false;
+    CAM.hw = {ev:false, wb:false, zoom:false, focus:false};
+    var v = $('camVideo');
+    if(v){ try{ v.srcObject = null; }catch(e){} }
+    $('vf').classList.remove('live');
+    $('camErr').innerHTML = '';
+    camRender();
+  }
+
+  function camFail(err){
+    CAM.failed = true;
+    CAM.on = false;
+    if(CAM.stream){ try{ CAM.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} }
+    CAM.stream = null; CAM.track = null; CAM.io = null;
+    $('vf').classList.remove('live');
+    var name = (err && err.name) || '';
+    var msg;
+    if(name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError'){
+      msg = '이 화면(WebView)이 라이브 카메라 권한을 막았어요.';
+    } else if(name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError'){
+      msg = '후면 카메라를 찾지 못했어요.';
+    } else if(name === 'NotReadableError' || name === 'TrackStartError'){
+      msg = '카메라를 다른 앱이 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.';
+    } else if(name === 'NotSupportedError'){
+      msg = '이 화면은 라이브 카메라를 지원하지 않아요.';
+    } else {
+      msg = '카메라를 열지 못했어요.';
+    }
+    var guide = WEB_HOST
+      ? '주소창 왼쪽 <b>자물쇠 › 사이트 설정</b>에서 <b>카메라 허용</b>으로 바꾸고 새로고침해 주세요.'
+      : '앱 안 창(WebView)은 카메라를 막고 있어요. 위 버튼으로 크롬에서 열면 바로 라이브 촬영됩니다.';
+    $('camErr').innerHTML = '<div class="camerr"><p><em>LIVE CAMERA</em>' + msg + '</p>' +
+      '<p>' + guide + '</p>' +
+      (WEB_HOST ? '' : '<a class="fallback" href="' + CAM_URL + '" target="_blank" rel="noopener">📸 크롬에서 바로 촬영하기 (라이브 카메라)</a>') +
+      '<button class="fallback" data-act="pick">🖼️ 사진 불러오기 (앨범/카메라)</button></div>';
+    showChromeCta();
+    camRender();
+  }
+
+  function openFileCam(){
+    var f = $('fileCam');
+    if(!f){ flash('사진 불러오기를 열 수 없어요'); return; }
+    try{ f.click(); }catch(e){ flash('사진 불러오기를 열 수 없어요'); }
+  }
+
+  function camShoot(){
+    if(CAM.starting){ flash('라이브 카메라 여는 중…'); return; }
+    if(!CAM.on || !CAM.track || !CAM.stream){
+      /* 셔터·플로팅 📷 → 파일 선택기보다 먼저 인앱 라이브 카메라(getUserMedia)를 켠다.
+         권한이 실제로 막혀 실패한 경우에만 앨범/카메라 불러오기로 넘어간다. */
+      if(CAM.failed){ openFileCam(); return; }
+      flash('라이브 카메라 켜는 중…');
+      camStart();
+      return;
+    }
+    var b = $('shutter');
+    b.classList.add('busy');
+    var finish = function(blob){
+      b.classList.remove('busy');
+      if(!blob){ flash('촬영 실패 · 다시 눌러 주세요'); return; }
+      addPhoto(blob, false);
+    };
+    if(CAM.io && CAM.io.takePhoto){
+      var p;
+      try{ p = CAM.io.takePhoto(); }catch(e){ p = null; }
+      if(p && p.then){
+        p.then(finish, function(){ grabFrame(finish); });
+        return;
+      }
+    }
+    grabFrame(finish);
+  }
+
+  /* 원본 해상도 프레임을 가공 없이 JPEG 0.96로 */
+  function grabFrame(cb){
+    var v = $('camVideo');
+    var w = v.videoWidth || 1280, h = v.videoHeight || 720;
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    try{ g.drawImage(v, 0, 0, w, h); }catch(e){ cb(null); return; }
+    if(c.toBlob){
+      c.toBlob(function(bl){ cb(bl); }, 'image/jpeg', 0.96);
+      return;
+    }
+    try{
+      var du = c.toDataURL('image/jpeg', 0.96);
+      var bin = atob(du.split(',')[1]);
+      var arr = new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+      cb(new Blob([arr], {type:'image/jpeg'}));
+    }catch(e2){ cb(null); }
+  }
+
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+  function photoName(){
+    var m = morph();
+    var base = String(m.short || m.name).replace(/[^\w가-힣]+/g, '');
+    var rs = (rsAllowed() && cfg.rs) ? 'RS' : 'NORS';
+    var d = new Date();
+    return base + '_' + rs + '_' + d.getFullYear() + p2(d.getMonth()+1) + p2(d.getDate()) +
+      '_' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.jpg';
+  }
+
+  function addPhoto(blob, autoOpen){
+    var url;
+    try{ url = URL.createObjectURL(blob); }catch(e){ flash('사진을 담지 못했어요'); return; }
+    CAM.photos.unshift({ url:url, blob:blob, name:photoName(), at:new Date() });
+    while(CAM.photos.length > 24){
+      var last = CAM.photos.pop();
+      try{ URL.revokeObjectURL(last.url); }catch(e2){}
+    }
+    camStrip();
+    camRender();
+    flash('촬영 · ' + CAM.photos[0].name);
+    if(autoOpen) openLB(0);
+  }
+
+  function camStrip(){
+    var el = $('pstrip');
+    if(!el) return;
+    if(!CAM.photos.length){
+      el.innerHTML = '<div class="empty">아직 없음 · 셔터를 눌러 첫 컷</div>';
+      return;
+    }
+    var html = '';
+    for(var i=0;i<CAM.photos.length;i ++){
+      var p = CAM.photos[i];
+      html += '<button class="pthumb" data-act="lb" data-val="' + i + '" aria-label="' + p.name + '">' +
+        '<img src="' + p.url + '" alt="">' +
+        '<span>' + (i === 0 ? 'NEW' : p2(p.at.getHours()) + ':' + p2(p.at.getMinutes())) + '</span></button>';
+    }
+    el.innerHTML = html;
+  }
+
+  function camMeta(p){
+    var kb = (p.blob && p.blob.size) ? Math.round(p.blob.size / 1024) : 0;
+    var dim = p.w && p.h ? (p.w + '×' + p.h + ' · ') : '';
+    return dim + 'JPEG' + (kb ? ' · ' + kb + 'KB' : '') + ' · 샤프니스·필터 없음';
+  }
+
+  function openLB(i){
+    var p = CAM.photos[i];
+    if(!p) return;
+    CAM.sel = i;
+    $('lbImg').src = p.url;
+    $('lbName').textContent = p.name;
+    $('lbMeta').textContent = camMeta(p);
+    $('lb').classList.add('on');
+    if(!p.w){ p.w = $('lbImg').naturalWidth || 0; p.h = $('lbImg').naturalHeight || 0; }
+  }
+  function closeLB(){
+    $('lb').classList.remove('on');
+    CAM.sel = -1;
+    $('lbImg').removeAttribute('src');
+  }
+
+  function savePhoto(i){
+    var p = CAM.photos[i];
+    if(!p) return;
+    var a = document.createElement('a');
+    a.href = p.url;
+    a.download = p.name;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
+    flash('사진 저장 · ' + p.name);
+  }
+
+  function sharePhoto(i){
+    var p = CAM.photos[i];
+    if(!p) return;
+    var file = p.blob;
+    try{
+      if(!(file instanceof File)) file = new File([p.blob], p.name, {type: p.blob.type || 'image/jpeg'});
+    }catch(e){}
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({ files:[file], title:p.name }).catch(function(){});
+    } else {
+      savePhoto(i);
+    }
+  }
+
+  function camBadge(){
+    var el = $('hwBadge');
+    if(!el) return;
+    if(!CAM.on){
+      el.textContent = CAM.failed ? '사진 불러오기 모드' : '도식 · 미리보기';
+      el.className = 'hw';
+      return;
+    }
+    var parts = [];
+    if(CAM.hw.ev) parts.push('EV');
+    if(CAM.hw.wb) parts.push('WB');
+    if(CAM.hw.zoom) parts.push('배율');
+    if(CAM.hw.focus) parts.push('AF');
+    el.textContent = parts.length ? (parts.join('·') + ' 하드웨어 연동') : '미리보기 기준';
+    el.className = 'hw' + (parts.length ? ' on' : '');
+  }
+
+  function camRender(){
+    var segCam = $('segCam'), segS = $('segSchem');
+    if(!segCam) return;
+    segCam.classList.toggle('on', CAM.on);
+    segS.classList.toggle('on', !CAM.on);
+    segCam.textContent = CAM.on ? '📸 라이브' : (CAM.failed ? '📸 다시 시도' : '📸 카메라 켜기');
+    var ev = camEv();
+    var L = $('camL'), R = $('camR');
+    if(CAM.on){
+      var st = {};
+      try{ st = (CAM.track && CAM.track.getSettings) ? CAM.track.getSettings() : {}; }catch(e){ st = {}; }
+      var w = st.width || 0, h = st.height || 0;
+      L.innerHTML = '<b>' + (w ? (w + '×' + h) : 'LIVE') + '</b>실시간 · EV ' + evLabel(ev);
+      R.innerHTML = '<b>' + CAM.photos.length + '컷</b>탭 → 저장·공유';
+    } else {
+      L.innerHTML = '<b>도식</b>값 미리보기 · EV ' + evLabel(ev);
+      R.innerHTML = '<b>' + CAM.photos.length + '컷</b>' + (CAM.failed ? '셔터 → 사진 불러오기' : '셔터 → 인앱 카메라');
+    }
+    var z = $('snapNote');
+    if(z){
+      if(state.dev === 'z30'){
+        z.style.display = 'block';
+        z.innerHTML = 'Z30 연결 촬영은 <b>SnapBridge</b> 사용 · 이 화면은 폰 카메라로 구도·노출 테스트 촬영';
+      } else {
+        z.style.display = 'none';
+      }
+    }
+    camBadge();
+    var qc = $('qsCount');
+    if(qc){
+      qc.textContent = CAM.photos.length;
+      qc.classList.toggle('on', CAM.photos.length > 0);
+    }
+  }
+
+  // one delegated handler for every dynamic control
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t !== document && !t.getAttribute) t = t.parentNode;
+    var el = t;
+    while(el && el !== document){
+      var act = el.getAttribute && el.getAttribute('data-act');
+      if(act){
+        var val = el.getAttribute('data-val');
+        if(act === 'z30'){ toggleZ30(); }        else if(act === 'f'){ cfg.f = val; saveCfg(); render(); flash('f/' + val + ' 적용'); }
+        else if(act === 'lens'){ cfg.lens = val; saveCfg(); render(); flash(val + ' 렌즈'); }
+        else if(act === 'rs'){
+          if(!rsAllowed()) return;
+          cfg.rs = (val === '1'); saveCfg();
+          try{ localStorage.setItem('gch.rs.' + state.id, cfg.rs ? '1' : '0'); }catch(e){}
+          render();
+          flash(cfg.rs ? '레드스팟 모드 · −0.3EV / 채도 억제' : '레드스팟 없음 · 기본값');
+        }
+        else if(act === 'cap'){ cfg.cap = cfg.cap === 1600 ? 3200 : 1600; saveCfg(); render(); flash('ISO 상한 ' + cfg.cap); }
+        else if(act === 'ev'){
+          var i = evIndex(cfg.ev) + (val === '+' ? 1 : -1);
+          i = Math.max(0, Math.min(EVS.length-1, i));
+          cfg.ev = EVS[i]; saveCfg(); render();
+        }
+        else if(act === 'reset'){
+          var s = spec();
+          clearCfg();
+          try{ localStorage.removeItem('gch.rs.' + state.id); }catch(e){}
+          cfg = { f:s.f, ev:s.ev, cap:s.cap || 1600, lens:s.lens || '2x', rs:false };
+          render();
+          flash('기본값으로 복원');
+        }
+        else if(act === 'camOn'){ camStart(); }
+        else if(act === 'camOff'){ camStop(); }
+        else if(act === 'shoot'){ camShoot(); }
+        else if(act === 'pick'){ openFileCam(); }
+        else if(act === 'lb'){ openLB(parseInt(val, 10) || 0); }
+        else if(act === 'lbClose'){ closeLB(); }
+        else if(act === 'save'){ savePhoto(CAM.sel); }
+        else if(act === 'share'){ sharePhoto(CAM.sel); }
+        return;
+      }
+      el = el.parentNode;
+    }
+  });
+
+  $('evRange').addEventListener('input', function(){
+    cfg.ev = EVS[parseInt(this.value, 10)];
+    saveCfg(); render();
+  });
+
+  $('fileCam').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    addPhoto(f, true);
+    this.value = '';
+  });
+  $('lb').addEventListener('click', function(e){
+    if(e.target === this || (e.target.classList && e.target.classList.contains('img'))) closeLB();
+  });
+  try{
+    if(window.IntersectionObserver && $('shutter')){
+      var qio = new IntersectionObserver(function(es){
+        es.forEach(function(en){ $('quickshoot').classList.toggle('on', !en.isIntersecting); });
+      }, { threshold: 0 });
+      qio.observe($('shutter'));
+    }
+  }catch(e){}
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden' && CAM.on) camStop();
+  });
+
+  // init
+  buildRail($('railA'), MORPHS.slice(0,3));
+  buildRail($('railB'), MORPHS.slice(3));
+  buildRef();
+  state.auto = detectDevice();
+  try{
+    var savedMorph = localStorage.getItem('gch.morph');
+    for(var mi=0; mi<MORPHS.length; mi++){ if(MORPHS[mi].id === savedMorph) state.id = savedMorph; }
+  }catch(e){}
+  try{ state.force = localStorage.getItem('gch.forceZ30') === '1'; }catch(e){ state.force = false; }
+  state.dev = state.force ? 'z30' : state.auto;
+  document.documentElement.setAttribute('data-device', state.dev);
+  cfg = loadCfg();
+  try{ render(); }catch(e){ if(window.console) console.error(e); }
+  camStrip();
+  camRender();
+  showChromeCta();
+
+  try{ if(navigator.wakeLock && document.visibilityState === 'visible'){ navigator.wakeLock.request('screen').catch(function(){}); } }catch(e){}
+})();
+</script>
+</body>
+</html>
