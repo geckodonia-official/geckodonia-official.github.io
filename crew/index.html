@@ -465,7 +465,8 @@
     </div>
 
     <p class="login-note">직원권한 명단에 <b>승인</b>된 직원만 들어올 수 있습니다.<br>PIN이 기억나지 않으면 센터장님께 문의해 주세요.
-      <br><a href="#" id="apiToggle" style="color:#8A8A8A;text-decoration:underline;font-size:11px">웹앱 주소 설정</a></p>
+      <br><a href="#" id="apiToggle" style="color:#8A8A8A;text-decoration:underline;font-size:11px">웹앱 주소 설정</a>
+      <span id="appVer" style="color:#4E4E4E;font-size:10.5px;margin-left:8px"></span></p>
   </div>
 </div>
 
@@ -1223,6 +1224,15 @@ $('loginForm').addEventListener('submit', async (e) => {
   }
 });
 $('btnLogout').addEventListener('click', () => { if (confirm('로그아웃할까요?')) hardLogout(); });
+
+/* 앱(WebView)으로 열렸으면 로그인 화면에 앱 버전을 작게 표시한다 — 지원할 때 어느 빌드인지 바로 알 수 있게 */
+(function () {
+  try {
+    const m = /GeckodoniaCrewApp\/([\d.]+)/.exec(navigator.userAgent || '');
+    const el = $('appVer');
+    if (m && el) el.textContent = '· 앱 v' + m[1];
+  } catch (e) {}
+})();
 
 /* ---------------- 탭 이동 ---------------- */
 function goTab(tab) {
