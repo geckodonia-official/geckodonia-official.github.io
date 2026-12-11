@@ -31,6 +31,8 @@
   de.classList.toggle('is-ios', !!ios && !!phone);
   de.classList.toggle('is-android', !!phone && !ios);
   de.classList.toggle('ui-wide', !!wide);
+  /* 넓은 화면에서 스스로 2단으로 배치할 때만 data-wide 를 단다(정적 속성으로 폰을 덮지 않음) */
+  if(wide) de.setAttribute('data-wide',''); else de.removeAttribute('data-wide');
   de.setAttribute('data-device', phone ? (ios ? 'iphone' : 'galaxy') : 'z30');
 
   /* 폰 + 넓은 뷰포트(데스크톱 사이트 모드) → 390 폭 기준으로 확대해 1단을 지킨다 */
