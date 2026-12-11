@@ -366,7 +366,11 @@
     flex-direction:column;align-items:center;gap:8px;min-height:80px}
   .lbl-prev-wrap{background:#fff}
   .lbl-prev-wrap svg{display:block}
-  .lbl-prev-cap{font-size:11px;color:var(--gray-600);font-weight:700;margin:0;text-align:center}
+  .lbl-prev-cap{font-size:11px;color:var(--gray-600);font-weight:700;margin:0;text-align:center;line-height:1.5}
+  .lbl-pager{display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:800;color:var(--gray-700)}
+  .lbl-pager button{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--line);background:#fff;
+    font-size:15px;font-weight:900;line-height:1;color:var(--ink)}
+  .lbl-pager button:disabled{opacity:.3}
 
   /* ================= AI 비서 ================= */
   #page-ai.on{display:flex;flex-direction:column;min-height:calc(100dvh - var(--head-h) - var(--tab-h) - 44px)}
@@ -864,7 +868,7 @@
 
       <div class="sec-t"><h3>3. 미리보기</h3><span class="ln"></span></div>
       <div class="lbl-preview" id="lbPreview"></div>
-      <p class="login-note" style="margin-top:12px">1장당 1마리씩 인쇄됩니다. 매수 칸에서 장수를 늘릴 수 있어요. 감열식(흑백) 기준으로 굵은 선·고대비로 그립니다.</p>
+      <p class="login-note" id="lbNote" style="margin-top:12px">1장당 1마리씩 인쇄됩니다. 매수 칸에서 장수를 늘릴 수 있어요. 감열식(흑백) 기준으로 굵은 선·고대비로 그립니다.</p>
     </section>
 
     <div class="list-labelbar" id="listLabelBar" hidden>

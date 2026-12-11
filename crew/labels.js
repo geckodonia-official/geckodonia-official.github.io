@@ -17,6 +17,7 @@
     { id: "n2",   name: "네모닉 2인치", w: 76,  h: 50,  style: "panel", note: "" },
     { id: "n4",   name: "네모닉 4인치", w: 76,  h: 101, style: "panel", note: "" },
     { id: "tag",  name: "네임택",       w: 50,  h: 12,  style: "tag",   note: "50×12" },
+    { id: "tag5", name: "네임택 5분할", w: 76,  h: 50,  style: "tag5",  note: "한 번에 5마리" },
     { id: "a4",   name: "A4 다단",      w: 210, h: 297, style: "a4",    note: "24칸" },
     { id: "custom", name: "직접 입력",  w: 76,  h: 50,  style: "auto",  note: "mm" }
   ];
@@ -24,6 +25,7 @@
   var L = {
     preset: "n3",
     cw: 76, ch: 50,
+    page: 0,
     items: [],
     picked: {},
     copies: {},
@@ -63,6 +65,20 @@
       return "panel";
     }
     return p.style;
+  }
+
+  /* ---------------- 네임택 5분할 (12×50mm 스트립 × 5) ----------------
+     카트리지: 76mm 롤에 12×50mm 세로 스트립 5개 + 사이 3mm
+     2(좌여백) + 12×5 + 3×4 + 2(우여백) = 76mm
+     네모닉 인쇄 폭은 72mm(576dot) = 스트립+간격 합과 정확히 같다.
+     → 감열 출력은 좌우 2mm 여백을 잘라낸 72mm 로 래스터라이즈하면
+       스트립 위치가 컷팅선과 1:1로 맞는다. (crop 옵션)      */
+  var T5 = { n: 5, sw: 12, gap: 3 };
+
+  function tag5Layout(p) {
+    var span = T5.sw * T5.n + T5.gap * (T5.n - 1);
+    var side = Math.max(0, (p.w - span) / 2);
+    return { n: T5.n, sw: T5.sw, gap: T5.gap, side: side, span: span };
   }
 
   /* ---------------- QR ---------------- */
@@ -191,6 +207,90 @@
     return s.join("");
   }
 
+  /* ---------------- 네임택 5분할 칸(12×50mm) ----------------
+     스트립은 세로로 누워 있으므로 내용을 90° 돌려 그린다.
+     그룹 좌표: u = 스트립 길이(0~50mm, 페이지 위→아래)
+               v = 스트립 두께(0~12mm, 페이지 오른쪽→왼쪽)  */
+  function tag5Cell(g, cx) {
+    var CW = T5.sw, u0 = 1.35;
+    var code = g.name || "-";
+    var sex = sexMark(g.sex);
+    var born = String(g.borned || "").trim();
+    var sire = String(g.sire || "").trim();
+    var dam = String(g.dam || "").trim();
+    var morph = [g.morph, g.color].filter(Boolean).join(" · ");
+    var parents = (sire && dam) ? (sire + "×" + dam) : (sire || dam || "");
+    var rows = [];
+    if (born) rows.push("H " + born);
+    if (parents) rows.push(parents);
+    else if (morph) rows.push(morph);
+
+    var s = [];
+    s.push('<g transform="translate(' + (cx + CW) + ' 0) rotate(90)">');
+
+    /* 개체코드(크고 굵게) + 성별 */
+    var fsCode = fit(code, 29, 5.0, 3.2);
+    s.push('<text x="' + u0 + '" y="5.65" font-family="' + FD + '" fill="#000">' +
+      '<tspan font-weight="900" font-size="' + fsCode.toFixed(2) + '">' + esc(code) + "</tspan>" +
+      '<tspan font-weight="800" font-size="4.1" dx="1.5">' + esc(sex) + "</tspan></text>");
+
+    /* 구분선 */
+    s.push('<line x1="' + u0 + '" y1="6.95" x2="37.5" y2="6.95" stroke="#000" stroke-width="0.22"/>');
+
+    /* 해칭일 · 부모(또는 모프) */
+    if (rows.length === 1) {
+      s.push('<text x="' + u0 + '" y="10.5" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(rows[0], 36.4, 2.5, 1.9).toFixed(2) + '" fill="#000">' + esc(rows[0]) + "</text>");
+    } else if (rows.length) {
+      s.push('<text x="' + u0 + '" y="9.0" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(rows[0], 36.6, 2.3, 1.8).toFixed(2) + '" letter-spacing="0.08" fill="#000">' + esc(rows[0]) + "</text>");
+      s.push('<text x="' + u0 + '" y="11.0" font-family="' + FF + '" font-weight="800" font-size="' +
+        fit(rows[1], 36.6, 2.05, 1.65).toFixed(2) + '" fill="#000">' + esc(rows[1]) + "</text>");
+    }
+
+    /* 통합 QR (9.4mm) */
+    var qs = 9.4;
+    s.push(qrPath(G_URL + encodeURIComponent(code), 47.9 - qs, 1.2, qs));
+
+    s.push("</g>");
+    return s.join("");
+  }
+
+  /* 한 장(76×50mm)에 최대 5칸. list 가 5보다 짧으면 남는 칸은 비운다. */
+  function tag5SVG(list, preset, opts) {
+    opts = opts || {};
+    var W = preset.w, H = preset.h;
+    var g5 = tag5Layout(preset);
+    var vx = opts.crop ? g5.side : 0;
+    var vw = opts.crop ? (W - g5.side * 2) : W;
+    var s = [];
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vx + ' 0 ' + vw + ' ' + H + '" ' +
+      'width="' + vw + 'mm" height="' + H + 'mm" ' +
+      'shape-rendering="crispEdges" text-rendering="geometricPrecision" class="lb-svg">');
+    s.push('<rect x="' + vx + '" y="0" width="' + vw + '" height="' + H + '" fill="#fff"/>');
+    if (opts.guides) {
+      s.push('<rect x="' + vx + '" y="0.15" width="' + vw + '" height="' + (H - 0.3) + '" fill="none" stroke="#0B0B0B" stroke-width="0.4"/>');
+    }
+    for (var i = 0; i < g5.n; i++) {
+      var cx = g5.side + i * (g5.sw + g5.gap);
+      if (list[i]) s.push(tag5Cell(list[i], cx));
+      if (opts.guides) {
+        s.push('<rect x="' + cx + '" y="0.25" width="' + g5.sw + '" height="' + (H - 0.5) + '" fill="none" ' +
+          'stroke="#9BB08F" stroke-width="0.35" stroke-dasharray="1.8 1.3"/>');
+      }
+    }
+    s.push("</svg>");
+    return s.join("");
+  }
+
+  /* 장 단위로 그리는 프리셋은 sheetSVG, 낱장은 labelSVG */
+  function sheetSVG(list, preset, opts) {
+    if (layoutOf(preset) === "tag5") return tag5SVG(list || [], preset, opts);
+    return labelSVG((list && list[0]) || {}, preset);
+  }
+
+  function isSheet(p) { return layoutOf(p) === "tag5"; }
+
   /* ---------------- 화면 ---------------- */
   function renderSizes() {
     $("lbSizes").innerHTML = PRESETS.map(function (p) {
@@ -201,6 +301,12 @@
     }).join("");
     $("lbCustom").hidden = L.preset !== "custom";
     if (L.preset === "custom") { $("lbW").value = L.cw; $("lbH").value = L.ch; }
+    var note = $("lbNote");
+    if (note) {
+      note.textContent = L.preset === "tag5"
+        ? "네임택 5분할 카트리지 전용입니다. 12×50mm 스트립 5칸이 한 장에 나오고, 고른 개체를 5마리씩 묶어 1장씩 출력합니다. 5로 나누어떨어지지 않는 마지막 장의 남는 칸은 비워 둡니다."
+        : "1장당 1마리씩 인쇄됩니다. 매수 칸에서 장수를 늘릴 수 있어요. 감열식(흑백) 기준으로 굵은 선·고대비로 그립니다.";
+    }
   }
 
   function filtered() {
@@ -244,8 +350,30 @@
       return;
     }
     /* 미리보기는 화면 폭에 맞춰 축소 */
-    var maxW = Math.min(360, ($("lbPreview").clientWidth || 340) - 8);
-    var scale = Math.min(3.4, maxW / p.w);
+    var maxW = Math.min(400, ($("lbPreview").clientWidth || 340) - 8);
+    var scale = Math.min(3.6, maxW / p.w);
+
+    if (isSheet(p)) {
+      var cells = cellList();
+      var pages = Math.max(1, Math.ceil(cells.length / T5.n));
+      if (L.page >= pages) L.page = pages - 1;
+      if (L.page < 0) L.page = 0;
+      var chunk = cells.slice(L.page * T5.n, L.page * T5.n + T5.n);
+      var names = chunk.map(function (it) { return it.name; }).join(" · ");
+      var pager = pages > 1
+        ? '<div class="lbl-pager"><button type="button" data-page="-1"' + (L.page === 0 ? " disabled" : "") + '>‹</button>' +
+          "<span>" + (L.page + 1) + " / " + pages + "장</span>" +
+          '<button type="button" data-page="1"' + (L.page >= pages - 1 ? " disabled" : "") + '>›</button></div>'
+        : "";
+      $("lbPreview").innerHTML = '<div class="lbl-prev-wrap" style="width:' + (p.w * scale) + 'px">' +
+        tag5SVG(chunk, p, { guides: true }) + "</div>" +
+        '<p class="lbl-prev-cap">네임택 5분할 · ' + p.w + "×" + p.h + 'mm · 5칸 중 ' + chunk.length + '칸 (총 ' + pages + '장)</p>' +
+        (names ? '<p class="lbl-prev-cap" style="margin-top:-2px">' + esc(names) + "</p>" : "") + pager;
+      var svg0 = $("lbPreview").querySelector("svg");
+      if (svg0) { svg0.style.width = (p.w * scale) + "px"; svg0.style.height = (p.h * scale) + "px"; }
+      return;
+    }
+
     var first = picked[0];
     $("lbPreview").innerHTML = '<div class="lbl-prev-wrap" style="width:' + (p.w * scale) + 'px">' +
       labelSVG(first, p) + "</div>" +
@@ -260,11 +388,29 @@
   function totalSheets() {
     return pickedList().reduce(function (n, it) { return n + copiesOf(it); }, 0);
   }
+  /* 매수까지 펼친 출력 목록 (5분할은 이것을 5개씩 묶는다) */
+  function cellList() {
+    var out = [];
+    pickedList().forEach(function (it) {
+      for (var k = 0, n = copiesOf(it); k < n; k++) out.push(it);
+    });
+    return out;
+  }
+  function sheetCount() {
+    if (isSheet(currentPreset())) return Math.ceil(cellList().length / T5.n);
+    return totalSheets();
+  }
 
   function refreshAll() { renderList(); renderPreview(); renderPickedCount(); }
   function renderPickedCount() {
     var n = Object.keys(L.picked).length;
-    $("lbPrint").textContent = "🖨️ 프린터 설정 열기" + (n ? " (" + totalSheets() + "장)" : "");
+    if (!n) {
+      $("lbPrint").textContent = "🖨️ 프린터 설정 열기";
+    } else if (isSheet(currentPreset())) {
+      $("lbPrint").textContent = "🖨️ 프린터 설정 열기 (" + n + "마리 → " + sheetCount() + "장·5분할)";
+    } else {
+      $("lbPrint").textContent = "🖨️ 프린터 설정 열기 (" + totalSheets() + "장)";
+    }
     $("lbCount").textContent = n + "마리 선택";
   }
 
@@ -290,6 +436,12 @@
         html.push('<div class="lb-page lb-a4">' + cells.join("") + "</div>");
       }
       $("printStyle").textContent = "@page{size:A4;margin:8mm}";
+    } else if (isSheet(p)) {
+      var cells = cellList();
+      for (var j = 0; j < cells.length; j += T5.n) {
+        html.push('<div class="lb-page">' + tag5SVG(cells.slice(j, j + T5.n), p) + "</div>");
+      }
+      $("printStyle").textContent = "@page{size:" + p.w + "mm " + p.h + "mm;margin:0}";
     } else {
       picked.forEach(function (it) {
         var reps = copiesOf(it);
@@ -337,6 +489,23 @@
     var btn = $("lbPng");
     btn.disabled = true; btn.textContent = "PNG 만드는 중…";
     try {
+      if (isSheet(p)) {
+        var cells = cellList();
+        var sheets = 0;
+        for (var j = 0; j < cells.length; j += T5.n) {
+          var url5 = await svgToPng(tag5SVG(cells.slice(j, j + T5.n), p), p.w, p.h);
+          var a5 = document.createElement("a");
+          a5.href = url5;
+          a5.download = "geckodonia-label5-" + (sheets + 1) + "-" + p.w + "x" + p.h + "mm.png";
+          document.body.appendChild(a5);
+          a5.click();
+          a5.remove();
+          sheets++;
+          await new Promise(function (r) { setTimeout(r, 260); });
+        }
+        toast(sheets + "장 PNG 저장 완료 (5분할)", "ok");
+        return;
+      }
       for (var i = 0; i < picked.length; i++) {
         var it = picked[i];
         var url = await svgToPng(labelSVG(it, p), p.w, p.h);
@@ -399,12 +568,21 @@
   /* ---------------- 이벤트 ---------------- */
   document.addEventListener("click", function (e) {
     var chip = e.target.closest("[data-size]");
-    if (chip) { L.preset = chip.getAttribute("data-size"); renderSizes(); renderPreview(); return; }
+    if (chip) { L.preset = chip.getAttribute("data-size"); L.page = 0; renderSizes(); renderPreview(); renderPickedCount(); return; }
+
+    var pg = e.target.closest("[data-page]");
+    if (pg) {
+      e.preventDefault();
+      L.page += Number(pg.getAttribute("data-page")) || 0;
+      renderPreview();
+      return;
+    }
 
     var pick = e.target.closest("[data-pick]");
     if (pick) {
       var nm = pick.getAttribute("data-pick");
       if (L.picked[nm]) delete L.picked[nm]; else L.picked[nm] = true;
+      L.page = 0;
       var row = pick.closest(".lbl-row");
       if (row) row.classList.toggle("on", !!L.picked[nm]);
       pick.textContent = L.picked[nm] ? "✓" : "";
@@ -549,12 +727,25 @@
     if (p.style === "a4") { toast("네모닉은 A4 규격을 인쇄할 수 없습니다 · 3인치/1인치를 골라 주세요", "err"); return; }
 
     var jobs = [];
-    picked.forEach(function (it) {
-      var svg = labelSVG(it, p);
-      for (var i = 0, n = copiesOf(it); i < n; i++) {
-        jobs.push({ svg: svg, w: p.w, h: p.h, name: it.name, copies: 1 });
+    if (isSheet(p)) {
+      /* 네모닉 인쇄 폭 72mm · 8dot/mm → 스트립 위치가 컷팅선과 1:1 */
+      var g5 = tag5Layout(p);
+      var cw = p.w - g5.side * 2;
+      var cells5 = cellList();
+      for (var s5 = 0; s5 < cells5.length; s5 += T5.n) {
+        jobs.push({
+          svg: tag5SVG(cells5.slice(s5, s5 + T5.n), p, { crop: true }),
+          w: cw, h: p.h, name: "5분할 " + (s5 / T5.n + 1) + "장", copies: 1
+        });
       }
-    });
+    } else {
+      picked.forEach(function (it) {
+        var svg = labelSVG(it, p);
+        for (var i = 0, n = copiesOf(it); i < n; i++) {
+          jobs.push({ svg: svg, w: p.w, h: p.h, name: it.name, copies: 1 });
+        }
+      });
+    }
 
     var btn = $("lbNemonic");
     if (btn) { btn.disabled = true; btn.textContent = "🖨️ 출력 준비…"; }
@@ -573,5 +764,11 @@
   }
   window.GDNEMONIC_REQUEST_PRINT = printNemonic;
 
-  window.GD_LABELS = { init: initLabels, openFor: openLabelsFor, preset: function () { return currentPreset(); } };
+  window.GD_LABELS = {
+    init: initLabels,
+    openFor: openLabelsFor,
+    preset: function () { return currentPreset(); },
+    sheet: sheetSVG,
+    cells: function () { return cellList(); }
+  };
 })();
