@@ -24,7 +24,8 @@
   var ios = /iPhone|iPod|iPad/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) ||
             (touch && /MacIntel/.test(plat)) || (/Macintosh/.test(ua) && touch);
   /* 데스크톱 사이트 모드: UA에 Android가 없어도 터치 + 작은 물리 화면이면 폰 */
-  var phone = mobileUA || (touch && smallest <= 900) || (touch && (window.innerWidth || 0) <= 1100);
+  var smallScreen = smallest <= 600;           /* screen.width는 데스크톱 사이트 모드에서도 물리 폭 */
+  var phone = mobileUA || smallScreen || (touch && smallest <= 900) || (touch && (window.innerWidth || 0) <= 1100);
   var wide = !phone && !touch && smallest > 600 && (window.innerWidth || 0) >= 900;
   de.classList.toggle('is-phone', !!phone);
   de.classList.toggle('is-ios', !!ios && !!phone);
