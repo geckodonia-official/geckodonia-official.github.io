@@ -1851,8 +1851,15 @@ $('apiSave').addEventListener('click', () => {
     var sub = el('aiSub');
     if (!sub) return;
     if (errText) { sub.textContent = '상태를 확인하지 못했습니다: ' + errText; return; }
+    var pk = (cfg && cfg.probe && cfg.probe.kind) || '';
     if (cfg && cfg.connected) {
-      sub.textContent = 'Gemini 연결됨 · ' + (cfg.model || 'gemini') + ' · 시트 데이터 기준';
+      if (pk === 'perm') {
+        sub.textContent = 'Gemini 키 등록됨 · 외부 요청 권한 승인이 남았습니다(센터장 1회)';
+      } else if (pk && pk !== 'ok') {
+        sub.textContent = 'Gemini 키 등록됨 · 확인 실패(' + pk + ') — ⚙에서 다시 확인';
+      } else {
+        sub.textContent = 'Gemini 연결됨 · ' + (cfg.model || 'gemini') + ' · 시트 데이터 기준';
+      }
     } else if (cfg && cfg.canManage) {
       sub.textContent = 'AI 키를 등록하면 켜집니다 — 오른쪽 ⚙에서 등록하세요.';
     } else {
@@ -1943,8 +1950,8 @@ $('apiSave').addEventListener('click', () => {
           var p = res.probe || {};
           st.textContent = '저장했습니다 (' + (res.masked || '') + ')\n' +
             (p.ok ? '연결 정상 · ' + (p.model || '') : '연결 확인 실패: ' + (p.text || ''));
-          setSub({ connected: true, model: p.model || 'gemini-3.5-flash-lite' });
-          toast('AI 키를 저장했습니다', 'ok');
+          setSub({ connected: true, probe: p, model: p.model || 'gemini-3.5-flash-lite' });
+          toast(p.ok ? 'AI 키를 저장했습니다' : 'AI 키를 저장했습니다 · 권한 승인 후 동작합니다', 'ok');
         })
         .catch(function (ex) { st.textContent = ex.message; })
         .then(function () { btn.disabled = false; });
