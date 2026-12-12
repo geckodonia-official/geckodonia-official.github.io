@@ -27,7 +27,7 @@
     --radius:6px;
     --font-sans:"Noto Sans KR","Apple SD Gothic Neo","Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",system-ui,sans-serif;
     --font-display:"Archivo","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
-    --head-h:56px; --tab-h:62px;
+    --head-h:56px; --tab-h:84px;
   }
   *,*::before,*::after{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -103,14 +103,47 @@
   .login-note{margin-top:14px;font-size:11.5px;color:#8A8A8A;line-height:1.6}
   .login-err{margin-top:12px;font-size:12.5px;color:#FF8B7B;min-height:1em;line-height:1.5}
 
-  /* 탭 */
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:#fff;
-    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:3px;height:var(--tab-h);font-size:10.5px;font-weight:700;color:var(--gray-400);letter-spacing:-0.02em}
-  .tabs button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-  .tabs button.on{color:var(--ink)}
-  .tabs button.on svg{stroke:var(--lime-deep)}
+  /* 탭 — 다크 도크 + 중앙 게코 카메라 FAB */
+  .tabs{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;
+    display:flex;align-items:center;gap:2px;
+    width:calc(100% - 20px);max-width:430px;height:64px;padding:0 4px;
+    border-radius:22px;border:1px solid rgba(255,255,255,.07);
+    background:linear-gradient(180deg,rgba(28,28,28,.95),rgba(11,11,11,.97));
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:0 12px 30px -8px rgba(11,11,11,.45),0 2px 6px rgba(11,11,11,.2),
+      inset 0 1px 0 rgba(255,255,255,.1)}
+  .tabs button,.tabs a{position:relative;flex:1 1 0;min-width:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    height:100%;color:#8C8C84;transition:color .16s ease,transform .12s ease;
+    -webkit-tap-highlight-color:transparent}
+  .tabs .ic{display:grid;place-items:center;width:100%;max-width:52px;height:28px;border-radius:999px;
+    transition:background .18s ease,box-shadow .18s ease}
+  .tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s ease}
+  .tabs b{font-size:10px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap;line-height:1}
+  .tabs button.on{color:#EAFBDC}
+  .tabs button.on .ic{background:rgba(119,240,82,.15);box-shadow:inset 0 0 0 1px rgba(119,240,82,.32)}
+  .tabs button.on svg{stroke:var(--lime);stroke-width:2.15;filter:drop-shadow(0 0 5px rgba(119,240,82,.6))}
+  .tabs button.on b{font-weight:900;color:#A9FF8A}
+  .tabs button:active,.tabs a:active{transform:scale(.94)}
+  /* 중앙 카메라 버튼 */
+  .tabs .tabcam{flex:0 0 78px;gap:0;justify-content:center;overflow:visible}
+  .tabs .tabcam .fab{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;
+    background:linear-gradient(160deg,#A6FF83 0%,#77F052 42%,#4FD02C 100%);
+    box-shadow:0 10px 22px -6px rgba(94,219,56,.62),0 0 18px rgba(119,240,82,.28),
+      0 0 0 3.5px #161616,0 0 0 5px rgba(119,240,82,.2);
+    transform:translateY(-13px);transition:transform .14s ease,box-shadow .18s ease}
+  .tabs .tabcam .fab svg{width:26px;height:26px;stroke:#101B0B;stroke-width:2;filter:none}
+  .tabs .tabcam:active .fab{transform:translateY(-10px) scale(.95);
+    box-shadow:0 6px 14px -4px rgba(94,219,56,.55),0 0 0 3.5px #161616,0 0 0 5px rgba(119,240,82,.3)}
+  @media(max-width:360px){
+    .tabs{height:60px}
+    .tabs b{font-size:9.5px}
+    .tabs svg{width:21px;height:21px}
+    .tabs .tabcam{flex:0 0 70px}
+    .tabs .tabcam .fab{width:50px;height:50px;transform:translateY(-11px)}
+  }
 
   .page{display:none}
   .page.on{display:block}
@@ -303,6 +336,8 @@
   .stat.on.p-holdback{border-color:var(--blue)}
   .stat.on.p-undecided{border-color:#A9A9A0}
   .sheet-foot{padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;display:flex;gap:8px}
+  .sheet-foot .btn{width:auto;min-width:0}
+  .sheet-foot .btn-primary{flex:1 1 0}
   .stamp{margin-top:14px;font-size:11px;color:var(--gray-400);border-top:1px dashed var(--line);padding-top:10px}
   .pore-go{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:11px 13px;
     border:1px solid #CFE4BF;background:#F5FBEF;border-radius:11px;text-align:left;color:var(--ink)}
@@ -917,22 +952,19 @@
 
   <nav class="tabs" id="tabs">
     <button class="on" data-tab="home">
-      <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>홈
-    </button>
-    <button data-tab="ai">
-      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.4L19 10.5l-5.1 2.1L12 18l-1.9-5.4L5 10.5l5.1-2.1z"/></svg>AI
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span><b>홈</b>
     </button>
     <button data-tab="list">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>개체
+      <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span><b>개체</b>
     </button>
-    <button data-tab="husbandry">
-      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="7" ry="6"/><circle cx="7" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="17" cy="7" r="2"/></svg>허스번드리
-    </button>
+    <a class="tabcam" id="tabCam" href="../cam/?from=crew" aria-label="게코 카메라 — 모프별 촬영값">
+      <span class="fab"><svg viewBox="0 0 24 24"><path d="M3 8.6h3.1l1.6-2.3h8.6l1.6 2.3H21v10.5H3z"/><circle cx="12" cy="13.3" r="3.5"/></svg></span>
+    </a>
     <button data-tab="crm">
-      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>상담
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>상담</b>
     </button>
     <button data-tab="more">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>전체
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><b>전체</b>
     </button>
   </nav>
 </div>
@@ -955,6 +987,13 @@
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       </span>
       <span class="tx"><b>천공확인</b><small>사진으로 성별 판독 · 스퍼·돌출 보조</small></span>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <button class="pore-go" id="edCam" type="button">
+      <span class="ico">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h3.2l1.5-2.2h8.6l1.5 2.2H21v10.5H3z"/><circle cx="12" cy="13.2" r="3.4"/></svg>
+      </span>
+      <span class="tx"><b>게코 카메라</b><small id="edCamSub">모프별 촬영값 · 라이브 촬영</small></span>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
     </button>
     <dl class="kv" id="sheetKV"></dl>
@@ -1041,8 +1080,9 @@ const AREAS = [
   { tab: 'transfer', no: '05', name: '양도·양수 신고', desc: 'WIMS 절차와 신고 대상', icon: 'shield' },
   { tab: 'report', no: '06', name: '브리더 리포트 · 시장 동향', desc: '혈통·시세 자료', icon: 'chart' },
   { tab: 'pore', no: '07', name: '성별스캐너', desc: '크레스티드게코 천공 판독', icon: 'pore', href: 'pore/' },
-  { tab: 'office', no: '08', name: '다우오피스 · 슬랙', desc: '센터장 전용', icon: 'brief', admin: true },
-  { tab: 'customers', no: '09', name: '손님 개체 조회', desc: '손님이 공유한 개체·사육 기록', icon: 'users', href: 'my/' }
+  { tab: 'cam', no: '08', name: '게코 카메라', desc: '모프별 촬영값 · 라이브 촬영', icon: 'cam', href: '../cam/' },
+  { tab: 'office', no: '09', name: '다우오피스 · 슬랙', desc: '센터장 전용', icon: 'brief', admin: true },
+  { tab: 'customers', no: '10', name: '손님 개체 조회', desc: '손님이 공유한 개체·사육 기록', icon: 'users', href: 'my/' }
 ];
 const ICONS = {
   grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
@@ -1057,6 +1097,7 @@ const ICONS = {
   tag: '<path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   pore: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/><circle cx="11" cy="11" r="1.6"/>',
+  cam: '<path d="M3 8.5h3.2l1.5-2.2h8.6l1.5 2.2H21v10.5H3z"/><circle cx="12" cy="13.2" r="3.4"/>',
   spark: '<path d="M12 3l1.9 5.4L19 10.5l-5.1 2.1L12 18l-1.9-5.4L5 10.5l5.1-2.1z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'
 };
 
@@ -1436,6 +1477,8 @@ function openSheet(it) {
   renderStatusPick();
   $('sheetStamp').textContent = it.updatedBy ? '최종 수정: ' + it.updatedBy + ' · ' + it.updatedAt
     : '아직 포털에서 수정한 기록이 없습니다.';
+  const cm = camMorphOf(it);
+  $('edCamSub').textContent = cm ? CAM_NAME[cm] + ' 촬영값으로 열기' : '모프별 촬영값 · 라이브 촬영';
   $('sheet').classList.add('on'); $('sheetBg').classList.add('on');
   document.body.style.overflow = 'hidden';
 }
@@ -1459,6 +1502,46 @@ $('edPore').addEventListener('click', () => {
   const it = state.editing; if (!it) return;
   const code = it.name || (it.no != null ? String(it.no) : '');
   location.href = 'pore/' + (code ? '?id=' + encodeURIComponent(code) : '');
+});
+/* 게코 카메라(cam/) — 개체 모프·컬러명을 카메라의 모프 id로 이어 준다 */
+const CAM_SD = [
+  ['sd_pale', /페일|pale/i],
+  ['sd_hypoyellow', /하이포\s*옐로우|hypo\s*yellow|hypoyellow/i],
+  ['sd_cicle', /시클|creamsicle|cicle/i],
+  ['sd_robuster', /로부스터|robuster/i],
+  ['sd_solar', /솔라|solar/i],
+  ['sd_grapefruit', /자몽|그레이프프룻|grapefruit/i],
+  ['sd_darkred', /다크\s*레드|dark\s*red|darkred/i],
+  ['sd_redhypo', /레드\s*하이포|하이포\s*레드|red\s*hypo|hypo\s*red/i],
+  ['sd_orange', /오렌지|orange/i],
+  ['sd_red', /레드|red/i],
+  ['sd_yellow', /옐로우|옐로|yellow/i]
+];
+const CAM_NAME = {
+  tricolor: '트라이', axanthic: '아잔틱', lilywhite: '릴리화이트',
+  sd_pale: '슈퍼달마시안 · 페일옐로우', sd_yellow: '슈퍼달마시안 · 옐로우',
+  sd_hypoyellow: '슈퍼달마시안 · 하이포옐로우', sd_cicle: '슈퍼달마시안 · 시클',
+  sd_robuster: '슈퍼달마시안 · 로부스터', sd_orange: '슈퍼달마시안 · 오렌지',
+  sd_red: '슈퍼달마시안 · 레드', sd_redhypo: '슈퍼달마시안 · 레드하이포',
+  sd_solar: '슈퍼달마시안 · 솔라레드', sd_grapefruit: '슈퍼달마시안 · 레드자몽',
+  sd_darkred: '슈퍼달마시안 · 다크레드'
+};
+function camMorphOf(it) {
+  if (!it) return '';
+  const t = [it.morph, it.color, it.spot, it.name].filter(Boolean).join(' ').replace(/\s+/g, '');
+  if (!t) return '';
+  if (/아잔틱|axanthic/i.test(t)) return 'axanthic';
+  if (/릴리|lily/i.test(t)) return 'lilywhite';
+  if (/트라이|트리컬러|tricolor|tri-color/i.test(t)) return 'tricolor';
+  if (/달마시안|슈달|dalmatian/i.test(t)) {
+    for (const [id, re] of CAM_SD) if (re.test(t)) return id;
+  }
+  return '';
+}
+$('edCam').addEventListener('click', () => {
+  const it = state.editing; if (!it) return;
+  const m = camMorphOf(it);
+  location.href = '../cam/?from=crew' + (m ? '&morph=' + encodeURIComponent(m) : '');
 });
 $('sheetBg').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeTr(); } });

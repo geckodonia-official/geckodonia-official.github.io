@@ -108,6 +108,12 @@ button{font-family:inherit;font-size:inherit;color:inherit;background:none;borde
 .zsw.on{color:var(--txt);border-color:var(--line2)}
 .zsw.on .track{background:var(--red);box-shadow:none}
 .zsw.on .track i{left:13px;background:#fff}
+/* 크루 포털에서 넘어왔을 때만 뜨는 포털 복귀 */
+.backlink{display:none;place-items:center;width:28px;height:28px;flex:0 0 28px;
+  border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--txt)}
+html.from-crew .backlink{display:grid}
+.backlink svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.backlink:active{background:var(--panel2)}
 
 /* ── 모프 1줄 ── */
 .morphbar{position:relative;display:flex;align-items:center;gap:6px;min-width:0;padding:9px 0 9px var(--pad);background:var(--bg)}
@@ -434,6 +440,9 @@ html.is-phone .stage{display:block!important}
 </a>
 
 <header class="top">
+  <a class="backlink" id="backCrew" href="../crew/" aria-label="크루 포털로 돌아가기">
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+  </a>
   <div class="brand"><i></i><b>GECODONIA</b><span>CAM</span></div>
   <div class="topright">
     <span class="devpill" id="devBadge"><span class="d"></span><span id="devText">Galaxy</span></span>
@@ -1943,6 +1952,18 @@ html.is-phone .stage{display:block!important}
   try{
     var savedMorph = localStorage.getItem('gch.morph');
     for(var mi=0; mi<MORPHS.length; mi++){ if(MORPHS[mi].id === savedMorph) state.id = savedMorph; }
+  }catch(e){}
+  /* 크루 포털 개체 시트에서 ?morph=<id>로 넘어오면 그 모프로 바로 시작 */
+  try{
+    var qs = new URLSearchParams(location.search);
+    var qm = qs.get('morph');
+    if(qm){
+      for(var qi=0; qi<MORPHS.length; qi++){
+        if(MORPHS[qi].id === qm){ state.id = qm; try{ localStorage.setItem('gch.morph', qm); }catch(e2){} break; }
+      }
+    }
+    /* 크루 포털에서 온 경우에만 상단에 포털 복귀 버튼 */
+    if(qs.get('from') === 'crew') document.documentElement.classList.add('from-crew');
   }catch(e){}
   try{ state.force = localStorage.getItem('gch.forceZ30') === '1'; }catch(e){ state.force = false; }
   state.dev = state.force ? 'z30' : state.auto;
