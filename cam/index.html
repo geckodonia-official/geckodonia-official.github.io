@@ -168,9 +168,14 @@ html.from-crew .backlink{display:grid}
 .c2{right:9px;top:9px;border-left:0;border-bottom:0;border-radius:0 4px 0 0}
 .c3{left:9px;bottom:9px;border-right:0;border-top:0;border-radius:0 0 0 4px}
 .c4{right:9px;bottom:9px;border-left:0;border-top:0;border-radius:0 0 4px 0}
-.focusbox{position:absolute;left:50%;top:34%;width:76px;height:54px;transform:translate(-50%,-50%);
-  border:1px solid rgba(236,31,54,.75);border-radius:4px;box-shadow:0 0 12px rgba(236,31,54,.35)}
-.focusbox:after{content:'';position:absolute;left:50%;top:50%;width:7px;height:1px;background:rgba(236,31,54,.9);transform:translate(-50%,-50%);box-shadow:0 0 8px var(--red)}
+.focusbox{position:absolute;left:50%;top:50%;width:76px;height:54px;transform:translate(-50%,-50%);
+  border:1.5px solid rgba(236,31,54,.85);border-radius:5px;box-shadow:0 0 14px rgba(236,31,54,.4);
+  transition:left .2s cubic-bezier(0.18,0.89,0.32,1.2), top .2s cubic-bezier(0.18,0.89,0.32,1.2), transform .2s ease;
+  pointer-events:none}
+.focusbox:before{content:'';position:absolute;left:50%;top:50%;width:1px;height:8px;background:rgba(236,31,54,.95);transform:translate(-50%,-50%);box-shadow:0 0 6px var(--red)}
+.focusbox:after{content:'';position:absolute;left:50%;top:50%;width:8px;height:1px;background:rgba(236,31,54,.95);transform:translate(-50%,-50%);box-shadow:0 0 6px var(--red)}
+.focusbox.pulse{animation:focusPulse .36s ease-out}
+@keyframes focusPulse{0%{transform:translate(-50%,-50%) scale(1.22);border-color:#fff;box-shadow:0 0 18px rgba(255,255,255,.9)} 100%{transform:translate(-50%,-50%) scale(1);border-color:rgba(236,31,54,.85);box-shadow:0 0 14px rgba(236,31,54,.4)}}
 .wchips{position:absolute;left:11px;bottom:54px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .wc{font-family:var(--mono);font-size:9px;letter-spacing:.05em;padding:3px 6px;border-radius:5px;background:rgba(236,31,54,.92);color:#fff;box-shadow:0 2px 10px rgba(236,31,54,.3)}
 .wc.amber{background:rgba(242,179,61,.94);color:#1A1300}
@@ -1943,6 +1948,31 @@ html.is-phone .stage{display:block!important}
   }catch(e){}
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState === 'hidden' && CAM.on) camStop();
+  });
+
+  // 뷰파인더 탭-투-포커스 (터치 위치로 포커스 박스 이동 + 펄스 애니메이션)
+  var focusResetTimer = null;
+  $('vf').addEventListener('click', function(e){
+    if(e.target.closest('#lensRow') || e.target.closest('#camTap')) return;
+    var rect = this.getBoundingClientRect();
+    var x = ((e.clientX - rect.left) / rect.width) * 100;
+    var y = ((e.clientY - rect.top) / rect.height) * 100;
+    var fb = this.querySelector('.focusbox');
+    if(!fb) return;
+    var targetX = Math.max(15, Math.min(85, x));
+    var targetY = Math.max(15, Math.min(85, y));
+    if(Math.abs(targetX - 50) < 6 && Math.abs(targetY - 50) < 6){
+      targetX = 50; targetY = 50;
+    }
+    fb.style.left = targetX + '%';
+    fb.style.top = targetY + '%';
+    fb.classList.remove('pulse');
+    void fb.offsetWidth;
+    fb.classList.add('pulse');
+    clearTimeout(focusResetTimer);
+    focusResetTimer = setTimeout(function(){
+      if(fb){ fb.style.left = '50%'; fb.style.top = '50%'; }
+    }, 6000);
   });
 
   // init
