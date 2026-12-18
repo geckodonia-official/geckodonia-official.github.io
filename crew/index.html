@@ -471,6 +471,7 @@
   }
 
 </style>
+<link rel="stylesheet" href="../assets/crew_extras.css?v=20261218a">
 </head>
 <body>
 
@@ -981,7 +982,8 @@
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
-  <div class="sheet-body">
+  <div class="sheet-body" id="sheetBody">
+    <div id="edBack" class="gx-sec gx-back" hidden></div>
     <button class="pore-go" id="edPore" type="button">
       <span class="ico">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
@@ -996,7 +998,11 @@
       <span class="tx"><b>게코 카메라</b><small id="edCamSub">모프별 촬영값 · 라이브 촬영</small></span>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
     </button>
+    <div id="edPhotos" class="gx-sec" hidden></div>
+    <div id="edSpot" class="gx-sec" hidden></div>
     <dl class="kv" id="sheetKV"></dl>
+    <div id="edParents" class="gx-sec" hidden></div>
+    <div id="edLineage" class="gx-sec" hidden></div>
     <div class="fld--light" style="margin-bottom:14px">
       <label style="display:block;font-size:12px;font-weight:700;color:#3A3A3A;margin-bottom:7px">분양 상태</label>
       <div class="stat-grid" id="statusPick"></div>
@@ -1479,6 +1485,7 @@ function openSheet(it) {
     : '아직 포털에서 수정한 기록이 없습니다.';
   const cm = camMorphOf(it);
   $('edCamSub').textContent = cm ? CAM_NAME[cm] + ' 촬영값으로 열기' : '모프별 촬영값 · 라이브 촬영';
+  if (window.GX && GX.onSheet) GX.onSheet(it);
   $('sheet').classList.add('on'); $('sheetBg').classList.add('on');
   document.body.style.overflow = 'hidden';
 }
@@ -2105,6 +2112,9 @@ $('apiSave').addEventListener('click', () => {
 </script>
 <div id="printArea"></div>
 <style id="printStyle"></style>
+<script>window.GX_LANG='ko';</script>
+<script src="../assets/crew_lineage.js?v=20261218a"></script>
+<script src="../assets/crew_extras.js?v=20261218a"></script>
 <script src="labels.js?v=20261211e"></script>
 <script src="nemonic.js?v=20261212a"></script>
 </body>
