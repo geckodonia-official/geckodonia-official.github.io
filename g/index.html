@@ -57,6 +57,30 @@
   .g-origin{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:800;
     padding:5px 11px;border-radius:999px;background:var(--paper-soft);border:1px solid var(--line);color:var(--ink)}
 
+  /* 스팟 정밀 분석 · 브리더 노트 */
+  .g-spot-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .g-spot-top.adult{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g-spot-top .sp{background:var(--paper-soft);border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}
+  .g-spot-top .sp .k{font-size:10px;font-weight:800;color:var(--gray-600);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-spot-top .sp .v{font-family:var(--font-display);font-size:20px;font-weight:900;line-height:1.15;margin-top:2px;color:var(--black)}
+  .g-spot-top .sp .v small{font-size:10px;font-weight:700;color:var(--gray-600);margin-left:1px}
+  .g-spot-top .sp.cur .v{color:var(--lime-deep)}
+  .g-spot-top .sp.pot .v{color:#6a4b9a}
+  @media(max-width:520px){.g-spot-top,.g-spot-top.adult{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .g-spot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:10px}
+  @media(min-width:560px){.g-spot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .g-spot-grid .st{background:#FCFCFA;border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+  .g-spot-grid .st .k{font-size:10.5px;font-weight:800;color:var(--gray-600)}
+  .g-spot-grid .st .v{font-size:13px;font-weight:700;color:var(--ink);margin-top:1px}
+  .g-spot-grid .st .v b{font-size:17px;font-weight:900;color:var(--black)}
+  .g-spot-grid .st .s{font-size:11px;color:var(--gray-600);margin-top:1px}
+  .g-spot-grid .st .s b{font-weight:800;color:var(--gray-900)}
+  .g-spot-meta{font-size:11.5px;line-height:1.65;color:var(--gray-600);margin:0 0 10px;word-break:keep-all}
+  .g-spot-meta b{color:var(--gray-900);font-weight:800}
+  .g-breeder-note{background:var(--paper-soft);border:1.5px solid var(--black);border-radius:10px;padding:14px 15px;font-size:13.5px;line-height:1.85;color:var(--gray-900);word-break:keep-all}
+  .g-breeder-note .bn-h{display:block;font-family:var(--font-display);font-size:10px;font-weight:900;letter-spacing:.18em;color:var(--lime-deep);margin-bottom:5px}
+  .g-spot-foot{font-size:10.5px;color:var(--gray-600);line-height:1.6;margin-top:9px;word-break:keep-all}
+
   .g-photo{position:relative;border-radius:10px;overflow:hidden;border:1.5px solid var(--black);background:var(--paper-soft);aspect-ratio:4/3}
   .g-photo img{width:100%;height:100%;object-fit:cover;display:block}
   .g-photo-none{display:grid;place-items:center;text-align:center;gap:6px;height:100%;padding:22px;
@@ -330,6 +354,14 @@
           <div class="parents" id="gParents"></div>
         </section>
 
+        <section class="g-sec" id="gSpotSec" hidden>
+          <div class="g-sec-h">
+            <h2><span class="idx">05</span> 스팟 정밀 분석 &amp; 브리더 노트</h2>
+            <span class="hint" id="gSpotHint"></span>
+          </div>
+          <div id="gSpot"></div>
+        </section>
+
         <section class="g-sec" style="border:none;background:transparent;padding:0;margin-top:18px">
           <div class="g-actions" id="gActions"></div>
           <p class="g-note" id="gNote"></p>
@@ -556,6 +588,62 @@
     return m[t] || v || '';
   }
 
+  /* ---------------- 스팟 정밀 분석 · 브리더 노트 ---------------- */
+  var SPOTS = null, SPOT_BY_CODE = {};
+  function loadSpotProfiles() {
+    if (SPOTS) return Promise.resolve(SPOTS);
+    return fetch('../assets/spot_profiles.json?v=20261218').then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        SPOTS = (j && j.profiles) || {};
+        SPOT_BY_CODE = {};
+        Object.keys(SPOTS).forEach(function (id) {
+          var pr = SPOTS[id];
+          (pr.aliases || [id]).forEach(function (a) { SPOT_BY_CODE[String(a).toUpperCase()] = pr; });
+          SPOT_BY_CODE[String(id).toUpperCase()] = pr;
+        });
+        return SPOTS;
+      }).catch(function () { SPOTS = {}; SPOT_BY_CODE = {}; return SPOTS; });
+  }
+  function spotProfileFor(code) {
+    if (!code) return null;
+    return SPOT_BY_CODE[String(code).toUpperCase()] || null;
+  }
+  function renderSpotSection(code) {
+    var sec = $('gSpotSec'), box = $('gSpot'), hint = $('gSpotHint');
+    if (!sec || !box) return;
+    var p = spotProfileFor(code);
+    if (!p) { sec.hidden = true; box.innerHTML = ''; return; }
+    var adult = p.size_class === 'adult';
+    var fade3 = (p.oil_fade_3plus || 0) + (p.red_3plus || 0);
+    var fade5 = (p.oil_fade_5plus || 0) + (p.red_5plus || 0);
+    var fade35 = Math.max(0, fade3 - fade5);
+    var ink35 = Math.max(0, (p.deep_ink_3plus || 0) - (p.deep_ink_5plus || 0));
+    var sizeKo = { adult:'성체', subadult:'아성체', juvenile:'유체', hatchling:'해치링' }[p.size_class] || p.size_class || '';
+    if (hint) hint.textContent = (p.analyzed_at || '') + (sizeKo ? ' · ' + sizeKo : '');
+    function cell(k, v) { return '<div class="st"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
+    function sub(a, b) { return '<div class="s">잉크 ' + a + ' / 오일·흐림 ' + b + '</div>'; }
+    box.innerHTML =
+      '<div class="g-spot-top' + (adult ? ' adult' : '') + '">' +
+        '<div class="sp cur"><div class="k">커런트</div><div class="v">' + p.current_score + '<small>점</small></div></div>' +
+        (adult ? '' : '<div class="sp pot"><div class="k">포텐셜</div><div class="v">' + p.potential_score + '<small>점</small></div></div>') +
+        '<div class="sp"><div class="k">잉크 유지율</div><div class="v">' + p.ink_retention_pct + '<small>%</small></div></div>' +
+        '<div class="sp"><div class="k">체표 피복률</div><div class="v">' + p.coverage_pct + '<small>%</small></div></div>' +
+      '</div>' +
+      '<div class="g-spot-grid">' +
+        cell('총 스팟', '<b>' + p.total + '</b>개') +
+        cell('3~5mm', '<b>' + p.mm3to5 + '</b>개' + sub(ink35, fade35)) +
+        cell('5mm↑', '<b>' + p.mm5plus + '</b>개' + sub(p.deep_ink_5plus, fade5)) +
+        cell('3mm↑ 합계', '<b>' + p.mm3plus + '</b>개' + sub(p.deep_ink_3plus, fade3)) +
+      '</div>' +
+      (p.balance_short || p.paleline_label ? '<p class="g-spot-meta">' +
+        (p.balance_short ? '<b>분포</b> ' + esc(p.balance_short) : '') +
+        (p.paleline_label ? (p.balance_short ? '　' : '') + '<b>페일라인</b> ' + esc(p.paleline_label) : '') + '</p>' : '') +
+      '<div class="g-breeder-note"><span class="bn-h">브리더 노트</span>' + esc(p.expert_comment) + '</div>' +
+      '<p class="g-spot-foot">※ 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 진한 잉크 = 내부가 짙고 균일 / 오일·흐림 = 회색·올리브·갈색·연하게 번짐 또는 레드스팟.' +
+        (p.reliable === false ? ' 해칭 직후 사진으로 식별이 제한된 참고용 수치입니다.' : '') + '</p>';
+    sec.hidden = false;
+  }
+
   var qs = new URLSearchParams(location.search);
   var CODE = (qs.get('id') || qs.get('code') || '').trim();
   var CID = (qs.get('cid') || '').trim();
@@ -713,6 +801,7 @@
 
     var ps = p.parents || {};
     $('gParents').innerHTML = parentCard('PAPA · 부', p.sire, ps.sire) + parentCard('MAMA · 모', p.dam, ps.dam);
+    renderSpotSection(p.code || CODE);
 
     var acts = [];
     if (p.available) {
@@ -773,6 +862,7 @@
 
     $('gPhotoWrap').innerHTML = photoBlock({ photo: p.photo, code: p.name });
     $('gParents').innerHTML = parentCard('PAPA · 부', p.sire, null) + parentCard('MAMA · 모', p.dam, null);
+    if ($('gSpotSec')) { $('gSpotSec').hidden = true; }
 
     $('gActions').innerHTML =
       '<button type="button" class="g-btn g-btn--primary" data-goto="care">사육 수첩 열기 →</button>' +
@@ -990,6 +1080,7 @@
   /* ---------------- 부팅 ---------------- */
   (async function boot() {
     try {
+      await loadSpotProfiles();
       var res;
       if (state.type === 'c') {
         res = await jsonp({ action: 'get_custom_gecko', cid: CID });
