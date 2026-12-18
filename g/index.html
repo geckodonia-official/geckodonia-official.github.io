@@ -592,7 +592,7 @@
   var SPOTS = null, SPOT_BY_CODE = {};
   function loadSpotProfiles() {
     if (SPOTS) return Promise.resolve(SPOTS);
-    return fetch('../assets/spot_profiles.json?v=20261218').then(function (r) { return r.ok ? r.json() : null; })
+    return fetch('../assets/spot_profiles.json?v=20261218b').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         SPOTS = (j && j.profiles) || {};
         SPOT_BY_CODE = {};
@@ -614,14 +614,16 @@
     var p = spotProfileFor(code);
     if (!p) { sec.hidden = true; box.innerHTML = ''; return; }
     var adult = p.size_class === 'adult';
-    var fade3 = (p.oil_fade_3plus || 0) + (p.red_3plus || 0);
-    var fade5 = (p.oil_fade_5plus || 0) + (p.red_5plus || 0);
-    var fade35 = Math.max(0, fade3 - fade5);
-    var ink35 = Math.max(0, (p.deep_ink_3plus || 0) - (p.deep_ink_5plus || 0));
+    var ink3 = p.deep_ink_3plus || 0, ink5 = p.deep_ink_5plus || 0;
+    var chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0));
+    var chili5 = (p.chili_5plus != null ? p.chili_5plus : (p.red_5plus || 0));
+    var oil3 = p.oil_fade_3plus || 0, oil5 = p.oil_fade_5plus || 0;
+    var oil35 = Math.max(0, oil3 - oil5), chili35 = Math.max(0, chili3 - chili5);
+    var ink35 = Math.max(0, ink3 - ink5);
     var sizeKo = { adult:'성체', subadult:'아성체', juvenile:'유체', hatchling:'해치링' }[p.size_class] || p.size_class || '';
     if (hint) hint.textContent = (p.analyzed_at || '') + (sizeKo ? ' · ' + sizeKo : '');
     function cell(k, v) { return '<div class="st"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
-    function sub(a, b) { return '<div class="s">잉크 ' + a + ' / 오일·흐림 ' + b + '</div>'; }
+    function sub(a, c, b) { return '<div class="s">딥잉크 ' + a + ' / 칠리 ' + c + ' / 오일·흐림 ' + b + '</div>'; }
     box.innerHTML =
       '<div class="g-spot-top' + (adult ? ' adult' : '') + '">' +
         '<div class="sp cur"><div class="k">커런트</div><div class="v">' + p.current_score + '<small>점</small></div></div>' +
@@ -631,15 +633,17 @@
       '</div>' +
       '<div class="g-spot-grid">' +
         cell('총 스팟', '<b>' + p.total + '</b>개') +
-        cell('3~5mm', '<b>' + p.mm3to5 + '</b>개' + sub(ink35, fade35)) +
-        cell('5mm↑', '<b>' + p.mm5plus + '</b>개' + sub(p.deep_ink_5plus, fade5)) +
-        cell('3mm↑ 합계', '<b>' + p.mm3plus + '</b>개' + sub(p.deep_ink_3plus, fade3)) +
+        cell('3~5mm', '<b>' + p.mm3to5 + '</b>개' + sub(ink35, chili35, oil35)) +
+        cell('5mm↑', '<b>' + p.mm5plus + '</b>개' + sub(ink5, chili5, oil5)) +
+        cell('3mm↑ 합계', '<b>' + p.mm3plus + '</b>개' + sub(ink3, chili3, oil3)) +
+        cell('딥잉크 3mm↑', '<b>' + ink3 + '</b>개<div class="s">5mm↑ ' + ink5 + '</div>') +
+        cell('칠리스팟 3mm↑', '<b>' + chili3 + '</b>개<div class="s">5mm↑ ' + chili5 + ' · 전체 ' + (p.chili_total != null ? p.chili_total : chili3) + '</div>') +
       '</div>' +
       (p.balance_short || p.paleline_label ? '<p class="g-spot-meta">' +
         (p.balance_short ? '<b>분포</b> ' + esc(p.balance_short) : '') +
         (p.paleline_label ? (p.balance_short ? '　' : '') + '<b>페일라인</b> ' + esc(p.paleline_label) : '') + '</p>' : '') +
       '<div class="g-breeder-note"><span class="bn-h">브리더 노트</span>' + esc(p.expert_comment) + '</div>' +
-      '<p class="g-spot-foot">※ 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 진한 잉크 = 내부가 짙고 균일 / 오일·흐림 = 회색·올리브·갈색·연하게 번짐 또는 레드스팟.' +
+      '<p class="g-spot-foot">※ 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 3종 스팟 구분: 딥잉크(블랙) = 내부가 짙고 균일 / 칠리스팟(레드·적갈색 잉크) = 별도 고가중 집계 / 오일·흐림 = 회색·올리브·연하게 번짐(가점 없음).' +
         (p.reliable === false ? ' 해칭 직후 사진으로 식별이 제한된 참고용 수치입니다.' : '') + '</p>';
     sec.hidden = false;
   }
