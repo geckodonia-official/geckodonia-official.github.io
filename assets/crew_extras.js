@@ -566,7 +566,7 @@
     html += '<div class="gx-sec-h"><b>' + esc(L.riskTitle) + '</b><span class="cnt">' + esc(L.riskSub) + '</span></div>';
     if (!rel.risk.length) html += '<div class="gx-empty sm">' + esc(L.noRisk) + '</div>';
     else {
-      html += '<div class="gx-cands">' + rel.risk.slice(0, 8).map(function (r) { return candRow(r.node, r.an); }).join('') + '</div>';
+      html += '<div class="gx-cands">' + rel.risk.slice(0, 12).map(function (r) { return candRow(r.node, r.an); }).join('') + '</div>';
     }
     html += '<div class="gx-sec-h"><b>' + esc(L.safeTitle) + '</b><span class="cnt">' + esc(L.safeSub) + '</span></div>';
     if (!rel.safe.length) html += '<div class="gx-empty sm">' + esc(L.noSafe) + '</div>';
