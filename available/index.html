@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>분양가능 개체 | GECKODONIA IN 펫코도니아 파충류센터</title>
+<meta name="description" content="게코도니아에서 지금 분양가능한 개체만 모았습니다. 모프·성별·해칭일·분양가·스팟 정밀 분석·부모 혈통을 확인하고 1:1 맞춤 분양 상담으로 이어가세요.">
+<meta name="theme-color" content="#0B0B0B">
+<meta property="og:title" content="분양가능 개체 | GECKODONIA">
+<meta property="og:description" content="지금 분양가능한 개체만 모아 보는 링크 — 실물 정보·스팟 분석·혈통·1:1 상담.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://geckodonia-official.github.io/available/">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게코도니아">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/collab.css">
+<style>
+  body{background:var(--paper-soft)}
+  .av-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* ---------- hero ---------- */
+  .av-hero{background:var(--black);color:#fff;position:relative;overflow:hidden;padding:clamp(30px,4.6vw,52px) 0 clamp(26px,4vw,42px)}
+  .av-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(620px 320px at 86% -18%,rgba(119,240,82,.20),transparent 66%),
+      linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:auto,64px 64px,64px 64px;
+    mask-image:radial-gradient(100% 78% at 82% 0%,#000,transparent 72%);
+    -webkit-mask-image:radial-gradient(100% 78% at 82% 0%,#000,transparent 72%)}
+  .av-hero .av-wrap{position:relative;z-index:1}
+  .av-eyebrow{font-family:var(--font-display);font-size:10.5px;font-weight:900;letter-spacing:.24em;color:var(--lime);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+  .av-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(119,240,82,.18)}
+  .av-hero h1{margin:12px 0 0;font-family:var(--font-display);font-size:clamp(34px,6.6vw,58px);font-weight:900;letter-spacing:-.04em;line-height:1.02;color:#fff}
+  .av-hero h1 .lime{color:var(--lime)}
+  .av-lead{margin-top:14px;max-width:620px;font-size:clamp(13px,1.8vw,14.5px);font-weight:300;line-height:1.85;color:rgba(255,255,255,.74);word-break:keep-all}
+  .av-lead b{font-weight:700;color:#fff}
+  .av-hero-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
+  .av-count{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    border:1.5px solid rgba(255,255,255,.26);background:rgba(255,255,255,.06);font-size:12.5px;font-weight:700;color:#fff}
+  .av-count b{font-family:var(--font-display);font-size:15px;font-weight:900;color:var(--lime)}
+  .av-count .dot{width:6px;height:6px;border-radius:50%;background:var(--lime);animation:avpulse 1.8s ease-in-out infinite}
+  @keyframes avpulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .av-hero-cta{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:var(--lime);color:#0B0B0B;
+    font-size:12.5px;font-weight:900;letter-spacing:-.01em;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .15s ease}
+  .av-hero-cta:hover{transform:translateY(-1px)}
+  .av-stamp{margin-left:auto;font-size:11px;color:rgba(255,255,255,.46);font-weight:500;white-space:nowrap}
+
+  /* ---------- filter bar ---------- */
+  .av-filter-bar{position:sticky;top:var(--head-h);z-index:45;background:rgba(245,245,242,.94);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);
+    border-bottom:1.5px solid var(--black)}
+  .av-filter{display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,auto);gap:10px;align-items:center;padding:11px 0}
+  .av-search{position:relative;min-width:0}
+  .av-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--gray-600);fill:none;stroke-width:2;pointer-events:none}
+  .av-search input{width:100%;min-width:0;padding:10px 34px 10px 35px;border:1.5px solid var(--black);border-radius:10px;background:#fff;
+    font:inherit;font-size:14px;font-weight:500;color:var(--ink);outline:none}
+  .av-search input:focus{box-shadow:0 0 0 3px rgba(119,240,82,.55)}
+  .av-search input::placeholder{color:var(--gray-400);font-weight:400}
+  .av-search .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;
+    display:none;place-items:center;font-size:15px;font-weight:900;color:var(--gray-600)}
+  .av-search.has .clr{display:grid}
+  .av-search .clr:hover{background:var(--paper-soft);color:var(--black)}
+  .av-segs{display:flex;gap:4px;padding:3px;border:1.5px solid var(--black);border-radius:10px;background:#fff}
+  .av-seg{appearance:none;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--gray-700);
+    padding:7px 12px;border-radius:7px;white-space:nowrap;cursor:pointer;letter-spacing:-.01em}
+  .av-seg[aria-pressed="true"]{background:var(--black);color:var(--lime)}
+  .av-seg:hover:not([aria-pressed="true"]){color:var(--black)}
+  .av-sel-wrap{min-width:0;display:flex;align-items:center;gap:8px}
+  .av-sel-wrap label{font-size:11px;font-weight:800;color:var(--gray-600);white-space:nowrap}
+  .av-sel{max-width:190px;width:100%;min-width:0;padding:9px 30px 9px 11px;border:1.5px solid var(--black);border-radius:10px;background:#fff;
+    font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%230B0B0B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 10px center;background-size:10px 7px}
+  @media (max-width:820px){
+    .av-filter{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"q q" "sx mo"}
+    .av-search{grid-area:q}.av-segs{grid-area:sx}.av-sel-wrap{grid-area:mo}
+    .av-sel{max-width:none}
+  }
+  @media (max-width:520px){
+    .av-filter{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "sx" "mo";gap:8px;padding:10px 0}
+    .av-segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .av-seg{padding:8px 4px;text-align:center}
+    .av-sel-wrap label{min-width:34px}
+  }
+
+  /* ---------- summary row ---------- */
+  .av-list{padding:18px 0 54px}
+  .av-sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+  .av-sum p{font-size:12.5px;font-weight:600;color:var(--gray-700)}
+  .av-sum p b{font-family:var(--font-display);font-size:14px;font-weight:900;color:var(--black)}
+  .av-reset{font-size:12px;font-weight:800;color:var(--lime-ink);border-bottom:1px solid rgba(47,122,29,.4);padding:1px 0}
+  .av-reset:hover{border-color:var(--lime-ink)}
+
+  /* ---------- grid & card ---------- */
+  .av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px;align-items:start}
+  @media (max-width:640px){.av-grid{grid-template-columns:minmax(0,1fr);gap:14px}}
+  .av-card{display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1.5px solid var(--black);border-radius:12px;overflow:hidden;
+    transition:transform .16s ease,box-shadow .16s ease}
+  .av-card:hover{transform:translate(-1px,-2px);box-shadow:6px 7px 0 rgba(11,11,11,.13)}
+
+  .av-media{position:relative;aspect-ratio:4/3;background:#F1F4EE;overflow:hidden;border-bottom:1.5px solid var(--black)}
+  .av-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .av-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:16px;
+    background:
+      radial-gradient(120% 90% at 82% 0%,rgba(119,240,82,.22),transparent 62%),
+      repeating-linear-gradient(135deg,#F4F7F1 0 12px,#ECF2E8 12px 24px)}
+  .av-ph .k{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.26em;color:var(--gray-400);text-transform:uppercase}
+  .av-ph .ic{font-size:28px;line-height:1;filter:saturate(.85)}
+  .av-ph .t{font-size:13px;font-weight:900;color:var(--gray-900);letter-spacing:-.02em}
+  .av-ph .s{font-size:11px;font-weight:500;color:var(--gray-600);line-height:1.5;word-break:keep-all}
+  .av-badge{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
+    background:var(--lime);color:#0B0B0B;border:1.5px solid var(--black);font-size:11px;font-weight:900;letter-spacing:-.01em;
+    box-shadow:3px 3px 0 rgba(11,11,11,.62)}
+  .av-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:#0B0B0B}
+  .av-score-chip{position:absolute;top:10px;right:10px;padding:5px 9px;border-radius:999px;background:rgba(11,11,11,.86);color:var(--lime);
+    font-family:var(--font-display);font-size:11px;font-weight:900;letter-spacing:.02em;backdrop-filter:blur(6px)}
+  .av-score-chip span{font-family:var(--font-sans);font-size:10px;font-weight:700;color:rgba(255,255,255,.72);margin-right:4px}
+
+  .av-body{display:flex;flex-direction:column;gap:9px;padding:15px 15px 15px;min-width:0;flex:1}
+  .av-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .av-name{margin:0;font-family:var(--font-display);font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.18;color:var(--black);word-break:break-word;min-width:0}
+  .av-price{flex:none;font-family:var(--font-display);font-size:18px;font-weight:900;letter-spacing:-.02em;color:var(--black);white-space:nowrap;text-align:right;line-height:1.2}
+  .av-price small{display:block;font-family:var(--font-sans);font-size:10.5px;font-weight:700;color:var(--gray-600);letter-spacing:0;margin-top:2px}
+  .av-price.tbd{font-family:var(--font-sans);font-size:12.5px;font-weight:800;color:var(--gray-700);padding:4px 9px;border:1.5px dashed var(--gray-400);border-radius:8px;margin-top:1px}
+  .av-morph{margin:0;font-size:13px;font-weight:800;color:var(--gray-900);letter-spacing:-.01em;word-break:break-word}
+  .av-morph span{font-weight:500;color:var(--gray-600)}
+  .av-meta{display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:0;padding:0}
+  .av-meta li{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--gray-900);letter-spacing:-.01em;
+    padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper-soft);white-space:nowrap}
+  .av-meta li.sex-m{color:#1F5FA8;border-color:rgba(31,95,168,.28);background:rgba(31,95,168,.07)}
+  .av-meta li.sex-f{color:#B03A6E;border-color:rgba(176,58,110,.28);background:rgba(176,58,110,.07)}
+  .av-meta li.sex-u{color:var(--gray-600)}
+  .av-meta li.grade{background:var(--black);color:var(--lime);border-color:var(--black)}
+
+  .av-lineage{margin:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#FCFCFA;font-size:12px;line-height:1.55;color:var(--gray-900);
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;word-break:break-word}
+  .av-lineage b{font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.14em;color:var(--gray-600)}
+  .av-lineage .x{color:var(--lime-ink);font-weight:900;padding:0 1px}
+  .av-lineage .pinfo{display:block;width:100%;font-size:10.5px;font-weight:500;color:var(--gray-600);margin-top:1px}
+  .av-lineage.none{color:var(--gray-600);font-weight:500}
+
+  /* spot block */
+  .av-spot{border:1.5px solid var(--black);border-radius:10px;padding:11px 12px 10px;background:#FBFDF9;display:flex;flex-direction:column;gap:8px}
+  .av-spot-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .av-spot-k{font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:var(--lime-ink)}
+  .av-spot-date{font-size:10px;font-weight:600;color:var(--gray-400);white-space:nowrap}
+  .av-scores{display:flex;flex-wrap:wrap;gap:6px}
+  .av-score{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 9px;display:flex;align-items:baseline;gap:5px}
+  .av-score span{font-size:10px;font-weight:800;color:var(--gray-600);letter-spacing:.01em;white-space:nowrap}
+  .av-score b{font-family:var(--font-display);font-size:21px;font-weight:900;letter-spacing:-.03em;color:var(--lime-ink);line-height:1}
+  .av-score i{font-style:normal;font-size:10px;font-weight:800;color:var(--gray-600)}
+  .av-score.pot b{color:#6a4b9a}
+  .av-score.pot{background:#F8F5FC;border-color:rgba(106,75,154,.22)}
+  .av-spot-stats{display:flex;flex-wrap:wrap;gap:4px 6px}
+  .av-spot-stats span{font-size:11px;font-weight:600;color:var(--gray-700);background:var(--paper-soft);border:1px solid var(--line-soft);border-radius:6px;padding:3px 7px;white-space:nowrap}
+  .av-spot-stats b{font-weight:900;color:var(--black)}
+  .av-note{margin:0;font-size:11.5px;line-height:1.65;color:var(--gray-700);word-break:keep-all;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .av-spot-more{font-size:11px;font-weight:800;color:var(--lime-ink);align-self:flex-start;border-bottom:1px solid rgba(47,122,29,.35);padding-bottom:1px}
+
+  .av-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:3px}
+  .av-btn{flex:1 1 118px;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:10px 11px;border-radius:9px;
+    font-size:13px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;border:1.5px solid var(--black);transition:transform .12s ease,box-shadow .15s ease;text-align:center}
+  .av-btn:active{transform:translateY(1px)}
+  .av-btn--lime{background:var(--lime);color:#0B0B0B;box-shadow:3px 3px 0 rgba(11,11,11,.88)}
+  .av-btn--lime:hover{box-shadow:4px 4px 0 rgba(11,11,11,.95)}
+  .av-btn--dark{background:var(--black);color:#fff}
+  .av-btn--dark:hover{background:#1c1c1c}
+  .av-btn--ghost{background:#fff;color:var(--gray-900);border-color:var(--line);font-weight:800;font-size:12px;min-height:36px;padding:8px 10px}
+  .av-btn--ghost:hover{border-color:var(--black);color:var(--black)}
+  .av-btn--feedle{flex-basis:100%;background:#fff;color:var(--black);border-color:var(--black);min-height:38px;font-size:12px}
+
+  /* ---------- empty / error / loading ---------- */
+  .av-state{border:1.5px solid var(--black);border-radius:14px;background:#fff;padding:clamp(36px,7vw,64px) clamp(20px,5vw,44px);text-align:center;
+    box-shadow:7px 7px 0 rgba(119,240,82,.5);position:relative;overflow:hidden}
+  .av-state::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(520px 220px at 50% -30%,rgba(119,240,82,.22),transparent 70%)}
+  .av-state>*{position:relative;z-index:1}
+  .av-state .kicker{margin-bottom:10px}
+  .av-state h2{margin:0;font-family:var(--font-display);font-size:clamp(22px,4.2vw,32px);font-weight:900;letter-spacing:-.035em;line-height:1.25;color:var(--black);word-break:keep-all}
+  .av-state p{margin:12px auto 0;max-width:460px;font-size:13.5px;font-weight:400;line-height:1.8;color:var(--gray-700);word-break:keep-all}
+  .av-state .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:22px}
+  .av-state .acts .av-btn{flex:0 1 auto;padding:13px 20px;min-height:46px;font-size:14px}
+  .av-empty-bridge{margin-top:4px !important;font-weight:700 !important;color:var(--gray-900) !important}
+  .av-skel{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px}
+  .av-skel div{height:360px;border-radius:12px;border:1.5px solid var(--line);background:linear-gradient(90deg,#EFEFEB 25%,#F8F8F6 37%,#EFEFEB 63%);background-size:400% 100%;animation:avsh 1.3s ease infinite}
+  @keyframes avsh{0%{background-position:100% 0}100%{background-position:0 0}}
+
+  .av-more-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:26px;padding:20px 22px;border:1.5px solid var(--black);border-radius:12px;background:var(--black);color:#fff}
+  .av-more-cta b{display:block;font-size:15.5px;font-weight:900;letter-spacing:-.02em}
+  .av-more-cta span{display:block;font-size:12px;color:rgba(255,255,255,.62);margin-top:3px;font-weight:400}
+  .av-more-cta .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .av-more-cta a{display:inline-flex;align-items:center;gap:6px;padding:11px 16px;border-radius:999px;font-size:12.5px;font-weight:900}
+  .av-more-cta a.p{background:var(--lime);color:#0B0B0B}
+  .av-more-cta a.g{border:1.5px solid rgba(255,255,255,.3);color:#fff}
+  .av-foot-note{margin-top:18px;text-align:center;font-size:11.5px;line-height:1.8;color:var(--gray-600);word-break:keep-all}
+  .av-foot-note a{font-weight:800;color:var(--gray-900);border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body id="top">
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../" aria-label="게코도니아 GECKODONIA in 펫코도니아 파충류센터">
+      <img class="gk" src="../assets/gk_black_t.png" alt="GECKODONIA 게코도니아" width="76">
+      <span class="divider" aria-hidden="true"></span>
+      <span class="pt">
+        <img class="pk" src="../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아" width="86">
+        <span class="in"><b>IN</b> 펫코도니아 파충류센터</span>
+      </span>
+    </a>
+    <a class="head-tel" href="tel:01081036240" style="margin-left:auto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" stroke-linejoin="round"/></svg>
+      010-8103-6240
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="av-hero">
+    <div class="av-wrap">
+      <p class="av-eyebrow">Geckodonia · Available</p>
+      <h1>분양가능 <span class="lime">개체.</span></h1>
+      <p class="av-lead">
+        지금 <b>분양가능</b>한 개체만 모았습니다. 모프·성별·해칭일·분양가와 함께
+        <b>스팟 정밀 분석·부모 혈통</b>을 확인하고 <b>1:1 맞춤 분양 상담</b>으로 이어가세요.
+      </p>
+      <div class="av-hero-row">
+        <span class="av-count" id="avCount"><span class="dot" aria-hidden="true"></span><span id="avCountTxt">불러오는 중…</span></span>
+        <a class="av-hero-cta" href="../consult/">1:1 맞춤 분양 상담 →</a>
+        <span class="av-stamp" id="avStamp"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="av-filter-bar" id="avFilterBar" hidden>
+    <div class="av-wrap">
+      <div class="av-filter" role="search">
+        <div class="av-search" id="avSearchWrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+          <input type="search" id="avQ" placeholder="개체명 · 개체코드 · 모프 검색" aria-label="개체명, 개체코드, 모프 검색" autocomplete="off" maxlength="60">
+          <button type="button" class="clr" id="avQClear" aria-label="검색어 지우기">✕</button>
+        </div>
+        <div class="av-segs" id="avSex" role="group" aria-label="성별 필터">
+          <button type="button" class="av-seg" data-sex="all" aria-pressed="true">전체</button>
+          <button type="button" class="av-seg" data-sex="male" aria-pressed="false">수컷</button>
+          <button type="button" class="av-seg" data-sex="female" aria-pressed="false">암컷</button>
+          <button type="button" class="av-seg" data-sex="unknown" aria-pressed="false">미구분</button>
+        </div>
+        <div class="av-sel-wrap">
+          <label for="avMorph">모프</label>
+          <select class="av-sel" id="avMorph" aria-label="모프 필터"><option value="all">전체 모프</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="av-list">
+    <div class="av-wrap">
+      <div id="avLoading" class="av-skel" aria-hidden="true"><div></div><div></div><div></div></div>
+
+      <div id="avError" class="av-state" hidden>
+        <p class="kicker">Error</p>
+        <h2>분양 목록을 불러오지 못했습니다</h2>
+        <p>잠시 후 다시 시도해 주세요. 급한 문의는 전화나 상담 페이지로 연락 주시면 바로 안내드립니다.</p>
+        <div class="acts">
+          <button type="button" class="av-btn av-btn--lime" id="avRetry">다시 시도</button>
+          <a class="av-btn av-btn--dark" href="../consult/">분양 상담하기</a>
+        </div>
+      </div>
+
+      <div id="avEmpty" class="av-state" hidden>
+        <p class="kicker">Available · 0</p>
+        <h2>현재 분양 대기 중인 개체가 없습니다 · 1:1 맞춤 분양 상담하기</h2>
+        <p>새 개체가 분양가능 상태가 되면 이 페이지에 자동으로 표시됩니다. 원하시는 모프와 예산을 알려주시면 1:1 맞춤 분양 상담으로 안내드립니다.</p>
+        <div class="acts">
+          <a class="av-btn av-btn--lime" href="../consult/">1:1 맞춤 분양 상담하기 →</a>
+          <a class="av-btn av-btn--dark" href="tel:01081036240">010-8103-6240 전화</a>
+        </div>
+      </div>
+
+      <div id="avResult" hidden>
+        <div class="av-sum">
+          <p id="avSumTxt"></p>
+          <button type="button" class="av-reset" id="avReset" hidden>필터 초기화</button>
+        </div>
+        <div class="av-grid" id="avGrid"></div>
+        <div class="av-more-cta">
+          <div>
+            <b>찾으시는 모프가 없으신가요?</b>
+            <span>원하시는 모프·성별·예산을 알려주시면 1:1 맞춤 분양 상담으로 안내드립니다.</span>
+          </div>
+          <div class="btns">
+            <a class="p" href="../consult/">1:1 맞춤 분양 상담 →</a>
+            <a class="g" href="../links/">링크 모음</a>
+          </div>
+        </div>
+        <p class="av-foot-note">
+          표시되는 개체는 게코도니아 개체리스트의 <b>분양가능(available)</b> 상태만 자동으로 반영합니다.
+          분양가·상태는 상담 시점에 달라질 수 있습니다. · GECKODONIA IN 펫코도니아 파충류센터 · 6F · 10:00–21:00
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="lock">
+          <img class="gk" src="../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+          <span class="div" aria-hidden="true"></span>
+          <img class="pk" src="../assets/petko_logo_white.png" alt="PETKODONIA 펫코도니아">
+        </div>
+        <div class="in"><b>IN</b> 펫코도니아 파충류센터 · 6F</div>
+        <div class="foot-slogan">Geckodonia · Create New Pet</div>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <b>Menu</b>
+          <a href="../available/">개체 분양</a>
+          <a href="../consult/">상담 · 문의</a>
+          <a href="../links/">앱 링크</a>
+        </div>
+        <div class="foot-col">
+          <b>Contact</b>
+          <a href="tel:01081036240">010-8103-6240</a>
+          <a href="https://www.instagram.com/geckodonia_official/" target="_blank" rel="noopener">Instagram <span class="ext" aria-hidden="true">↗</span></a>
+          <a href="https://www.youtube.com/@GECKODONIA" target="_blank" rel="noopener">YouTube <span class="ext" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
+      <span>운영 펫코도니아 파충류센터 · 게코도니아 브리딩</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     설정 — 게코도니아 크루 포털·개체 프로필(/g/)과 같은 웹앱.
+     공개 분양가능 목록만 돌려주는 action=public_available 를 쓴다.
+     ============================================================ */
+  var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
+  var CONSULT = '../consult/';
+  var SITE = 'https://geckodonia-official.github.io';
+  var SPOT_URL = '../assets/spot_profiles.json?v=20261218b';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function won(n) {
+    var v = Number(n);
+    if (!isFinite(v) || v <= 0) return '';
+    return v.toLocaleString('ko-KR') + '원';
+  }
+  /* 100점 척도 → 20점 만점, 소수 1자리 (예: 98 → 19.6) */
+  function score20(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return null;
+    return (n / 5).toFixed(1);
+  }
+  function sexKey(v) {
+    var t = String(v || '').trim().toLowerCase();
+    if (t === 'male' || t === 'm' || t === '수컷' || t === '수') return 'male';
+    if (t === 'female' || t === 'f' || t === '암컷' || t === '암') return 'female';
+    return 'unknown';
+  }
+  function sexMark(v) {
+    var k = sexKey(v);
+    if (k === 'male') return '♂ 수컷';
+    if (k === 'female') return '♀ 암컷';
+    var t = String(v || '').trim().toLowerCase();
+    if (!t || t === 'unseen' || t === 'unsexed' || t === '미확인' || t === '미구분') return '미구분';
+    return v;
+  }
+  function sizeKo(v) {
+    var t = String(v || '').toLowerCase().trim();
+    var m = { adult: '성체', 'semi adult': '준성체', juvernile: '유체', juvenile: '유체', hatchling: '해칭', baby: '베이비' };
+    return m[t] || v || '';
+  }
+  function gradeKo(v) {
+    var t = String(v || '').toLowerCase().trim();
+    return ({ high: '하이퀄', normal: '노멀', below: '이하퀄' })[t] || '';
+  }
+  function fmtDate(s) {
+    var t = String(s || '').trim();
+    if (!t) return '';
+    var m = t.match(/^(\d{4})[.\-\/](\d{1,2})(?:[.\-\/](\d{1,2}))?/);
+    if (!m) return t;
+    return m[1] + '.' + ('0' + m[2]).slice(-2) + (m[3] ? '.' + ('0' + m[3]).slice(-2) : '');
+  }
+
+  /* ---------------- API (g 페이지와 같은 호출 방식) ---------------- */
+  async function call(params, timeoutMs) {
+    var body = {};
+    Object.keys(params).forEach(function (k) {
+      if (params[k] !== undefined && params[k] !== null) body[k] = params[k];
+    });
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { try { ctrl && ctrl.abort(); } catch (e) {} }, timeoutMs || 20000);
+    try {
+      var r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+        redirect: 'follow',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      var txt = await r.text();
+      try { return JSON.parse(txt); } catch (e) { throw new Error('Could not read the server response.'); }
+    } catch (err) {
+      var q = Object.keys(body).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(body[k]);
+      }).join('&');
+      var res = await fetch(API + '?' + q, { method: 'GET', redirect: 'follow' });
+      var t2 = await res.text();
+      try { return JSON.parse(t2); } catch (e2) { throw new Error('Could not reach the server.'); }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* ---------------- 스팟 프로필 (/g/ 와 같은 데이터) ---------------- */
+  var SPOT_BY_CODE = {};
+  function loadSpotProfiles() {
+    return fetch(SPOT_URL).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var profs = (j && j.profiles) || {};
+        SPOT_BY_CODE = {};
+        Object.keys(profs).forEach(function (id) {
+          var pr = profs[id];
+          (pr.aliases || [id]).forEach(function (a) { SPOT_BY_CODE[String(a).toUpperCase()] = pr; });
+          SPOT_BY_CODE[String(id).toUpperCase()] = pr;
+        });
+        return SPOT_BY_CODE;
+      }).catch(function () { SPOT_BY_CODE = {}; return SPOT_BY_CODE; });
+  }
+  function spotProfileFor(code) {
+    var keys = [code, String(code || '').split('(')[0].trim()];
+    for (var i = 0; i < keys.length; i++) {
+      var k = String(keys[i] || '').toUpperCase();
+      if (k && SPOT_BY_CODE[k]) return SPOT_BY_CODE[k];
+    }
+    return null;
+  }
+  /* 성체는 포텐셜 평가 항목을 절대 표시하지 않는다. */
+  function isAdultProfile(profile, item) {
+    var sc = String((profile && profile.size_class) || '').toLowerCase();
+    if (sc === 'adult') return true;
+    if (!sc) return sexKey(item && item.size) === 'adult';
+    return false;
+  }
+
+  /* ---------------- 상태 ---------------- */
+  var ITEMS = [];
+  var state = { q: '', sex: 'all', morph: 'all' };
+
+  function b64url(obj) {
+    var json = JSON.stringify(obj);
+    var bytes = new TextEncoder().encode(json);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function consultHref(it) {
+    var payload = {
+      g: [{
+        id: it.code || '', morph: it.morph || '', color: it.color || '',
+        sex: it.sex || '', size: it.size || '', grade: it.grade || '',
+        sire: it.sire || '', dam: it.dam || '', value: it.price || 0
+      }],
+      m: '', n: '', p: '', e: ''
+    };
+    return CONSULT + '?pick=' + b64url(payload);
+  }
+  function detailHref(it) {
+    return '../g/?id=' + encodeURIComponent(it.code || '');
+  }
+
+  /* ---------------- 카드 ---------------- */
+  function mediaHtml(it) {
+    var ph = '<div class="av-ph"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
+      '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>';
+    if (it.photo) {
+      return '<div class="av-media">' +
+        '<img src="' + esc(it.photo) + '" alt="' + esc(it.code) + ' 실물 사진" loading="lazy" decoding="async" ' +
+        'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
+        '<div class="av-ph" style="display:none"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
+        '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>' +
+        '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
+    }
+    return '<div class="av-media">' + ph + '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
+  }
+  function scoreChip(it) {
+    var p = it._spot;
+    if (!p) return '';
+    var cur = score20(p.current_score);
+    if (cur == null) return '';
+    return '<span class="av-score-chip"><span>커런트</span>' + esc(cur) + ' / 20</span>';
+  }
+
+  function spotHtml(it) {
+    var p = it._spot;
+    if (!p) return '';
+    var adult = isAdultProfile(p, it);
+    var cur = score20(p.current_score);
+    var pot = adult ? null : score20(p.potential_score);
+    var ink3 = p.deep_ink_3plus || 0, chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0)), oil3 = p.oil_fade_3plus || 0;
+    var scores = '<div class="av-scores">' +
+      '<div class="av-score"><span>커런트</span><b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></div>' +
+      (pot != null ? '<div class="av-score pot"><span>포텐셜</span><b>' + esc(pot) + '</b><i>/ 20</i></div>' : '') +
+      '</div>';
+    var stats = '<div class="av-spot-stats">' +
+      '<span>3mm↑ <b>' + esc(p.mm3plus != null ? p.mm3plus : '—') + '</b></span>' +
+      '<span>5mm↑ <b>' + esc(p.mm5plus != null ? p.mm5plus : '—') + '</b></span>' +
+      '<span>딥잉크 <b>' + esc(ink3) + '</b></span>' +
+      '<span>칠리 <b>' + esc(chili3) + '</b></span>' +
+      '<span>오일 <b>' + esc(oil3) + '</b></span>' +
+      '</div>';
+    var note = p.expert_comment ? '<p class="av-note">' + esc(p.expert_comment) + '</p>' : '';
+    return '<div class="av-spot" role="group" aria-label="스팟 정밀 분석 요약">' +
+      '<div class="av-spot-top"><span class="av-spot-k">스팟 정밀 분석</span><span class="av-spot-date">' + esc(p.analyzed_at || '') + '</span></div>' +
+      scores + stats + note +
+      '<a class="av-spot-more" href="' + detailHref(it) + '#gSpotSec">스팟 분석·브리더 노트 전체 보기 →</a>' +
+      '</div>';
+  }
+
+  function lineageHtml(it) {
+    var sire = it.sire || '', dam = it.dam || '';
+    if (!sire && !dam) return '<p class="av-lineage none">부모 혈통 정보 없음 · 상담 시 안내</p>';
+    var ps = (it.parents && it.parents.sire) || null;
+    var pd = (it.parents && it.parents.dam) || null;
+    function pinfo(x) {
+      if (!x) return '';
+      var bits = [];
+      if (x.morph) bits.push(x.morph);
+      if (x.color) bits.push(x.color);
+      if (x.sex) bits.push(sexMark(x.sex));
+      return bits.length ? '<span class="pinfo">' + esc(bits.join(' · ')) + '</span>' : '';
+    }
+    return '<p class="av-lineage"><b>부</b> ' + (sire ? esc(sire) : '—') + pinfo(ps) +
+      '<span class="x">×</span><b>모</b> ' + (dam ? esc(dam) : '—') + pinfo(pd) + '</p>';
+  }
+
+  function cardHtml(it) {
+    var price = Number(it.price) > 0
+      ? '<div class="av-price">' + esc(won(it.price)) + '</div>'
+      : '<div class="av-price tbd">상담 문의</div>';
+    var meta = [];
+    var sk = sexKey(it.sex);
+    meta.push('<li class="' + (sk === 'male' ? 'sex-m' : sk === 'female' ? 'sex-f' : 'sex-u') + '">' + esc(sexMark(it.sex)) + '</li>');
+    if (it.size && sizeKo(it.size)) meta.push('<li>' + esc(sizeKo(it.size)) + '</li>');
+    if (it.borned) meta.push('<li>해칭 ' + esc(fmtDate(it.borned)) + '</li>');
+    if (it.weight) meta.push('<li>체중 ' + esc(it.weight) + 'g</li>');
+    if (it.number) meta.push('<li>No.' + esc(it.number) + '</li>');
+    var gk = gradeKo(it.grade);
+    if (gk) meta.push('<li class="grade">' + esc(gk) + '</li>');
+
+    var morph = esc(it.morph || '모프 미기재');
+    if (it.color) morph += ' <span>· ' + esc(it.color) + '</span>';
+    if (it.spots) morph += '<span style="display:block;font-size:11px;font-weight:500;margin-top:2px">스팟 스타일 · ' + esc(it.spots) + '</span>';
+
+    var feedle = (it.feedle && /^https:\/\//.test(it.feedle))
+      ? '<a class="av-btn av-btn--feedle" href="' + esc(it.feedle) + '" target="_blank" rel="noopener">피들에서 보기 ↗</a>' : '';
+
+    return '<article class="av-card" data-code="' + esc(it.code) + '">' +
+      mediaHtml(it) +
+      '<div class="av-body">' +
+        '<div class="av-head"><h3 class="av-name">' + esc(it.code || '—') + '</h3>' + price + '</div>' +
+        '<p class="av-morph">' + morph + '</p>' +
+        '<ul class="av-meta">' + meta.join('') + '</ul>' +
+        lineageHtml(it) +
+        spotHtml(it) +
+        '<div class="av-actions">' +
+          '<a class="av-btn av-btn--dark" href="' + detailHref(it) + '">상세·혈통 보기</a>' +
+          '<a class="av-btn av-btn--lime" href="' + consultHref(it) + '">분양 상담하기</a>' +
+          feedle +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  /* ---------------- 필터 & 렌더 ---------------- */
+  function matches(it) {
+    if (state.sex !== 'all' && sexKey(it.sex) !== state.sex) return false;
+    if (state.morph !== 'all' && (it.morph || '') !== state.morph) return false;
+    if (state.q) {
+      var hay = [it.code, it.number, it.morph, it.color, it.spots, it.sire, it.dam].join(' ').toLowerCase();
+      if (hay.indexOf(state.q) < 0) return false;
+    }
+    return true;
+  }
+  function render() {
+    var list = ITEMS.filter(matches);
+    $('avGrid').innerHTML = list.map(cardHtml).join('');
+    var total = ITEMS.length;
+    $('avSumTxt').innerHTML = state.q || state.sex !== 'all' || state.morph !== 'all'
+      ? '전체 <b>' + total + '</b>마리 중 <b>' + list.length + '</b>마리 표시'
+      : '분양가능 <b>' + total + '</b>마리';
+    $('avReset').hidden = !(state.q || state.sex !== 'all' || state.morph !== 'all');
+    if (!list.length && total > 0) {
+      $('avGrid').innerHTML = '<div class="av-state" style="grid-column:1/-1">' +
+        '<p class="kicker">No results</p><h2>조건에 맞는 개체가 없습니다</h2>' +
+        '<p>검색어나 필터를 바꿔 보세요. 원하시는 개체가 없으면 1:1 맞춤 분양 상담으로 안내드립니다.</p>' +
+        '<div class="acts"><button type="button" class="av-btn av-btn--lime" id="avReset2">필터 초기화</button>' +
+        '<a class="av-btn av-btn--dark" href="../consult/">분양 상담하기</a></div></div>';
+      var r2 = $('avReset2');
+      if (r2) r2.addEventListener('click', resetFilters);
+    }
+  }
+  function resetFilters() {
+    state.q = ''; state.sex = 'all'; state.morph = 'all';
+    $('avQ').value = ''; $('avSearchWrap').classList.remove('has');
+    var bs = document.querySelectorAll('#avSex .av-seg');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-sex') === 'all' ? 'true' : 'false');
+    $('avMorph').value = 'all';
+    render();
+  }
+  function buildMorphOptions() {
+    var counts = {};
+    ITEMS.forEach(function (it) {
+      var m = it.morph || '';
+      counts[m] = (counts[m] || 0) + 1;
+    });
+    var keys = Object.keys(counts).filter(Boolean).sort(function (a, b) {
+      return counts[b] - counts[a] || a.localeCompare(b);
+    });
+    var sel = $('avMorph');
+    sel.innerHTML = '<option value="all">전체 모프</option>' + keys.map(function (m) {
+      return '<option value="' + esc(m) + '">' + esc(m) + ' (' + counts[m] + ')</option>';
+    }).join('');
+  }
+
+  /* ---------------- 부팅 ---------------- */
+  var loaded = false;
+  async function load() {
+    $('avError').hidden = true;
+    $('avLoading').hidden = false;
+    $('avEmpty').hidden = true;
+    $('avResult').hidden = true;
+    $('avFilterBar').hidden = true;
+    try {
+      var pair = await Promise.all([call({ action: 'public_available' }), loadSpotProfiles()]);
+      var res = pair[0];
+      if (!res || !res.ok) throw new Error((res && res.error) || 'Could not load available specimens.');
+      var items = Array.isArray(res.items) ? res.items : [];
+      /* 서버(public_available)가 분양가능 상태만 내려주며, 여기서는 코드 없는 항목만 걸러낸다. */
+      ITEMS = items.filter(function (it) { return it && it.code; });
+      ITEMS.forEach(function (it) { it._spot = spotProfileFor(it.code) || null; });
+
+      $('avLoading').hidden = true;
+      $('avCountTxt').innerHTML = '분양가능 <b>' + ITEMS.length + '</b>마리';
+      $('avStamp').textContent = res.updated ? ('시트 자동 반영 · ' + res.updated + ' 기준') : '';
+
+      if (!ITEMS.length) {
+        $('avEmpty').hidden = false;
+        return;
+      }
+      buildMorphOptions();
+      $('avFilterBar').hidden = false;
+      $('avResult').hidden = false;
+      render();
+      loaded = true;
+    } catch (err) {
+      $('avLoading').hidden = true;
+      $('avError').hidden = false;
+      $('avCountTxt').textContent = '목록을 불러오지 못했습니다';
+    }
+  }
+
+  $('avQ').addEventListener('input', function () {
+    var v = this.value.trim();
+    state.q = v.toLowerCase();
+    $('avSearchWrap').classList.toggle('has', !!this.value);
+    if (loaded) render();
+  });
+  $('avQClear').addEventListener('click', function () {
+    var q = $('avQ'); q.value = ''; state.q = ''; $('avSearchWrap').classList.remove('has'); q.focus();
+    if (loaded) render();
+  });
+  $('avSex').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.av-seg') : null;
+    if (!b) return;
+    state.sex = b.getAttribute('data-sex') || 'all';
+    var bs = document.querySelectorAll('#avSex .av-seg');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i] === b ? 'true' : 'false');
+    if (loaded) render();
+  });
+  $('avMorph').addEventListener('change', function () {
+    state.morph = this.value || 'all';
+    if (loaded) render();
+  });
+  $('avReset').addEventListener('click', resetFilters);
+  $('avRetry').addEventListener('click', load);
+
+  var y = $('year'); if (y) y.textContent = String(new Date().getFullYear());
+  load();
+})();
+</script>
+</body>
+</html>
