@@ -335,9 +335,15 @@
   .stat.on.p-nfs{border-color:#9A9A92}
   .stat.on.p-holdback{border-color:var(--blue)}
   .stat.on.p-undecided{border-color:#A9A9A0}
-  .sheet-foot{padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;display:flex;gap:8px}
-  .sheet-foot .btn{width:auto;min-width:0}
+  .sheet-foot{padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .sheet-foot .btn{width:auto;min-width:0;white-space:nowrap}
   .sheet-foot .btn-primary{flex:1 1 0}
+  .sheet-foot.ed-foot .btn{padding:13px 10px;font-size:13.5px}
+  .sheet-foot.ed-foot #edCancel{flex:0 0 64px}
+  .sheet-foot.ed-foot #edLabel{flex:0 0 auto}
+  .sheet-foot.ed-foot #edFeedle{flex:1 1 0;background:#EEF4FF;border-color:#BFD4F5;color:#1F5FBF}
+  .sheet-foot.ed-foot #edSave{flex:1 1 100%;padding:14px 16px;font-size:15px;font-weight:800}
+  @media(max-width:370px){.sheet-foot.ed-foot .btn{font-size:12.5px;padding-left:6px;padding-right:6px}}
   .stamp{margin-top:14px;font-size:11px;color:var(--gray-400);border-top:1px dashed var(--line);padding-top:10px}
   .pore-go{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:11px 13px;
     border:1px solid #CFE4BF;background:#F5FBEF;border-radius:11px;text-align:left;color:var(--ink)}
@@ -471,7 +477,7 @@
   }
 
 </style>
-<link rel="stylesheet" href="../assets/crew_extras.css?v=20261218a">
+<link rel="stylesheet" href="../assets/crew_extras.css?v=20261220a">
 </head>
 <body>
 
@@ -1013,9 +1019,10 @@
     </div>
     <div class="stamp" id="sheetStamp"></div>
   </div>
-  <div class="sheet-foot">
-    <button class="btn btn-ghost" id="edCancel" style="flex:0 0 96px">닫기</button>
-    <button class="btn btn-ghost" id="edLabel" type="button" style="flex:0 0 auto;padding:13px 12px">🏷️ 이 개체 라벨</button>
+  <div class="sheet-foot ed-foot">
+    <button class="btn btn-ghost" id="edCancel" type="button">닫기</button>
+    <button class="btn btn-ghost" id="edLabel" type="button">🏷️ 라벨</button>
+    <button class="btn btn-ghost" id="edFeedle" type="button">🦎 피들에 매물등록하기</button>
     <button class="btn btn-primary" id="edSave">저장</button>
   </div>
 </div>
@@ -1552,6 +1559,77 @@ $('edCam').addEventListener('click', () => {
 });
 $('sheetBg').addEventListener('click', closeSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeTr(); } });
+
+/* ---------------- 피들 매물 등록 도우미 ---------------- */
+const FEEDLE_PET_URL = 'https://www.feedle.me/update/pet';
+function uiText(en, ko) { return ko; }
+function feedleHouse() {
+  const h = document.documentElement.getAttribute('data-gx-house') ||
+    (window.GX && window.GX._state && window.GX._state.data && window.GX._state.data.house) || 'pm';
+  return h === 'ged' ? '게코도니아' : '프라이멀모프';
+}
+function feedleSize(v) {
+  const t = String(v || '').trim().toLowerCase();
+  if (!t) return '';
+  if (t === 'adult' || t === '성체') return '성체';
+  if (/semi|sub|준성체/.test(t)) return '준성체';
+  if (/juv|juvernile|유체|아성체/.test(t)) return '아성체';
+  if (/hatch|baby|해치링|해칭|베이비/.test(t)) return '베이비';
+  return String(v);
+}
+function feedleSex(v) {
+  const t = String(v || '').trim().toLowerCase();
+  if (/^(m|male)$/.test(t) || /수컷/.test(t)) return '수컷';
+  if (/^(f|female)$/.test(t) || /암컷/.test(t)) return '암컷';
+  return '미구분';
+}
+function feedleDate(v) {
+  const d = String(v || '').match(/\d+/g);
+  if (!d || !d.length) return '';
+  if (d.length >= 3) {
+    let y = d[0];
+    if (y.length === 2) y = (Number(y) > 70 ? '19' : '20') + y;
+    return y + String(d[1]).padStart(2, '0') + String(d[2]).padStart(2, '0');
+  }
+  return d.join('');
+}
+function feedleText(it) {
+  const priceRaw = String($('edPrice').value || '').replace(/[^0-9]/g, '');
+  const memo = String($('edMemo').value || '').trim();
+  const morph = [it.morph, it.color, it.spot].filter(Boolean).join(' / ');
+  const lines = [];
+  lines.push('[' + feedleHouse() + '] ' + (it.name || it.no || ''));
+  if (morph) lines.push('모프: ' + morph);
+  const size = feedleSize(it.size), sex = feedleSex(it.sex);
+  if (size || sex !== '미구분') lines.push('크기: ' + (size || '-') + ' / 성별: ' + sex);
+  const born = feedleDate(it.borned);
+  if (born) lines.push('해칭일: ' + born);
+  lines.push('가격: ' + (priceRaw ? Number(priceRaw).toLocaleString('ko-KR') + '원' : '미정 (브리딩 개체)'));
+  if (it.sire || it.dam) lines.push('부모: ' + (it.sire || '?') + ' × ' + (it.dam || '?'));
+  if (memo) lines.push('설명: ' + memo);
+  return lines.join('\n');
+}
+async function copyPlainText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-9999px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+$('edFeedle').addEventListener('click', async () => {
+  const it = state.editing; if (!it) return;
+  const text = feedleText(it);
+  let win = null;
+  try { win = window.open(FEEDLE_PET_URL, '_blank'); if (win) win.opener = null; } catch (e) {}
+  const ok = await copyPlainText(text);
+  if (ok && win) toast(uiText('Feedle info copied — paste it on the Feedle tab', '피들 등록 정보를 복사했습니다 · 새 탭에서 붙여넣으세요'), 'ok');
+  else if (ok) toast(uiText('Feedle info copied — open feedle.me/update/pet', '피들 등록 정보를 복사했습니다 · feedle.me/update/pet 를 열어 붙여넣으세요'), 'ok');
+  else toast(uiText('Could not copy the listing info', '매물 정보를 복사하지 못했습니다'), 'err');
+});
 
 $('edSave').addEventListener('click', async () => {
   const it = state.editing; if (!it) return;
@@ -2113,8 +2191,8 @@ $('apiSave').addEventListener('click', () => {
 <div id="printArea"></div>
 <style id="printStyle"></style>
 <script>window.GX_LANG='ko';</script>
-<script src="../assets/crew_lineage.js?v=20261218a"></script>
-<script src="../assets/crew_extras.js?v=20261218a"></script>
+<script src="../assets/crew_lineage.js?v=20261220a"></script>
+<script src="../assets/crew_extras.js?v=20261220a"></script>
 <script src="labels.js?v=20261211e"></script>
 <script src="nemonic.js?v=20261212a"></script>
 </body>

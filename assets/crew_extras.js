@@ -90,6 +90,14 @@
   }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function fmt1(v) { var n = Number(v); return isFinite(n) ? (Math.round(n * 10) / 10) : 0; }
+  /* 20점 만점(소수 1자리) 표기 — 데이터가 20점으로 저장됐으면 그대로, 100점 원점수면 ÷5 */
+  function score20(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    var n = Number(v);
+    if (!isFinite(n)) return '—';
+    if (!GX.spotIs20) n = n / 5;
+    return n.toFixed(1);
+  }
   function norm(s) {
     s = String(s == null ? '' : s).trim();
     var i = s.search(/[(\u00b7]/);
@@ -267,7 +275,10 @@
     var p = spotFor(it);
     if (!p) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
-    var adult = p.size_class === 'adult';
+    var szP = String(p.size_class || '').trim().toLowerCase();
+    var szS = String((it && it.size) || '').trim().toLowerCase();
+    var adult = szP === 'adult' || szP === '성체' || szS === 'adult' || szS === '성체';
+    var showPot = !adult && p.potential_score !== null && p.potential_score !== undefined && p.potential_score !== '' && isFinite(Number(p.potential_score));
     var deep3 = num(p.deep_ink_3plus), deep5 = num(p.deep_ink_5plus);
     var chili3raw = (p.chili_3plus != null) ? p.chili_3plus : p.red_3plus;
     var chili5raw = (p.chili_5plus != null) ? p.chili_5plus : p.red_5plus;
@@ -276,7 +287,7 @@
     var sizeKo = { adult: '성체', subadult: '아성체', juvenile: '유체', hatchling: '해치링' }[p.size_class] || p.size_class || '';
     var sizeTxt = isEn ? ({ adult: 'Adult', subadult: 'Subadult', juvenile: 'Juvenile', hatchling: 'Hatchling' }[p.size_class] || sizeKo) : sizeKo;
     var hint = [p.analyzed_at || '', sizeTxt].filter(Boolean).join(' · ');
-    var topCls = adult ? 'gx-spot-top three' : 'gx-spot-top';
+    var topCls = showPot ? 'gx-spot-top' : 'gx-spot-top three';
     var meta = [];
     if (p.balance_short) meta.push('<b>' + esc(L.dist) + '</b> ' + esc(p.balance_short));
     if (p.paleline_label) meta.push('<b>' + esc(L.paleline) + '</b> ' + esc(p.paleline_label));
@@ -284,8 +295,8 @@
       '<div class="gx-h"><b>' + esc(L.spot) + '</b><span>' + esc(hint) + '</span><span class="tag">SPOT</span></div>' +
       '<div class="gx-spot">' +
         '<div class="' + topCls + '">' +
-          '<div class="cur"><div class="k">' + esc(L.curr) + '</div><div class="v">' + esc(p.current_score) + '<small>' + (isEn ? 'pt' : '점') + '</small></div></div>' +
-          (adult ? '' : '<div class="pot"><div class="k">' + esc(L.pot) + '</div><div class="v">' + esc(p.potential_score == null ? '—' : p.potential_score) + '<small>' + (isEn ? 'pt' : '점') + '</small></div></div>') +
+          '<div class="cur"><div class="k">' + esc(L.curr) + '</div><div class="v">' + esc(score20(p.current_score)) + '<small> / 20</small></div></div>' +
+          (showPot ? '<div class="pot"><div class="k">' + esc(L.pot) + '</div><div class="v">' + esc(score20(p.potential_score)) + '<small> / 20</small></div></div>' : '') +
           '<div><div class="k">' + esc(L.ret) + '</div><div class="v">' + esc(fmt1(p.ink_retention_pct)) + '<small>%</small></div></div>' +
           '<div><div class="k">' + esc(L.cov) + '</div><div class="v">' + esc(fmt1(p.coverage_pct)) + '<small>%</small></div></div>' +
         '</div>' +
@@ -741,14 +752,24 @@
   function indexSpots(doc) {
     GX.spots = (doc && doc.profiles) || {};
     GX.spotKeys = {};
+    /* 점수 체계 감지: 2026-12-20 부터 20점 만점 저장본(값 ≤ 20 또는 score_scale / *_100 필드) 지원 */
+    var is20 = false, maxSc = 0;
+    if (doc && typeof doc.score_scale === 'string' && doc.score_scale.indexOf('20') >= 0) is20 = true;
     Object.keys(GX.spots).forEach(function (id) {
       var p = GX.spots[id];
+      if (p.current_score_100 != null || p.potential_score_100 != null || p.current_score_20 != null) is20 = true;
+      [p.current_score, p.potential_score].forEach(function (v) {
+        var n = Number(v);
+        if (v !== null && v !== undefined && v !== '' && isFinite(n) && n > maxSc) maxSc = n;
+      });
       GX.spotKeys[String(id).toUpperCase()] = p;
       (p.aliases || []).forEach(function (a) {
         var k = norm(a); if (k) GX.spotKeys[k] = p;
         var nid = resolveNodeId(a); if (nid) GX.spotKeys[nid.toUpperCase()] = p;
       });
     });
+    if (!is20 && maxSc > 0 && maxSc <= 20.5) is20 = true;
+    GX.spotIs20 = is20;
   }
 
   function boot() {
@@ -757,7 +778,7 @@
     if (dEl) dEl.addEventListener('click', onParentsClick);
     Promise.all([
       fetch('../assets/crew_data.json?v=20261218b').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch('../assets/spot_profiles.json?v=20261218d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch('../assets/spot_profiles.json?v=20261220a').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (arr) {
       GX.data = arr[0];
       if (GX.data) {
