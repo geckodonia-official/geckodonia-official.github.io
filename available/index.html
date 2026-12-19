@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>분양가능 개체 | GECKODONIA IN 펫코도니아 파충류센터</title>
-<meta name="description" content="게코도니아에서 지금 분양가능한 개체만 모았습니다. 모프·성별·해칭일·분양가·스팟 정밀 분석·부모 혈통을 확인하고 1:1 맞춤 분양 상담으로 이어가세요.">
+<meta name="description" content="게코도니아에서 지금 분양가능한 개체만 모았습니다. 사진 썸네일로 개체명·모프·성별·스팟 평점·분양가를 한눈에 보고, 탭해서 상세·혈통을 확인하세요.">
 <meta name="theme-color" content="#0B0B0B">
 <meta property="og:title" content="분양가능 개체 | GECKODONIA">
-<meta property="og:description" content="지금 분양가능한 개체만 모아 보는 링크 — 실물 정보·스팟 분석·혈통·1:1 상담.">
+<meta property="og:description" content="지금 분양가능한 개체만 모아 보는 링크 — 사진 썸네일로 한눈에, 탭하면 상세·혈통.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://geckodonia-official.github.io/available/">
 <link rel="manifest" href="../manifest.json">
@@ -25,7 +25,7 @@
   .av-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 
   /* ---------- hero ---------- */
-  .av-hero{background:var(--black);color:#fff;position:relative;overflow:hidden;padding:clamp(30px,4.6vw,52px) 0 clamp(26px,4vw,42px)}
+  .av-hero{background:var(--black);color:#fff;position:relative;overflow:hidden;padding:clamp(28px,4.4vw,50px) 0 clamp(24px,3.8vw,40px)}
   .av-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
     background-image:radial-gradient(620px 320px at 86% -18%,rgba(119,240,82,.20),transparent 66%),
       linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
@@ -39,7 +39,7 @@
   .av-hero h1 .lime{color:var(--lime)}
   .av-lead{margin-top:14px;max-width:620px;font-size:clamp(13px,1.8vw,14.5px);font-weight:300;line-height:1.85;color:rgba(255,255,255,.74);word-break:keep-all}
   .av-lead b{font-weight:700;color:#fff}
-  .av-hero-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
+  .av-hero-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
   .av-count{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
     border:1.5px solid rgba(255,255,255,.26);background:rgba(255,255,255,.06);font-size:12.5px;font-weight:700;color:#fff}
   .av-count b{font-family:var(--font-display);font-size:15px;font-weight:900;color:var(--lime)}
@@ -61,6 +61,7 @@
     font:inherit;font-size:14px;font-weight:500;color:var(--ink);outline:none}
   .av-search input:focus{box-shadow:0 0 0 3px rgba(119,240,82,.55)}
   .av-search input::placeholder{color:var(--gray-400);font-weight:400}
+  .av-search input::-webkit-search-cancel-button{display:none}
   .av-search .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;
     display:none;place-items:center;font-size:15px;font-weight:900;color:var(--gray-600)}
   .av-search.has .clr{display:grid}
@@ -84,96 +85,94 @@
   @media (max-width:520px){
     .av-filter{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "sx" "mo";gap:8px;padding:10px 0}
     .av-segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-    .av-seg{padding:8px 4px;text-align:center}
+    .av-seg{padding:8px 4px;text-align:center;font-size:12px}
     .av-sel-wrap label{min-width:34px}
+    .av-wrap{padding:0 14px}
   }
 
   /* ---------- summary row ---------- */
   .av-list{padding:18px 0 54px}
-  .av-sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+  .av-sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
   .av-sum p{font-size:12.5px;font-weight:600;color:var(--gray-700)}
   .av-sum p b{font-family:var(--font-display);font-size:14px;font-weight:900;color:var(--black)}
   .av-reset{font-size:12px;font-weight:800;color:var(--lime-ink);border-bottom:1px solid rgba(47,122,29,.4);padding:1px 0}
   .av-reset:hover{border-color:var(--lime-ink)}
 
-  /* ---------- grid & card ---------- */
-  .av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px;align-items:start}
-  @media (max-width:640px){.av-grid{grid-template-columns:minmax(0,1fr);gap:14px}}
-  .av-card{display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1.5px solid var(--black);border-radius:12px;overflow:hidden;
-    transition:transform .16s ease,box-shadow .16s ease}
-  .av-card:hover{transform:translate(-1px,-2px);box-shadow:6px 7px 0 rgba(11,11,11,.13)}
+  /* ---------- thumbnail listing grid ---------- */
+  .av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:stretch}
+  @media (max-width:700px){
+    .av-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  }
+  .av-card{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--paper);border:1.5px solid var(--black);border-radius:12px;overflow:hidden;
+    transition:transform .15s ease,box-shadow .15s ease}
+  .av-card:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 rgba(11,11,11,.14)}
 
-  .av-media{position:relative;aspect-ratio:4/3;background:#F1F4EE;overflow:hidden;border-bottom:1.5px solid var(--black)}
-  .av-media img{width:100%;height:100%;object-fit:cover;display:block}
-  .av-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:16px;
+  .av-thumb{position:relative;display:block;aspect-ratio:1/1;background:#F1F4EE;overflow:hidden;border-bottom:1.5px solid var(--black)}
+  .av-thumb img.av-photo{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+  .av-card:hover .av-thumb img.av-photo{transform:scale(1.035)}
+  .av-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:8px;
     background:
-      radial-gradient(120% 90% at 82% 0%,rgba(119,240,82,.22),transparent 62%),
-      repeating-linear-gradient(135deg,#F4F7F1 0 12px,#ECF2E8 12px 24px)}
-  .av-ph .k{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.26em;color:var(--gray-400);text-transform:uppercase}
-  .av-ph .ic{font-size:28px;line-height:1;filter:saturate(.85)}
-  .av-ph .t{font-size:13px;font-weight:900;color:var(--gray-900);letter-spacing:-.02em}
-  .av-ph .s{font-size:11px;font-weight:500;color:var(--gray-600);line-height:1.5;word-break:keep-all}
-  .av-badge{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
-    background:var(--lime);color:#0B0B0B;border:1.5px solid var(--black);font-size:11px;font-weight:900;letter-spacing:-.01em;
-    box-shadow:3px 3px 0 rgba(11,11,11,.62)}
-  .av-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:#0B0B0B}
-  .av-score-chip{position:absolute;top:10px;right:10px;padding:5px 9px;border-radius:999px;background:rgba(11,11,11,.86);color:var(--lime);
-    font-family:var(--font-display);font-size:11px;font-weight:900;letter-spacing:.02em;backdrop-filter:blur(6px)}
-  .av-score-chip span{font-family:var(--font-sans);font-size:10px;font-weight:700;color:rgba(255,255,255,.72);margin-right:4px}
+      radial-gradient(120% 90% at 82% 0%,rgba(119,240,82,.24),transparent 62%),
+      repeating-linear-gradient(135deg,#F4F7F1 0 10px,#ECF2E8 10px 20px)}
+  .av-ph .k{font-family:var(--font-display);font-size:7.5px;font-weight:900;letter-spacing:.22em;color:var(--gray-400);text-transform:uppercase}
+  .av-ph .ic{font-size:22px;line-height:1}
+  .av-ph .t{font-size:10.5px;font-weight:900;color:var(--gray-900);letter-spacing:-.02em}
+  .av-ph .s{font-size:9px;font-weight:500;color:var(--gray-600);line-height:1.4;word-break:keep-all}
+  .av-badge{position:absolute;top:8px;left:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3.5px 8px;border-radius:999px;
+    background:var(--lime);color:#0B0B0B;border:1.5px solid var(--black);font-size:10px;font-weight:900;letter-spacing:-.01em;
+    box-shadow:2px 2px 0 rgba(11,11,11,.65)}
+  .av-badge::before{content:"";width:4px;height:4px;border-radius:50%;background:#0B0B0B}
+  .av-score-chip{position:absolute;right:8px;bottom:8px;z-index:2;padding:3px 7px;border-radius:999px;background:rgba(11,11,11,.88);color:var(--lime);
+    font-family:var(--font-display);font-size:10px;font-weight:900;letter-spacing:.02em;white-space:nowrap;
+    border:1px solid rgba(119,240,82,.45)}
+  .av-score-chip span{font-family:var(--font-sans);font-size:8.5px;font-weight:700;color:rgba(255,255,255,.72);margin-right:3px}
 
-  .av-body{display:flex;flex-direction:column;gap:9px;padding:15px 15px 15px;min-width:0;flex:1}
-  .av-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-  .av-name{margin:0;font-family:var(--font-display);font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.18;color:var(--black);word-break:break-word;min-width:0}
-  .av-price{flex:none;font-family:var(--font-display);font-size:18px;font-weight:900;letter-spacing:-.02em;color:var(--black);white-space:nowrap;text-align:right;line-height:1.2}
-  .av-price small{display:block;font-family:var(--font-sans);font-size:10.5px;font-weight:700;color:var(--gray-600);letter-spacing:0;margin-top:2px}
-  .av-price.tbd{font-family:var(--font-sans);font-size:12.5px;font-weight:800;color:var(--gray-700);padding:4px 9px;border:1.5px dashed var(--gray-400);border-radius:8px;margin-top:1px}
-  .av-morph{margin:0;font-size:13px;font-weight:800;color:var(--gray-900);letter-spacing:-.01em;word-break:break-word}
+  .av-info{display:flex;flex-direction:column;gap:5px;padding:10px 11px 11px;min-width:0;flex:1}
+  .av-name{margin:0;font-family:var(--font-display);font-size:15.5px;font-weight:900;letter-spacing:-.03em;line-height:1.2;color:var(--black);word-break:break-word}
+  .av-name a{color:inherit}
+  .av-name a::after{content:"";position:absolute;inset:0;z-index:1}
+  .av-name a:focus-visible{outline:none}
+  .av-card:focus-within{outline:3px solid rgba(119,240,82,.75);outline-offset:2px}
+  .av-morph{margin:0;font-size:11.5px;font-weight:800;color:var(--gray-900);letter-spacing:-.01em;line-height:1.35;
+    display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   .av-morph span{font-weight:500;color:var(--gray-600)}
-  .av-meta{display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:0;padding:0}
-  .av-meta li{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--gray-900);letter-spacing:-.01em;
-    padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper-soft);white-space:nowrap}
-  .av-meta li.sex-m{color:#1F5FA8;border-color:rgba(31,95,168,.28);background:rgba(31,95,168,.07)}
-  .av-meta li.sex-f{color:#B03A6E;border-color:rgba(176,58,110,.28);background:rgba(176,58,110,.07)}
-  .av-meta li.sex-u{color:var(--gray-600)}
-  .av-meta li.grade{background:var(--black);color:var(--lime);border-color:var(--black)}
-
-  .av-lineage{margin:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#FCFCFA;font-size:12px;line-height:1.55;color:var(--gray-900);
-    display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;word-break:break-word}
-  .av-lineage b{font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.14em;color:var(--gray-600)}
+  .av-meta{margin:0;font-size:10.5px;font-weight:600;color:var(--gray-700);line-height:1.4;letter-spacing:-.01em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .av-meta .m{color:#1F5FA8}.av-meta .f{color:#B03A6E}.av-meta .u{color:var(--gray-600)}
+  .av-lineage{margin:0;font-size:10.5px;font-weight:500;color:var(--gray-600);line-height:1.4;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .av-lineage b{font-family:var(--font-display);font-size:8.5px;font-weight:900;letter-spacing:.1em;color:var(--gray-400)}
   .av-lineage .x{color:var(--lime-ink);font-weight:900;padding:0 1px}
-  .av-lineage .pinfo{display:block;width:100%;font-size:10.5px;font-weight:500;color:var(--gray-600);margin-top:1px}
-  .av-lineage.none{color:var(--gray-600);font-weight:500}
 
-  /* spot block */
-  .av-spot{border:1.5px solid var(--black);border-radius:10px;padding:11px 12px 10px;background:#FBFDF9;display:flex;flex-direction:column;gap:8px}
-  .av-spot-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .av-spot-k{font-family:var(--font-display);font-size:9.5px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:var(--lime-ink)}
-  .av-spot-date{font-size:10px;font-weight:600;color:var(--gray-400);white-space:nowrap}
-  .av-scores{display:flex;flex-wrap:wrap;gap:6px}
-  .av-score{flex:1 1 110px;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 9px;display:flex;align-items:baseline;gap:5px}
-  .av-score span{font-size:10px;font-weight:800;color:var(--gray-600);letter-spacing:.01em;white-space:nowrap}
-  .av-score b{font-family:var(--font-display);font-size:21px;font-weight:900;letter-spacing:-.03em;color:var(--lime-ink);line-height:1}
-  .av-score i{font-style:normal;font-size:10px;font-weight:800;color:var(--gray-600)}
-  .av-score.pot b{color:#6a4b9a}
-  .av-score.pot{background:#F8F5FC;border-color:rgba(106,75,154,.22)}
-  .av-spot-stats{display:flex;flex-wrap:wrap;gap:4px 6px}
-  .av-spot-stats span{font-size:11px;font-weight:600;color:var(--gray-700);background:var(--paper-soft);border:1px solid var(--line-soft);border-radius:6px;padding:3px 7px;white-space:nowrap}
-  .av-spot-stats b{font-weight:900;color:var(--black)}
-  .av-note{margin:0;font-size:11.5px;line-height:1.65;color:var(--gray-700);word-break:keep-all;
-    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .av-spot-more{font-size:11px;font-weight:800;color:var(--lime-ink);align-self:flex-start;border-bottom:1px solid rgba(47,122,29,.35);padding-bottom:1px}
+  /* optional spot analysis summary (only when a profile exists) */
+  .av-spot{border-top:1px dashed var(--line);margin-top:1px;padding-top:6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .av-spotline{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:10px;font-weight:700;color:var(--gray-700);line-height:1.3}
+  .av-spotline .sc{white-space:nowrap}
+  .av-spotline .sc span{font-size:9.5px;color:var(--gray-600);margin-right:2px}
+  .av-spotline .sc b{font-family:var(--font-display);font-size:13px;font-weight:900;letter-spacing:-.02em;color:var(--lime-ink)}
+  .av-spotline .sc i{font-style:normal;font-size:9px;color:var(--gray-600);margin-left:3px}
+  .av-spotline .sc.pot b{color:#6a4b9a}
+  .av-stats{margin:0;font-size:9.5px;font-weight:600;color:var(--gray-600);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .av-stats b{color:var(--gray-900);font-weight:800}
+  .av-note{margin:0;font-size:10px;line-height:1.5;color:var(--gray-600);word-break:keep-all;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-  .av-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:3px}
-  .av-btn{flex:1 1 118px;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:10px 11px;border-radius:9px;
-    font-size:13px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;border:1.5px solid var(--black);transition:transform .12s ease,box-shadow .15s ease;text-align:center}
-  .av-btn:active{transform:translateY(1px)}
-  .av-btn--lime{background:var(--lime);color:#0B0B0B;box-shadow:3px 3px 0 rgba(11,11,11,.88)}
-  .av-btn--lime:hover{box-shadow:4px 4px 0 rgba(11,11,11,.95)}
-  .av-btn--dark{background:var(--black);color:#fff}
-  .av-btn--dark:hover{background:#1c1c1c}
-  .av-btn--ghost{background:#fff;color:var(--gray-900);border-color:var(--line);font-weight:800;font-size:12px;min-height:36px;padding:8px 10px}
-  .av-btn--ghost:hover{border-color:var(--black);color:var(--black)}
-  .av-btn--feedle{flex-basis:100%;background:#fff;color:var(--black);border-color:var(--black);min-height:38px;font-size:12px}
+  .av-foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .av-price{font-family:var(--font-display);font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:var(--black);white-space:nowrap;line-height:1.2}
+  .av-price.tbd{font-family:var(--font-sans);font-size:10px;font-weight:800;color:var(--gray-600);
+    padding:3px 6px;border:1px dashed var(--gray-400);border-radius:6px;white-space:nowrap}
+  .av-consult{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;
+    font-size:10.5px;font-weight:900;letter-spacing:-.02em;padding:6px 8px;border-radius:7px;
+    background:var(--lime);color:#0B0B0B;border:1.5px solid var(--black);white-space:nowrap;box-shadow:2px 2px 0 rgba(11,11,11,.85)}
+  .av-consult:hover{background:#8bf76a}
+  .av-consult:active{transform:translateY(1px)}
+  @media (max-width:700px){
+    .av-info{padding:9px 9px 10px;gap:4px}
+    .av-name{font-size:14px}
+    .av-morph{font-size:11px}
+    .av-price{font-size:13.5px}
+    .av-consult{font-size:10px;padding:5px 7px}
+  }
 
   /* ---------- empty / error / loading ---------- */
   .av-state{border:1.5px solid var(--black);border-radius:14px;background:#fff;padding:clamp(36px,7vw,64px) clamp(20px,5vw,44px);text-align:center;
@@ -186,9 +185,12 @@
   .av-state p{margin:12px auto 0;max-width:460px;font-size:13.5px;font-weight:400;line-height:1.8;color:var(--gray-700);word-break:keep-all}
   .av-state .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:22px}
   .av-state .acts .av-btn{flex:0 1 auto;padding:13px 20px;min-height:46px;font-size:14px}
-  .av-empty-bridge{margin-top:4px !important;font-weight:700 !important;color:var(--gray-900) !important}
-  .av-skel{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px}
-  .av-skel div{height:360px;border-radius:12px;border:1.5px solid var(--line);background:linear-gradient(90deg,#EFEFEB 25%,#F8F8F6 37%,#EFEFEB 63%);background-size:400% 100%;animation:avsh 1.3s ease infinite}
+  .av-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:9px;font-weight:900;letter-spacing:-.02em;
+    border:1.5px solid var(--black);transition:transform .12s ease,box-shadow .15s ease;text-align:center;background:#fff;color:var(--black)}
+  .av-btn--lime{background:var(--lime);color:#0B0B0B;box-shadow:3px 3px 0 rgba(11,11,11,.88)}
+  .av-btn--dark{background:var(--black);color:#fff}
+  .av-skel{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .av-skel div{aspect-ratio:3/4;border-radius:12px;border:1.5px solid var(--line);background:linear-gradient(90deg,#EFEFEB 25%,#F8F8F6 37%,#EFEFEB 63%);background-size:400% 100%;animation:avsh 1.3s ease infinite}
   @keyframes avsh{0%{background-position:100% 0}100%{background-position:0 0}}
 
   .av-more-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:26px;padding:20px 22px;border:1.5px solid var(--black);border-radius:12px;background:var(--black);color:#fff}
@@ -199,7 +201,6 @@
   .av-more-cta a.p{background:var(--lime);color:#0B0B0B}
   .av-more-cta a.g{border:1.5px solid rgba(255,255,255,.3);color:#fff}
   .av-foot-note{margin-top:18px;text-align:center;font-size:11.5px;line-height:1.8;color:var(--gray-600);word-break:keep-all}
-  .av-foot-note a{font-weight:800;color:var(--gray-900);border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body id="top">
@@ -227,8 +228,8 @@
       <p class="av-eyebrow">Geckodonia · Available</p>
       <h1>분양가능 <span class="lime">개체.</span></h1>
       <p class="av-lead">
-        지금 <b>분양가능</b>한 개체만 모았습니다. 모프·성별·해칭일·분양가와 함께
-        <b>스팟 정밀 분석·부모 혈통</b>을 확인하고 <b>1:1 맞춤 분양 상담</b>으로 이어가세요.
+        지금 <b>분양가능</b>한 개체만 사진 썸네일로 모았습니다. 개체명·모프·성별·스팟 평점·분양가를 한눈에 보고,
+        <b>카드를 탭하면 상세·혈통</b>으로 바로 이동합니다.
       </p>
       <div class="av-hero-row">
         <span class="av-count" id="avCount"><span class="dot" aria-hidden="true"></span><span id="avCountTxt">불러오는 중…</span></span>
@@ -262,7 +263,7 @@
 
   <section class="av-list">
     <div class="av-wrap">
-      <div id="avLoading" class="av-skel" aria-hidden="true"><div></div><div></div><div></div></div>
+      <div id="avLoading" class="av-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
 
       <div id="avError" class="av-state" hidden>
         <p class="kicker">Error</p>
@@ -353,7 +354,6 @@
      ============================================================ */
   var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
   var CONSULT = '../consult/';
-  var SITE = 'https://geckodonia-official.github.io';
   var SPOT_URL = '../assets/spot_profiles.json?v=20261218b';
 
   var $ = function (id) { return document.getElementById(id); };
@@ -370,7 +370,7 @@
   /* 100점 척도 → 20점 만점, 소수 1자리 (예: 98 → 19.6) */
   function score20(v) {
     var n = Number(v);
-    if (!isFinite(n)) return null;
+    if (!isFinite(n) || v === null || v === undefined || v === '') return null;
     return (n / 5).toFixed(1);
   }
   function sexKey(v) {
@@ -391,10 +391,6 @@
     var t = String(v || '').toLowerCase().trim();
     var m = { adult: '성체', 'semi adult': '준성체', juvernile: '유체', juvenile: '유체', hatchling: '해칭', baby: '베이비' };
     return m[t] || v || '';
-  }
-  function gradeKo(v) {
-    var t = String(v || '').toLowerCase().trim();
-    return ({ high: '하이퀄', normal: '노멀', below: '이하퀄' })[t] || '';
   }
   function fmtDate(s) {
     var t = String(s || '').trim();
@@ -457,11 +453,11 @@
     }
     return null;
   }
-  /* 성체는 포텐셜 평가 항목을 절대 표시하지 않는다. */
+  /* 성체는 포텐셜 평가 항목을 절대 표시하지 않는다. (해칭·유체·아성체만) */
   function isAdultProfile(profile, item) {
-    var sc = String((profile && profile.size_class) || '').toLowerCase();
-    if (sc === 'adult') return true;
-    if (!sc) return sexKey(item && item.size) === 'adult';
+    var sc = String((profile && profile.size_class) || '').trim().toLowerCase();
+    if (sc === 'adult' || sc === '성체') return true;
+    if (!sc) return String((item && item.size) || '').trim().toLowerCase() === 'adult';
     return false;
   }
 
@@ -491,19 +487,19 @@
     return '../g/?id=' + encodeURIComponent(it.code || '');
   }
 
-  /* ---------------- 카드 ---------------- */
+  /* ---------------- 카드 (썸네일 중심 리스팅) ---------------- */
   function mediaHtml(it) {
     var ph = '<div class="av-ph"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
       '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>';
     if (it.photo) {
-      return '<div class="av-media">' +
-        '<img src="' + esc(it.photo) + '" alt="' + esc(it.code) + ' 실물 사진" loading="lazy" decoding="async" ' +
+      return '<div class="av-thumb">' +
+        '<img class="av-photo" src="' + esc(it.photo) + '" alt="' + esc(it.code) + ' 실물 사진" loading="lazy" decoding="async" ' +
         'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
         '<div class="av-ph" style="display:none"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
         '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>' +
         '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
     }
-    return '<div class="av-media">' + ph + '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
+    return '<div class="av-thumb">' + ph + '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
   }
   function scoreChip(it) {
     var p = it._spot;
@@ -513,81 +509,58 @@
     return '<span class="av-score-chip"><span>커런트</span>' + esc(cur) + ' / 20</span>';
   }
 
-  function spotHtml(it) {
+  function spotBlock(it) {
     var p = it._spot;
     if (!p) return '';
     var adult = isAdultProfile(p, it);
     var cur = score20(p.current_score);
     var pot = adult ? null : score20(p.potential_score);
-    var ink3 = p.deep_ink_3plus || 0, chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0)), oil3 = p.oil_fade_3plus || 0;
-    var scores = '<div class="av-scores">' +
-      '<div class="av-score"><span>커런트</span><b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></div>' +
-      (pot != null ? '<div class="av-score pot"><span>포텐셜</span><b>' + esc(pot) + '</b><i>/ 20</i></div>' : '') +
-      '</div>';
-    var stats = '<div class="av-spot-stats">' +
-      '<span>3mm↑ <b>' + esc(p.mm3plus != null ? p.mm3plus : '—') + '</b></span>' +
-      '<span>5mm↑ <b>' + esc(p.mm5plus != null ? p.mm5plus : '—') + '</b></span>' +
-      '<span>딥잉크 <b>' + esc(ink3) + '</b></span>' +
-      '<span>칠리 <b>' + esc(chili3) + '</b></span>' +
-      '<span>오일 <b>' + esc(oil3) + '</b></span>' +
-      '</div>';
+    var ink3 = p.deep_ink_3plus || 0;
+    var chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0));
+    var oil3 = p.oil_fade_3plus || 0;
+    var line = '<p class="av-spotline">' +
+      '<span class="sc"><span>커런트</span><b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></span>' +
+      (pot != null ? '<span class="sc pot"><span>포텐셜</span><b>' + esc(pot) + '</b><i>/ 20</i></span>' : '') +
+      '</p>';
+    var stats = '<p class="av-stats">3mm↑ <b>' + esc(p.mm3plus != null ? p.mm3plus : '—') + '</b> · 5mm↑ <b>' + esc(p.mm5plus != null ? p.mm5plus : '—') + '</b>' +
+      ' · 딥잉크 <b>' + esc(ink3) + '</b> · 칠리 <b>' + esc(chili3) + '</b> · 오일 <b>' + esc(oil3) + '</b></p>';
     var note = p.expert_comment ? '<p class="av-note">' + esc(p.expert_comment) + '</p>' : '';
-    return '<div class="av-spot" role="group" aria-label="스팟 정밀 분석 요약">' +
-      '<div class="av-spot-top"><span class="av-spot-k">스팟 정밀 분석</span><span class="av-spot-date">' + esc(p.analyzed_at || '') + '</span></div>' +
-      scores + stats + note +
-      '<a class="av-spot-more" href="' + detailHref(it) + '#gSpotSec">스팟 분석·브리더 노트 전체 보기 →</a>' +
-      '</div>';
+    return '<div class="av-spot" role="group" aria-label="스팟 정밀 분석 요약">' + line + stats + note + '</div>';
   }
 
-  function lineageHtml(it) {
+  function metaLine(it) {
+    var bits = [];
+    var sk = sexKey(it.sex);
+    bits.push('<span class="' + (sk === 'male' ? 'm' : sk === 'female' ? 'f' : 'u') + '">' + esc(sexMark(it.sex)) + '</span>');
+    if (it.size && sizeKo(it.size)) bits.push('<span>' + esc(sizeKo(it.size)) + '</span>');
+    if (it.borned) bits.push('<span>해칭 ' + esc(fmtDate(it.borned)) + '</span>');
+    if (it.weight) bits.push('<span>체중 ' + esc(it.weight) + 'g</span>');
+    if (it.number) bits.push('<span>No.' + esc(it.number) + '</span>');
+    return '<p class="av-meta">' + bits.join(' · ') + '</p>';
+  }
+  function lineageLine(it) {
     var sire = it.sire || '', dam = it.dam || '';
-    if (!sire && !dam) return '<p class="av-lineage none">부모 혈통 정보 없음 · 상담 시 안내</p>';
-    var ps = (it.parents && it.parents.sire) || null;
-    var pd = (it.parents && it.parents.dam) || null;
-    function pinfo(x) {
-      if (!x) return '';
-      var bits = [];
-      if (x.morph) bits.push(x.morph);
-      if (x.color) bits.push(x.color);
-      if (x.sex) bits.push(sexMark(x.sex));
-      return bits.length ? '<span class="pinfo">' + esc(bits.join(' · ')) + '</span>' : '';
-    }
-    return '<p class="av-lineage"><b>부</b> ' + (sire ? esc(sire) : '—') + pinfo(ps) +
-      '<span class="x">×</span><b>모</b> ' + (dam ? esc(dam) : '—') + pinfo(pd) + '</p>';
+    if (!sire && !dam) return '';
+    return '<p class="av-lineage"><b>부</b> ' + (sire ? esc(sire) : '—') + '<span class="x">×</span><b>모</b> ' + (dam ? esc(dam) : '—') + '</p>';
   }
 
   function cardHtml(it) {
     var price = Number(it.price) > 0
-      ? '<div class="av-price">' + esc(won(it.price)) + '</div>'
-      : '<div class="av-price tbd">상담 문의</div>';
-    var meta = [];
-    var sk = sexKey(it.sex);
-    meta.push('<li class="' + (sk === 'male' ? 'sex-m' : sk === 'female' ? 'sex-f' : 'sex-u') + '">' + esc(sexMark(it.sex)) + '</li>');
-    if (it.size && sizeKo(it.size)) meta.push('<li>' + esc(sizeKo(it.size)) + '</li>');
-    if (it.borned) meta.push('<li>해칭 ' + esc(fmtDate(it.borned)) + '</li>');
-    if (it.weight) meta.push('<li>체중 ' + esc(it.weight) + 'g</li>');
-    if (it.number) meta.push('<li>No.' + esc(it.number) + '</li>');
-    var gk = gradeKo(it.grade);
-    if (gk) meta.push('<li class="grade">' + esc(gk) + '</li>');
-
-    var morph = esc(it.morph || '모프 미기재');
-    if (it.color) morph += ' <span>· ' + esc(it.color) + '</span>';
-    if (it.spots) morph += '<span style="display:block;font-size:11px;font-weight:500;margin-top:2px">스팟 스타일 · ' + esc(it.spots) + '</span>';
-
+      ? '<span class="av-price">' + esc(won(it.price)) + '</span>'
+      : '<span class="av-price tbd">상담 문의</span>';
+    var morph = '<p class="av-morph">' + esc(it.morph || '모프 미기재') + (it.color ? ' <span>· ' + esc(it.color) + '</span>' : '') + '</p>';
     var feedle = (it.feedle && /^https:\/\//.test(it.feedle))
-      ? '<a class="av-btn av-btn--feedle" href="' + esc(it.feedle) + '" target="_blank" rel="noopener">피들에서 보기 ↗</a>' : '';
-
+      ? '<a class="av-consult" href="' + esc(it.feedle) + '" target="_blank" rel="noopener" style="background:#fff;color:var(--black);border-style:dashed">피들 ↗</a>' : '';
     return '<article class="av-card" data-code="' + esc(it.code) + '">' +
       mediaHtml(it) +
-      '<div class="av-body">' +
-        '<div class="av-head"><h3 class="av-name">' + esc(it.code || '—') + '</h3>' + price + '</div>' +
-        '<p class="av-morph">' + morph + '</p>' +
-        '<ul class="av-meta">' + meta.join('') + '</ul>' +
-        lineageHtml(it) +
-        spotHtml(it) +
-        '<div class="av-actions">' +
-          '<a class="av-btn av-btn--dark" href="' + detailHref(it) + '">상세·혈통 보기</a>' +
-          '<a class="av-btn av-btn--lime" href="' + consultHref(it) + '">분양 상담하기</a>' +
+      '<div class="av-info">' +
+        '<h3 class="av-name"><a href="' + detailHref(it) + '" aria-label="' + esc(it.code) + ' 상세·혈통 보기">' + esc(it.code || '—') + '</a></h3>' +
+        morph +
+        metaLine(it) +
+        lineageLine(it) +
+        spotBlock(it) +
+        '<div class="av-foot">' + price +
+          '<a class="av-consult" href="' + consultHref(it) + '" aria-label="' + esc(it.code) + ' 분양 상담하기">분양 상담</a>' +
           feedle +
         '</div>' +
       '</div>' +
@@ -608,10 +581,11 @@
     var list = ITEMS.filter(matches);
     $('avGrid').innerHTML = list.map(cardHtml).join('');
     var total = ITEMS.length;
-    $('avSumTxt').innerHTML = state.q || state.sex !== 'all' || state.morph !== 'all'
+    var filtered = !!(state.q || state.sex !== 'all' || state.morph !== 'all');
+    $('avSumTxt').innerHTML = filtered
       ? '전체 <b>' + total + '</b>마리 중 <b>' + list.length + '</b>마리 표시'
       : '분양가능 <b>' + total + '</b>마리';
-    $('avReset').hidden = !(state.q || state.sex !== 'all' || state.morph !== 'all');
+    $('avReset').hidden = !filtered;
     if (!list.length && total > 0) {
       $('avGrid').innerHTML = '<div class="av-state" style="grid-column:1/-1">' +
         '<p class="kicker">No results</p><h2>조건에 맞는 개체가 없습니다</h2>' +
@@ -632,10 +606,7 @@
   }
   function buildMorphOptions() {
     var counts = {};
-    ITEMS.forEach(function (it) {
-      var m = it.morph || '';
-      counts[m] = (counts[m] || 0) + 1;
-    });
+    ITEMS.forEach(function (it) { var m = it.morph || ''; counts[m] = (counts[m] || 0) + 1; });
     var keys = Object.keys(counts).filter(Boolean).sort(function (a, b) {
       return counts[b] - counts[a] || a.localeCompare(b);
     });
