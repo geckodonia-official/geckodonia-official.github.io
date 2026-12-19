@@ -592,7 +592,7 @@
   var SPOTS = null, SPOT_BY_CODE = {};
   function loadSpotProfiles() {
     if (SPOTS) return Promise.resolve(SPOTS);
-    return fetch('../assets/spot_profiles.json?v=20261218b').then(function (r) { return r.ok ? r.json() : null; })
+    return fetch('../assets/spot_profiles.json?v=20261220a').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         SPOTS = (j && j.profiles) || {};
         SPOT_BY_CODE = {};
@@ -608,6 +608,7 @@
     if (!code) return null;
     return SPOT_BY_CODE[String(code).toUpperCase()] || null;
   }
+  function f1(v) { return (v == null || v === '' || isNaN(v)) ? '—' : Number(v).toFixed(1); }
   function renderSpotSection(code) {
     var sec = $('gSpotSec'), box = $('gSpot'), hint = $('gSpotHint');
     if (!sec || !box) return;
@@ -626,9 +627,9 @@
     function sub(a, c, b) { return '<div class="s">딥잉크 ' + a + ' / 칠리 ' + c + ' / 오일·흐림 ' + b + '</div>'; }
     box.innerHTML =
       '<div class="g-spot-top' + (adult ? ' adult' : '') + '">' +
-        '<div class="sp cur"><div class="k">커런트</div><div class="v">' + p.current_score + '<small>점</small></div></div>' +
-        (adult ? '' : '<div class="sp pot"><div class="k">포텐셜</div><div class="v">' + p.potential_score + '<small>점</small></div></div>') +
-        '<div class="sp"><div class="k">잉크 유지율</div><div class="v">' + p.ink_retention_pct + '<small>%</small></div></div>' +
+        '<div class="sp cur"><div class="k">커런트</div><div class="v">' + f1(p.current_score) + '<small> / 20</small></div></div>' +
+        (adult ? '' : '<div class="sp pot"><div class="k">포텐셜</div><div class="v">' + f1(p.potential_score) + '<small> / 20</small></div></div>') +
+        '<div class="sp"><div class="k">유효 발색 유지율</div><div class="v">' + p.ink_retention_pct + '<small>%</small></div></div>' +
         '<div class="sp"><div class="k">체표 피복률</div><div class="v">' + p.coverage_pct + '<small>%</small></div></div>' +
       '</div>' +
       '<div class="g-spot-grid">' +
@@ -643,7 +644,7 @@
         (p.balance_short ? '<b>분포</b> ' + esc(p.balance_short) : '') +
         (p.paleline_label ? (p.balance_short ? '　' : '') + '<b>페일라인</b> ' + esc(p.paleline_label) : '') + '</p>' : '') +
       '<div class="g-breeder-note"><span class="bn-h">브리더 노트</span>' + esc(p.expert_comment) + '</div>' +
-      '<p class="g-spot-foot">※ 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 3종 스팟 구분: 딥잉크(블랙) = 내부가 짙고 균일 / 칠리스팟(레드·적갈색 잉크) = 별도 고가중 집계 / 오일·흐림 = 회색·올리브·연하게 번짐(가점 없음).' +
+      '<p class="g-spot-foot">※ 평점은 20점 만점(소수점 1자리, 100점 환산 ÷ 5) · 유효 발색 유지율 = (딥잉크+칠리스팟)/(딥잉크+칠리스팟+오일·흐림). 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 3종 스팟 구분: 딥잉크(블랙) = 내부가 짙고 균일 / 칠리스팟(레드·적갈색 잉크) = 별도 고가중 집계 / 오일·흐림 = 회색·올리브·연하게 번짐(가점 없음).' +
         (p.reliable === false ? ' 해칭 직후 사진으로 식별이 제한된 참고용 수치입니다.' : '') + '</p>';
     sec.hidden = false;
   }
