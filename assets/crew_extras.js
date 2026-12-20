@@ -282,7 +282,7 @@
     return fmtValOne(r[0]) + ' ~ ' + fmtValOne(r[1]);
   }
   function valueHeadHtml(v) {
-    return '<div class="gx-h"><b>' + esc(L.valueTitle) + '</b><span>' + esc(L.valueSub) + (v.updated_at ? ' · ' + esc(v.updated_at) : '') + '</span><span class="tag">VALUE</span></div>';
+    return '<div class="gx-h"><b>' + esc(L.valueTitle) + '</b><span><span>' + esc(L.valueSub) + '</span>' + (v.updated_at ? ' · ' + esc(v.updated_at) : '') + '</span><span class="tag">VALUE</span></div>';
   }
   function valueBoxHtml(v) {
     if (!v) return '';
@@ -313,9 +313,9 @@
     var v = p && p.value_estimate;
     if (!v) return '';
     if (v.quick_sale == null && v.consumer == null && !v.high_end) {
-      return '<div class="gxv-line"><span class="h">💰 ' + esc(L.valueTitle) + '</span><span class="c">' + esc(v.price_judgment || L.vNone) + '</span></div>';
+      return '<div class="gxv-line"><span class="h">💰 <span>' + esc(L.valueTitle) + '</span></span><span class="c">' + esc(v.price_judgment || L.vNone) + '</span></div>';
     }
-    return '<div class="gxv-line"><span class="h">💰 ' + esc(L.valueTitle) + '</span>' +
+    return '<div class="gxv-line"><span class="h">💰 <span>' + esc(L.valueTitle) + '</span></span>' +
       '<span class="c">' + esc(L.vQuick) + ' <b>' + esc(fmtValBand(v.quick_sale)) + '</b></span>' +
       '<span class="c">' + esc(L.vConsumer) + ' <b>' + esc(fmtValBand(v.consumer)) + '</b></span>' +
       (v.high_end ? '<span class="c he">' + esc(L.vHigh) + ' <b>' + esc(fmtValBand(v.high_end)) + '</b></span>' : '') + '</div>';
