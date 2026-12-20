@@ -614,7 +614,7 @@
   var SPOTS = null, SPOT_BY_CODE = {};
   function loadSpotProfiles() {
     if (SPOTS) return Promise.resolve(SPOTS);
-    return fetch('../assets/spot_profiles.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; })
+    return fetch('../assets/spot_profiles.json?v=20261220f').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         SPOTS = (j && j.profiles) || {};
         SPOT_BY_CODE = {};

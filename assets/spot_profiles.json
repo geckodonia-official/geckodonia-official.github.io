@@ -25,12 +25,33 @@
    "big_coverage_pct": 24.86,
    "ink_retention_pct": 54.4,
    "current_score": 17.9,
-   "potential_score": null,
    "balance_short": "전신 균형 양호",
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     2800000,
+     3500000
+    ],
+    "consumer": [
+     4500000,
+     6500000
+    ],
+    "high_end": [
+     7000000,
+     10000000
+    ],
+    "high_end_eligible": true,
+    "high_end_label": "하이엔드 (영국 Crimson Cresties)",
+    "current_price": 8000000,
+    "price_judgment": "하이엔드호가 하단 (시트가 800만)",
+    "basis": "영국 Crimson Cresties 수입 성체 수컷 · 3mm↑ 65개·5mm↑ 37개(공동 1위)·피복률 28.1% · 커런트 17.9 · 유효 발색 유지율 54.4%(오일 3mm↑ 17개).",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "ATHUR"
    ],
@@ -79,12 +100,33 @@
    "big_coverage_pct": 25.25,
    "ink_retention_pct": 62.5,
    "current_score": 18.3,
-   "potential_score": null,
    "balance_short": "전신 균형 양호 · 꼬리 집중",
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     4000000,
+     5000000
+    ],
+    "consumer": [
+     6500000,
+     9000000
+    ],
+    "high_end": [
+     10000000,
+     13000000
+    ],
+    "high_end_eligible": true,
+    "high_end_label": "하이엔드 (성체 암컷)",
+    "current_price": 13000000,
+    "price_judgment": "하이엔드호가 상단 (시트가 1,300만)",
+    "basis": "쿠마렙타일 입양 성체 암컷(입양가 750만) · 3mm↑ 43개·5mm↑ 24개·피복률 26.4% · 커런트 18.3 · 유효 발색 유지율 62.5%로 오일多.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "Cuma"
    ],
@@ -127,12 +169,30 @@
    "big_coverage_pct": 12.38,
    "ink_retention_pct": 51.4,
    "current_score": 17.8,
-   "potential_score": null,
    "balance_short": "전신 균형 양호",
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     900000,
+     1300000
+    ],
+    "consumer": [
+     1500000,
+     2500000
+    ],
+    "high_end": null,
+    "high_end_eligible": false,
+    "high_end_label": "",
+    "current_price": 2500000,
+    "price_judgment": "소비자가 상단 (시트가 250만)",
+    "basis": "등급 high 성체 암컷(Buster×N.35·헤이젤) · 커런트 17.8·3mm↑ 61개(5mm↑ 23개)·총 183개 · 유효 발색 유지율 51.4%로 오일多.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "DAL23-0001",
     "DAL23-0001 (Bustini)",
@@ -182,6 +242,18 @@
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": false,
+   "value_estimate": {
+    "quick_sale": null,
+    "consumer": null,
+    "high_end": null,
+    "high_end_eligible": false,
+    "high_end_label": "",
+    "current_price": null,
+    "price_judgment": "해당없음 (2026.12.06 폐사)",
+    "basis": "2026.12.06 폐사(해칭 직후 기력 저하) — 가치 산정 대상 제외.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "hatchling",
    "potential_score": 10.8,
    "aliases": [
@@ -226,6 +298,24 @@
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": false,
+   "value_estimate": {
+    "quick_sale": [
+     50000,
+     80000
+    ],
+    "consumer": [
+     100000,
+     180000
+    ],
+    "high_end": null,
+    "high_end_eligible": false,
+    "high_end_label": "",
+    "current_price": null,
+    "price_judgment": "미책정 (해치링)",
+    "basis": "해치링(ATHUR×헤이젤·2026-12-05생) · 포텐셜 12.9 · 짙은 마블 패턴으로 스팟 식별 제한(참고) → 고급 라인 해치링 시세.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "hatchling",
    "potential_score": 12.9,
    "aliases": [
@@ -271,6 +361,24 @@
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": false,
+   "value_estimate": {
+    "quick_sale": [
+     20000,
+     40000
+    ],
+    "consumer": [
+     40000,
+     80000
+    ],
+    "high_end": null,
+    "high_end_eligible": false,
+    "high_end_label": "",
+    "current_price": null,
+    "price_judgment": "미책정 (해치링)",
+    "basis": "해치링(Plecho×DAL23-0010·2026-12-11생) · 포텐셜 4.8·유효 발색 유지율 23.1%로 스팟 약함 · 해치링 하단가.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "hatchling",
    "potential_score": 4.8,
    "aliases": [
@@ -311,12 +419,33 @@
    "big_coverage_pct": 25.98,
    "ink_retention_pct": 81.9,
    "current_score": 18.7,
-   "potential_score": null,
    "balance_short": "분포 보통 · 등 집중",
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     9000000,
+     12000000
+    ],
+    "consumer": [
+     15000000,
+     22000000
+    ],
+    "high_end": [
+     25000000,
+     50000000
+    ],
+    "high_end_eligible": true,
+    "high_end_label": "하이엔드 (등급 hi-end)",
+    "current_price": 50000000,
+    "price_judgment": "하이엔드호가 상단 (시트가 5,000만)",
+    "basis": "하이엔드 등급 · Altitude Exotics 성체 암컷 · 체표 피복률 32.1%(전체 1위) · 커런트 18.7 · 3mm↑ 24개(5mm↑ 8개) · 24년 시장가 2,000만·25년 예상가 5,000만.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "Kusama",
     "Helene"
@@ -363,12 +492,33 @@
    "big_coverage_pct": 25.42,
    "ink_retention_pct": 71.5,
    "current_score": 18.6,
-   "potential_score": null,
    "balance_short": "전신 균형 양호",
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     5000000,
+     6500000
+    ],
+    "consumer": [
+     8000000,
+     12000000
+    ],
+    "high_end": [
+     13000000,
+     18000000
+    ],
+    "high_end_eligible": true,
+    "high_end_label": "하이엔드 (수입 프리미엄)",
+    "current_price": 15000000,
+    "price_judgment": "하이엔드호가 중단 (시트가 1,500만)",
+    "basis": "슬로바키아 Plecho Geckos 수입 성체 수컷 · 3mm↑ 71개·5mm↑ 34개(전체 1위) · 커런트 18.6 · 수입원가 약 1,090만·시트가 1,500만.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "Plecho"
    ],
@@ -419,6 +569,24 @@
    "paleline_label": "",
    "analyzed_at": "2026-12-18",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     1000000,
+     1400000
+    ],
+    "consumer": [
+     1800000,
+     2800000
+    ],
+    "high_end": null,
+    "high_end_eligible": false,
+    "high_end_label": "",
+    "current_price": 3500000,
+    "price_judgment": "소비자가 상회 (수입·혈통 프리미엄 · 협의)",
+    "basis": "아성체 수컷·영국 Crimson Cresties(Bedlam×Cecilia Heart) · 커런트 16.4·포텐셜 13.6(전체 1위)·3mm↑ 19개·5mm↑ 5개.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "subadult",
    "potential_score": 13.6,
    "aliases": [
@@ -453,30 +621,51 @@
    "mm3plus": 50,
    "deep_ink_3plus": 37,
    "deep_ink_5plus": 12,
-   "chili_total": 18,
-   "chili_3to5": 6,
-   "chili_3plus": 9,
+   "chili_total": 22,
+   "chili_3to5": 7,
+   "chili_3plus": 10,
    "chili_5plus": 3,
-   "oil_fade_3plus": 4,
+   "oil_fade_3plus": 3,
    "oil_fade_5plus": 1,
-   "red_3plus": 9,
+   "red_3plus": 10,
    "red_5plus": 3,
    "coverage_pct": 22.04,
    "big_coverage_pct": 16.0,
-   "ink_retention_pct": 68.6,
-   "current_score": 18.6,
-   "potential_score": null,
+   "ink_retention_pct": 70.9,
+   "current_score": 18.7,
    "balance_short": "전신 균형 양호",
    "paleline_label": "",
-   "analyzed_at": "2026-12-18",
+   "analyzed_at": "2026-12-20",
    "reliable": true,
+   "value_estimate": {
+    "quick_sale": [
+     1200000,
+     1700000
+    ],
+    "consumer": [
+     2200000,
+     3500000
+    ],
+    "high_end": [
+     4000000,
+     6000000
+    ],
+    "high_end_eligible": true,
+    "high_end_label": "하이엔드 (핵심 혈통)",
+    "current_price": 1500000,
+    "price_judgment": "급매~소비자 하단 (시트가 150만 · 저평가)",
+    "basis": "Mr. Spotty×Venus 성체 수컷·등록 손자 127마리 대표 씨수컷 · 커런트 18.7·3mm↑ 50개(5mm↑ 16개)·칠리스팟 3mm↑ 10개·밸런스 0.938.",
+    "updated_at": "2026-12-20",
+    "currency": "KRW"
+   },
    "size_class": "adult",
+   "potential_score": null,
    "aliases": [
     "Zeus",
     "제우스"
    ],
-   "expert_comment": "눈처럼 밝은 화이트·페일 베이스 위에 블랙 딥잉크와 적갈색 칠리스팟이 함께 터진 완성형 성체 수컷입니다. 3mm가 넘는 스팟이 50개(5mm 이상 16개)에 이르고, 그중 칠리스팟이 9개나 올라와 흑과 적갈색이 어우러진 풍부한 표정을 보여 줍니다. 머리부터 꼬리 끝, 발끝까지 스팟이 고르게 퍼진 압도적인 완성도로, 부 Mr. Spotty와 모 Venus의 혈통을 잇는 대표급 개체입니다.",
-   "internal_comment": "눈처럼 밝은 화이트·페일 베이스 위에 블랙 딥잉크와 적갈색 칠리스팟이 함께 터진 완성형 성체 수컷입니다. 전신 172개 스팟 중 3mm 이상이 50개(5mm 이상 16개)이고, 그중 딥잉크 37개(5mm 이상 12개)에 칠리스팟이 9개(5mm 이상 3개) — 전 26마리 중 칠리스팟 3mm↑ 1위(5mm↑ 공동 2위)이며, 오일·흐림은 4개뿐이라 유효 발색 유지율 68.6%·체표 피복률 22.0%로 단단하게 잡힙니다. 머리 13·목·어깨 4·등 13·측복부·사지 10·꼬리 10개로 전신 밸런스 0.938(여백 거의 없음) — 머리부터 꼬리 끝, 발끝까지 스팟이 고르게 올라와 커런트 18.6점(20점 만점)의 최상위권입니다. 혈통은 @inkcresties(김범선) 라인의 Mr.Spotty × Venus로, 부 Mr.Spotty는 Lilly Exotics→Max Gatt→김범선 페일·잉크 라인의 대표 수컷이고 모 Venus는 순혈페일 슈퍼달 브리더입니다. 2022년생 레인달 입양 개체로 등록된 자손만 127마리 — Helene×Zeus에서 hi-end 3마리(Helene jr 3~5), 2026년 Cuma×Zeus 클러치 5마리(DAL26-001·002·005·006·007)가 해칭했고, 같은 Zeus 그룹의 대표 high 개체 Bustini(DAL23-0001·183스팟)처럼 밝은 베이스에 큰 스팟이 이어지는 검증된 자손력입니다. 브리딩 방향은 Mr.Spotty를 공유하는 MK·나리·장화와 직계 자손을 피하고, 이미 2026년 메이팅으로 검증된 페일라인 Cuma, 페일라인 확정·5mm↑ 20개의 AP, 유럽 Evan(GeckoRs) 라인의 100% 잉크 도트 쪽 아웃크로스가 가장 깔끔합니다.",
+   "expert_comment": "눈처럼 밝은 화이트·페일 베이스 위에 블랙 딥잉크와 적갈색 칠리스팟이 함께 터진 완성형 성체 수컷입니다. 3mm가 넘는 스팟이 50개(5mm 이상 16개)에 이르고, 그중 칠리스팟이 10개나 올라와 흑과 적갈색이 어우러진 풍부한 표정을 보여 줍니다. 머리부터 꼬리 끝, 발끝까지 스팟이 고르게 퍼진 압도적인 완성도로, 부 Mr. Spotty와 모 Venus의 혈통을 잇는 대표급 개체입니다.",
+   "internal_comment": "눈처럼 밝은 화이트·페일 베이스 위에 블랙 딥잉크와 적갈색 칠리스팟이 함께 터진 완성형 성체 수컷입니다. 전신 172개 스팟 중 3mm 이상이 50개(5mm 이상 16개)이고, 그중 딥잉크 37개(5mm 이상 12개)에 칠리스팟이 10개(5mm 이상 3개) — 전 26마리 중 칠리스팟 3mm↑ 1위(5mm↑ 공동 2위)이며, 오일·흐림은 3개뿐이라 유효 발색 유지율 70.9%·체표 피복률 22.0%로 단단하게 잡힙니다. 머리 13·목·어깨 4·등 13·측복부·사지 10·꼬리 10개로 전신 밸런스 0.938(여백 거의 없음) — 머리부터 꼬리 끝, 발끝까지 스팟이 고르게 올라와 커런트 18.7점(20점 만점)의 최상위권입니다. 혈통은 @inkcresties(김범선) 라인의 Mr.Spotty × Venus로, 부 Mr.Spotty는 Lilly Exotics→Max Gatt→김범선 페일·잉크 라인의 대표 수컷이고 모 Venus는 순혈페일 슈퍼달 브리더입니다. 2022년생 레인달 입양 개체로 등록된 자손만 127마리 — Helene×Zeus에서 hi-end 3마리(Helene jr 3~5), 2026년 Cuma×Zeus 클러치 5마리(DAL26-001·002·005·006·007)가 해칭했고, 같은 Zeus 그룹의 대표 high 개체 Bustini(DAL23-0001·183스팟)처럼 밝은 베이스에 큰 스팟이 이어지는 검증된 자손력입니다. 브리딩 방향은 Mr.Spotty를 공유하는 MK·나리·장화와 직계 자손을 피하고, 이미 2026년 메이팅으로 검증된 페일라인 Cuma, 페일라인 확정·5mm↑ 20개의 AP, 유럽 Evan(GeckoRs) 라인의 100% 잉크 도트 쪽 아웃크로스가 가장 깔끔합니다.",
    "expert_comment_at": "2026-12-20",
    "internal_comment_at": "2026-12-20",
    "ratings": {

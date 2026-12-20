@@ -39,6 +39,9 @@
     foundNo: 'Not found in the crew list.',
     univLink: 'View this individual on the integrated blood map (Gecko Universe)',
     univSub: 'Whole lineage map · crowding & kinship simulation',
+    valueTitle: 'Estimated value', valueSub: 'Internal only', vQuick: 'Quick sale', vConsumer: 'Retail', vHigh: 'High-end ask', vNone: 'N/A', vHighNote: 'High-end individuals only',
+    vQuickHint: 'Fast-turn / trade-in floor', vConsumerHint: 'Standard breeder price', vCurrent: 'Current ask', vBasis: 'BASIS',
+    vFoot: 'Internal estimate only — never shown on public /available/ or /g/ pages.',
     univNoNode: 'Open integrated blood map (Gecko Universe)'
   } : {
     photos: '실물 사진', photosSub: function (n) { return '총 ' + n + '장 · 탭해서 크게 보기'; },
@@ -73,6 +76,9 @@
     foundNo: '크루 목록에서 해당 개체를 찾지 못했습니다.',
     univLink: '통합 가계도(게코 유니버스)에서 이 개체 중심으로 보기',
     univSub: '전체 혈통 맵 · 근친 시뮬레이션 · 성단별 개체 보기',
+    valueTitle: '개체 예상 가치', valueSub: '내부 전용', vQuick: '급매가', vConsumer: '소비자가', vHigh: '하이엔드호가', vNone: '해당없음', vHighNote: '하이엔드급 한정',
+    vQuickHint: '빠른 회전·매입 기준', vConsumerHint: '일반 적정 분양가', vCurrent: '현 책정가', vBasis: '산정 근거',
+    vFoot: '※ 내부 브리딩·판매 참고용 추정 밴드 — 고객 공개 페이지(/available/·/g/)에 노출하지 않습니다.',
     univNoNode: '통합 가계도(게코 유니버스) 열기'
   };
 
@@ -268,6 +274,52 @@
     return '';
   }
 
+  /* ---------- 개체 예상 가치 (내부 전용 · 2026-12-20) ---------- */
+  function fmtValOne(n) { return Math.round(Number(n) / 10000).toLocaleString('ko-KR') + (isEn ? '만' : '만'); }
+  function fmtValBand(r) {
+    if (!r || r.length < 2) return '—';
+    if (isEn) return '₩' + Number(r[0]).toLocaleString('en-US') + ' – ₩' + Number(r[1]).toLocaleString('en-US');
+    return fmtValOne(r[0]) + ' ~ ' + fmtValOne(r[1]);
+  }
+  function valueHeadHtml(v) {
+    return '<div class="gx-h"><b>' + esc(L.valueTitle) + '</b><span>' + esc(L.valueSub) + (v.updated_at ? ' · ' + esc(v.updated_at) : '') + '</span><span class="tag">VALUE</span></div>';
+  }
+  function valueBoxHtml(v) {
+    if (!v) return '';
+    var cells =
+      '<div class="qs"><div class="k">' + esc(L.vQuick) + '</div><div class="v">' + esc(fmtValBand(v.quick_sale)) + '</div><div class="s">' + esc(L.vQuickHint) + '</div></div>' +
+      '<div class="cs"><div class="k">' + esc(L.vConsumer) + '</div><div class="v">' + esc(fmtValBand(v.consumer)) + '</div><div class="s">' + esc(L.vConsumerHint) + '</div></div>' +
+      (v.high_end
+        ? '<div class="he"><div class="k">' + esc(L.vHigh) + '</div><div class="v">' + esc(fmtValBand(v.high_end)) + '</div><div class="s">' + esc(v.high_end_label || L.vHighNote) + '</div></div>'
+        : '<div class="na"><div class="k">' + esc(L.vHigh) + '</div><div class="v">' + esc(L.vNone) + '</div><div class="s">' + esc(L.vHighNote) + '</div></div>');
+    var cur = '';
+    if (v.current_price != null) {
+      cur = '<div class="gxv-cur">' + esc(L.vCurrent) + ' <b>₩' + Number(v.current_price).toLocaleString('en-US') + '</b>' + (v.price_judgment ? ' · ' + esc(v.price_judgment) : '') + '</div>';
+    } else if (v.price_judgment) {
+      cur = '<div class="gxv-cur">' + esc(v.price_judgment) + '</div>';
+    }
+    return '<div class="gxv-box">' +
+      '<div class="gxv-top">' + cells + '</div>' + cur +
+      (v.basis ? '<div class="gxv-basis"><b>' + esc(L.vBasis) + '</b>' + esc(v.basis) + '</div>' : '') +
+      '<div class="gxv-foot">' + esc(L.vFoot) + '</div></div>';
+  }
+  function valueHtml(p) {
+    var v = p && p.value_estimate;
+    if (!v) return { head: '', body: '' };
+    return { head: valueHeadHtml(v), body: valueBoxHtml(v) };
+  }
+  function valueLineFor(it) {
+    var p = spotFor(it);
+    var v = p && p.value_estimate;
+    if (!v) return '';
+    if (v.quick_sale == null && v.consumer == null && !v.high_end) {
+      return '<div class="gxv-line"><span class="h">💰 ' + esc(L.valueTitle) + '</span><span class="c">' + esc(v.price_judgment || L.vNone) + '</span></div>';
+    }
+    return '<div class="gxv-line"><span class="h">💰 ' + esc(L.valueTitle) + '</span>' +
+      '<span class="c">' + esc(L.vQuick) + ' <b>' + esc(fmtValBand(v.quick_sale)) + '</b></span>' +
+      '<span class="c">' + esc(L.vConsumer) + ' <b>' + esc(fmtValBand(v.consumer)) + '</b></span>' +
+      (v.high_end ? '<span class="c he">' + esc(L.vHigh) + ' <b>' + esc(fmtValBand(v.high_end)) + '</b></span>' : '') + '</div>';
+  }
   /* ---------- 스팟 정밀 분석 카드 ---------- */
   function renderSpot(it) {
     var box = document.getElementById('edSpot');
@@ -291,8 +343,10 @@
     var meta = [];
     if (p.balance_short) meta.push('<b>' + esc(L.dist) + '</b> ' + esc(p.balance_short));
     if (p.paleline_label) meta.push('<b>' + esc(L.paleline) + '</b> ' + esc(p.paleline_label));
+    var vh = valueHtml(p);
     box.innerHTML =
-      '<div class="gx-h"><b>' + esc(L.spot) + '</b><span>' + esc(hint) + '</span><span class="tag">SPOT</span></div>' +
+      vh.head + vh.body +
+      '<div class="gx-h"' + (vh.head ? ' style="margin-top:16px"' : '') + '><b>' + esc(L.spot) + '</b><span>' + esc(hint) + '</span><span class="tag">SPOT</span></div>' +
       '<div class="gx-spot">' +
         '<div class="' + topCls + '">' +
           '<div class="cur"><div class="k">' + esc(L.curr) + '</div><div class="v">' + esc(score20(p.current_score)) + '<small> / 20</small></div></div>' +
@@ -778,7 +832,7 @@
     if (dEl) dEl.addEventListener('click', onParentsClick);
     Promise.all([
       fetch('../assets/crew_data.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch('../assets/spot_profiles.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch('../assets/spot_profiles.json?v=20261220f').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (arr) {
       GX.data = arr[0];
       if (GX.data) {
@@ -787,6 +841,7 @@
       if (GX.data && GX.data.universe && window.CrewLineage) window.CrewLineage.init(GX.data.universe);
       indexSpots(arr[1]);
       GX.ready = true;
+      if (typeof window.renderCards === 'function' && typeof state !== 'undefined' && state.items && state.items.length) { try { window.renderCards(); } catch (e) {} }
       if (typeof state !== 'undefined' && state.editing && document.getElementById('sheet').classList.contains('on')) {
         onSheet(state.editing);
       }
@@ -803,7 +858,7 @@
   }
 
   window.GX = {
-    onSheet: onSheet, openLineage: openLineage, closeLineage: closeLineage,
+    onSheet: onSheet, openLineage: openLineage, closeLineage: closeLineage, valueLineFor: valueLineFor,
     openCrewByName: openCrewByName, _state: GX
   };
 

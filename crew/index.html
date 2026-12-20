@@ -477,7 +477,7 @@
   }
 
 </style>
-<link rel="stylesheet" href="../assets/crew_extras.css?v=20261220a">
+<link rel="stylesheet" href="../assets/crew_extras.css?v=20261220c">
 </head>
 <body>
 
@@ -1463,6 +1463,7 @@ function renderCards() {
         '<div class="card-sub">' + esc(meta || it.group || '—') + '</div></div>' + pill + '</div>' +
       (parents ? '<div class="card-sub" style="margin-top:6px;color:#8A8A82">' + esc(parents) + '</div>' : '') +
       (it.memo ? '<div class="card-memo">' + esc(it.memo) + '</div>' : '') +
+      (window.GX && GX.valueLineFor ? GX.valueLineFor(it) : '') +
       '<div class="card-foot"><span class="src' + (it.source === 'hatch' ? ' hatch' : '') + '">' + (it.source === 'hatch' ? '해칭' : '보유') + '</span>' +
         (it.borned ? '<span>' + esc(it.borned) + '</span>' : '') + '<span class="sp"></span>' +
         (it.updatedBy ? '<span>' + esc(it.updatedBy) + ' · ' + esc(String(it.updatedAt).slice(5, 16)) + '</span>' : '') +
@@ -2192,7 +2193,7 @@ $('apiSave').addEventListener('click', () => {
 <style id="printStyle"></style>
 <script>window.GX_LANG='ko';</script>
 <script src="../assets/crew_lineage.js?v=20261220a"></script>
-<script src="../assets/crew_extras.js?v=20261220d"></script>
+<script src="../assets/crew_extras.js?v=20261220g"></script>
 <script src="labels.js?v=20261211e"></script>
 <script src="nemonic.js?v=20261212a"></script>
 </body>
