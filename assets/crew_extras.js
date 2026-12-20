@@ -313,7 +313,7 @@
         '</div>' +
         (meta.length ? '<p class="gx-meta">' + meta.join('　') + '</p>' : '') +
         visHtml(p) +
-        (p.expert_comment ? '<div class="gx-note"><span class="h">' + esc(L.breederNote) + '</span>' + esc(p.expert_comment) + '</div>' : '') +
+        ((p.internal_comment || p.expert_comment) ? '<div class="gx-note"><span class="h">' + esc(L.breederNote) + '</span>' + esc(p.internal_comment || p.expert_comment) + '</div>' : '') +
         '<p class="gx-foot">' + esc(L.spotFoot) + (p.reliable === false ? ' ' + esc(L.unreliable) : '') + '</p>' +
       '</div>';
     var vis = document.getElementById('gxVis');
@@ -777,8 +777,8 @@
     var dEl = document.getElementById('edParents');
     if (dEl) dEl.addEventListener('click', onParentsClick);
     Promise.all([
-      fetch('../assets/crew_data.json?v=20261220c').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch('../assets/spot_profiles.json?v=20261220c').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch('../assets/crew_data.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch('../assets/spot_profiles.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (arr) {
       GX.data = arr[0];
       if (GX.data) {

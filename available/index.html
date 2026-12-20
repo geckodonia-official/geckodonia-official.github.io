@@ -203,7 +203,47 @@
   .av-modal-meta .sep{padding:0 5px;color:var(--gray-400);font-style:normal}
   .av-modal-lineage b{font-family:var(--font-display);font-size:9px;font-weight:900;letter-spacing:.1em;color:var(--gray-400);margin-right:4px}
   .av-modal-lineage .x{color:var(--lime-ink);font-weight:900;padding:0 5px}
-  .av-modal-spot{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;padding:9px 11px;border:1.5px solid var(--black);border-radius:9px;background:var(--paper-soft);font-size:11px;font-weight:700;color:var(--gray-700)}
+  /* ---------- 4-area star ratings & gallery ---------- */
+  .av-stars{--st:11px;display:inline-flex;align-items:center;gap:1px;line-height:0;vertical-align:middle;flex:none}
+  .av-stars .st{position:relative;display:inline-block;width:var(--st);height:var(--st);flex:none}
+  .av-stars .st svg{display:block;width:var(--st);height:var(--st)}
+  .av-stars .st .st-b path{fill:rgba(11,11,11,.15)}
+  .av-stars .st-f{position:absolute;left:0;top:0;height:var(--st);overflow:hidden;display:block}
+  .av-stars .st-f svg{display:block;width:var(--st);height:var(--st)}
+  .av-stars .st-f path{fill:#D99A1F}
+  .av-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:2px}
+  .av-rate{display:flex;align-items:center;flex-wrap:wrap;gap:1px 4px;min-width:0;font-size:9.5px;line-height:1.2;color:var(--gray-700)}
+  .av-rate .rk{flex:1 0 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:var(--gray-700)}
+  .av-rate .rn{font-family:var(--font-display);font-size:11px;font-weight:900;color:var(--black);font-variant-numeric:tabular-nums;margin-left:auto}
+  .av-rate .ru{font-style:normal;font-size:8.5px;color:var(--gray-600)}
+  .av-rates .av-stars{--st:9px}
+  .av-rates .ru{display:none}
+  .av-gcount{position:absolute;top:8px;right:8px;z-index:3;padding:3px 7px;border-radius:999px;background:rgba(11,11,11,.8);color:#fff;font-family:var(--font-display);font-size:9px;font-weight:800;font-variant-numeric:tabular-nums}
+  .av-gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(11,11,11,.3);background:rgba(255,255,255,.88);color:var(--black);font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+  .av-gnav.prev{left:6px}.av-gnav.next{right:6px}
+  .av-mgal{position:relative;width:100%;height:100%}
+  .av-mgal-img{width:100%;height:100%;object-fit:cover;display:block}
+  .av-mnav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(11,11,11,.3);background:rgba(255,255,255,.88);color:var(--black);font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;z-index:2}
+  .av-mnav.prev{left:10px}.av-mnav.next{right:10px}
+  .av-mcount{position:absolute;right:10px;bottom:10px;padding:3px 9px;border-radius:999px;background:rgba(11,11,11,.82);color:#fff;font-family:var(--font-display);font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+  .av-mthumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#0B0B0B;border-bottom:1.5px solid var(--black);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .av-mthumbs::-webkit-scrollbar{display:none}
+  .av-mthumb{flex:0 0 auto;width:54px;height:41px;padding:0;border-radius:6px;overflow:hidden;border:1.5px solid rgba(255,255,255,.22);background:#111;cursor:pointer}
+  .av-mthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .av-mthumb.on{border-color:var(--lime);box-shadow:0 0 0 2px rgba(119,240,82,.28)}
+  .av-modal-spot{display:block;padding:10px 12px 12px;border:1.5px solid var(--black);border-radius:9px;background:var(--paper-soft);font-size:11px;font-weight:700;color:var(--gray-700)}
+  .av-modal-spot .av-mscore{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 14px}
+  .av-modal-spot .av-mscore .sc{white-space:nowrap}
+  .av-modal-spot .av-mscore .sc span{font-size:10px;font-weight:800;color:var(--gray-600);margin-right:4px}
+  .av-modal-spot .av-mscore .sc b{font-family:var(--font-display);font-size:19px;font-weight:900;color:var(--black);font-variant-numeric:tabular-nums}
+  .av-modal-spot .av-mscore .sc.pot b{color:#6a4b9a;font-size:15px}
+  .av-modal-spot .av-mscore i{font-style:normal;font-size:10px;color:var(--gray-600);margin-left:3px}
+  .av-modal-spot .av-rates{grid-template-columns:1fr;gap:6px;margin-top:8px;padding-top:8px;border-top:1.5px dashed var(--line)}
+  .av-modal-spot .av-rate{flex-wrap:nowrap;gap:8px;font-size:12.5px;color:var(--gray-900)}
+  .av-modal-spot .av-rate .rk{flex:0 0 86px;font-weight:800;color:var(--gray-900)}
+  .av-modal-spot .av-rate .av-stars{--st:15px;gap:1.5px}
+  .av-modal-spot .av-rate .rn{font-size:14px;margin-left:4px}
+  .av-modal-spot .av-rate .ru{display:inline;font-size:10px}
   .av-modal-spot b{font-family:var(--font-display);font-size:14px;font-weight:900;color:var(--black);margin:0 1px}
   .av-modal-spot .sc b{font-size:17px;color:var(--lime-ink)}
   .av-modal-spot .sc.pot b{color:#6a4b9a}
@@ -437,7 +477,7 @@
      ============================================================ */
   var API = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
   var CONSULT = '../consult/';
-  var SPOT_URL = '../assets/spot_profiles.json?v=20261220c';
+  var SPOT_URL = '../assets/spot_profiles.json?v=20261220d';
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -583,25 +623,81 @@
   }
 
   /* ---------------- 카드 (썸네일 중심 리스팅) ---------------- */
+  /* ---------------- 별점 (4개 영역 · 5점 만점 · 0.5 단위) ---------------- */
+  var STAR_PATH = 'M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5L2.55 9.27l6.53-.95z';
+  function starsHtml(v) {
+    v = Number(v); if (!isFinite(v)) v = 0;
+    v = Math.max(0, Math.min(5, Math.round(v * 2) / 2));
+    var out = '<span class="av-stars" role="img" aria-label="' + v.toFixed(1) + ' / 5">';
+    for (var i = 0; i < 5; i++) {
+      var fill = Math.max(0, Math.min(1, v - i));
+      out += '<span class="st' + (fill >= 1 ? ' on' : (fill > 0 ? ' half' : '')) + '">' +
+        '<svg class="st-b" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR_PATH + '"/></svg>' +
+        (fill > 0 ? '<span class="st-f" style="width:' + (fill * 100) + '%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR_PATH + '"/></svg></span>' : '') +
+        '</span>';
+    }
+    return out + '</span>';
+  }
+  var RATE_DEFS = [['big_spot', '빅스팟'], ['density', '스팟 밀도'], ['clarity', '발색 선명도'], ['balance', '전신 밸런스']];
+  function rateRowsHtml(p) {
+    var r = p && p.ratings;
+    if (!r) return '';
+    return RATE_DEFS.map(function (d) {
+      var v = Number(r[d[0]]); if (!isFinite(v)) v = 0;
+      return '<div class="av-rate"><span class="rk">' + esc(d[1]) + '</span>' + starsHtml(v) +
+        '<b class="rn">' + v.toFixed(1) + '</b><i class="ru">/ 5</i></div>';
+    }).join('');
+  }
+  /* ---------------- 갤러리 ---------------- */
+  function galleryFor(it) {
+    var out = [], seen = {};
+    function add(u) { if (!u || seen[u] || String(u).indexOf('TROPICALRIUM') >= 0) return; seen[u] = 1; out.push(u); }
+    var g = it && it._spot && it._spot.gallery;
+    if (Array.isArray(g) && g.length) g.forEach(add);
+    if (!out.length) add(it && it.photo);
+    return out;
+  }
+  var CARD_GAL = {};
   function mediaHtml(it) {
+    var gal = galleryFor(it);
     var ph = '<div class="av-ph"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
       '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>';
-    if (it.photo) {
-      return '<div class="av-thumb">' +
-        '<img class="av-photo" src="' + esc(it.photo) + '" alt="' + esc(it.code) + ' 실물 사진" loading="lazy" decoding="async" ' +
+    if (gal.length) {
+      CARD_GAL[it.code] = 0;
+      var n = gal.length;
+      var ctrl = n > 1
+        ? '<button type="button" class="av-gnav prev" data-gnav="-1" aria-label="이전 사진">‹</button>' +
+          '<button type="button" class="av-gnav next" data-gnav="1" aria-label="다음 사진">›</button>' +
+          '<span class="av-gcount">1 / ' + n + '</span>'
+        : '';
+      return '<div class="av-thumb" data-gal="' + esc(it.code) + '" data-gal-n="' + n + '">' +
+        '<img class="av-photo" data-gimg src="' + esc(gal[0]) + '" alt="' + esc(it.code) + ' 실물 사진 1" loading="lazy" decoding="async" ' +
         'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
         '<div class="av-ph" style="display:none"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
         '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>' +
-        '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
+        '<span class="av-badge">분양가능</span>' + scoreChip(it) + ctrl + '</div>';
     }
     return '<div class="av-thumb">' + ph + '<span class="av-badge">분양가능</span>' + scoreChip(it) + '</div>';
+  }
+  function setCardPhoto(card, idx) {
+    if (!card) return;
+    var code = card.getAttribute('data-code');
+    var it = findItem(code); if (!it) return;
+    var gal = galleryFor(it); if (!gal.length) return;
+    var n = gal.length; idx = ((idx % n) + n) % n; CARD_GAL[code] = idx;
+    var img = card.querySelector('img[data-gimg]');
+    if (img) {
+      img.src = gal[idx]; img.style.display = ''; img.alt = code + ' 실물 사진 ' + (idx + 1);
+      var ph = img.nextElementSibling; if (ph && ph.classList.contains('av-ph')) ph.style.display = 'none';
+    }
+    var cnt = card.querySelector('.av-gcount'); if (cnt) cnt.textContent = (idx + 1) + ' / ' + n;
   }
   function scoreChip(it) {
     var p = it._spot;
     if (!p) return '';
     var cur = score20(p.current_score);
     if (cur == null) return '';
-    return '<span class="av-score-chip"><span>커런트</span>' + esc(cur) + ' / 20</span>';
+    return '<span class="av-score-chip"><span>총점</span>' + esc(cur) + ' / 20</span>';
   }
 
   function spotBlock(it) {
@@ -610,16 +706,14 @@
     var adult = isAdultProfile(p, it);
     var cur = score20(p.current_score);
     var pot = adult ? null : score20(p.potential_score);
-    var ink3 = p.deep_ink_3plus || 0;
-    var chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0));
-    var oil3 = p.oil_fade_3plus || 0;
+    if (cur == null && pot == null) return '';
     var line = '<p class="av-spotline">' +
-      '<span class="sc"><span>커런트</span><b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></span>' +
-      (pot != null ? '<span class="sc pot"><span>포텐셜</span><b>' + esc(pot) + '</b><i>/ 20</i></span>' : '') +
+      '<span class="sc"><span>총점</span><b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></span>' +
+      (pot != null ? '<span class="sc pot"><span>성장 기대</span><b>' + esc(pot) + '</b><i>/ 20</i></span>' : '') +
       '</p>';
-    var stats = '<p class="av-stats">3mm↑ <b>' + esc(p.mm3plus != null ? p.mm3plus : '—') + '</b> · 5mm↑ <b>' + esc(p.mm5plus != null ? p.mm5plus : '—') + '</b>' +
-      ' · 딥잉크 <b>' + esc(ink3) + '</b> · 칠리 <b>' + esc(chili3) + '</b> · 오일 <b>' + esc(oil3) + '</b></p>';
-    return '<div class="av-spot" role="group" aria-label="스팟 정밀 분석 요약">' + line + stats + '</div>';
+    var rows = rateRowsHtml(p);
+    return '<div class="av-spot" role="group" aria-label="스팟 별점">' + line +
+      (rows ? '<div class="av-rates">' + rows + '</div>' : '') + '</div>';
   }
 
   /* ---------- 브리더 코멘트 (BREEDER'S NOTE) ---------- */
@@ -702,25 +796,48 @@
     var cur = score20(p.current_score);
     var pot = adult ? null : score20(p.potential_score);
     if (cur == null && pot == null) return '';
-    var ink3 = p.deep_ink_3plus || 0;
-    var chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0));
-    var oil3 = p.oil_fade_3plus || 0;
-    return '<div class="av-modal-spot" role="group" aria-label="스팟 정밀 분석 요약">' +
-      '<span class="sc"><span>커런트</span> <b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></span>' +
-      (pot != null ? '<span class="sc pot"><span>포텐셜</span> <b>' + esc(pot) + '</b><i>/ 20</i></span>' : '') +
-      '<span>3mm↑ <b>' + esc(p.mm3plus != null ? p.mm3plus : '—') + '</b></span>' +
-      '<span>5mm↑ <b>' + esc(p.mm5plus != null ? p.mm5plus : '—') + '</b></span>' +
-      '<span>딥잉크 <b>' + esc(ink3) + '</b></span>' +
-      '<span>칠리 <b>' + esc(chili3) + '</b></span>' +
-      '<span>오일 <b>' + esc(oil3) + '</b></span>' +
+    var rows = rateRowsHtml(p);
+    return '<div class="av-modal-spot" role="group" aria-label="스팟 별점">' +
+      '<div class="av-mscore">' +
+        '<span class="sc"><span>총점</span> <b>' + esc(cur == null ? '—' : cur) + '</b><i>/ 20</i></span>' +
+        (pot != null ? '<span class="sc pot"><span>성장 기대</span> <b>' + esc(pot) + '</b><i>/ 20</i></span>' : '') +
+      '</div>' +
+      (rows ? '<div class="av-rates">' + rows + '</div>' : '') +
       '</div>';
   }
+  var MGAL = { idx: 0 };
   function modalPhoto(it) {
-    if (it.photo) {
-      return '<img src="' + esc(it.photo) + '" alt="' + esc(it.code) + ' 실물 사진">';
+    var gal = galleryFor(it);
+    if (gal.length) {
+      var n = gal.length; MGAL.idx = 0;
+      var main = '<div class="av-mgal" data-mgal="' + esc(it.code) + '" data-gal-n="' + n + '">' +
+        '<img id="avmImg" class="av-mgal-img" src="' + esc(gal[0]) + '" alt="' + esc(it.code) + ' 실물 사진 1">' +
+        (n > 1
+          ? '<button type="button" class="av-mnav prev" data-mnav="-1" aria-label="이전 사진">‹</button>' +
+            '<button type="button" class="av-mnav next" data-mnav="1" aria-label="다음 사진">›</button>' +
+            '<span class="av-mcount" id="avmCount">1 / ' + n + '</span>'
+          : '') +
+        '</div>';
+      var strip = n > 1 ? '<div class="av-mthumbs" id="avmThumbs">' + gal.map(function (u, i) {
+        return '<button type="button" class="av-mthumb' + (i === 0 ? ' on' : '') + '" data-mthumb="' + i + '" aria-label="사진 ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+      }).join('') + '</div>' : '';
+      return '<div class="av-modal-photo">' + main + '</div>' + strip;
     }
-    return '<div class="av-ph"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
-      '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div>';
+    return '<div class="av-modal-photo"><div class="av-ph"><span class="k">GECKODONIA</span><span class="ic" aria-hidden="true">🦎</span>' +
+      '<span class="t">실물 사진 준비 중</span><span class="s">상담 시 최신 사진을 보내드립니다</span></div></div>';
+  }
+  function setModalPhoto(idx) {
+    var it = findItem(modalState.code); if (!it) return;
+    var gal = galleryFor(it); if (!gal.length) return;
+    var n = gal.length; idx = ((idx % n) + n) % n; MGAL.idx = idx;
+    var img = document.getElementById('avmImg');
+    if (img) { img.src = gal[idx]; img.alt = it.code + ' 실물 사진 ' + (idx + 1); }
+    var cnt = document.getElementById('avmCount'); if (cnt) cnt.textContent = (idx + 1) + ' / ' + n;
+    var ths = document.querySelectorAll('#avmThumbs .av-mthumb');
+    for (var i = 0; i < ths.length; i++) {
+      ths[i].classList.toggle('on', i === idx);
+      if (i === idx && ths[i].scrollIntoView) { try { ths[i].scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+    }
   }
   function modalHtml(it) {
     var p = it._spot;
@@ -730,7 +847,7 @@
       : '<span class="av-modal-price tbd">상담 문의</span>';
     var feedle = (it.feedle && /^https:\/\//.test(it.feedle))
       ? '<a class="g" href="' + esc(it.feedle) + '" target="_blank" rel="noopener">피들에서 보기 ↗</a>' : '';
-    return '<div class="av-modal-photo">' + modalPhoto(it) + '</div>' +
+    return modalPhoto(it) +
       '<div class="av-modal-body">' +
         '<p class="av-modal-eyebrow"><span class="bdg">분양가능</span>' +
           (it.number ? '<span>No.' + esc(it.number) + '</span>' : '') +
@@ -886,10 +1003,19 @@
   $('avReset').addEventListener('click', resetFilters);
   $('avRetry').addEventListener('click', load);
 
-  /* 카드 탭 → 상세 모달 (분양 상담·피들 버튼은 원래 링크대로 이동) */
+  /* 카드 탭 → 상세 모달 (분양 상담·피들 버튼은 원래 링크대로 이동, 사진 화살표/스와이프는 별도 처리) */
+  var cardSwipeBlock = false, cardTX = null, cardTY = null, cardTCard = null;
   $('avGrid').addEventListener('click', function (e) {
     if (e.defaultPrevented || (e.button != null && e.button !== 0)) return;
+    if (cardSwipeBlock) { cardSwipeBlock = false; e.preventDefault(); return; }
     var t = e.target;
+    var gn = t && t.closest ? t.closest('[data-gnav]') : null;
+    if (gn) {
+      e.preventDefault(); e.stopPropagation();
+      var gcard = gn.closest('.av-card');
+      if (gcard) { var gcode = gcard.getAttribute('data-code'); setCardPhoto(gcard, (CARD_GAL[gcode] || 0) + Number(gn.getAttribute('data-gnav'))); }
+      return;
+    }
     var link = t && t.closest ? t.closest('a,button') : null;
     if (link && link.closest && link.closest('.av-consult')) return;
     var card = t && t.closest ? t.closest('.av-card') : null;
@@ -900,8 +1026,46 @@
     }
     openModal(card.getAttribute('data-code'));
   });
+  $('avGrid').addEventListener('touchstart', function (e) {
+    var th = e.target && e.target.closest ? e.target.closest('.av-thumb[data-gal]') : null;
+    if (!th || !e.touches || e.touches.length !== 1) return;
+    if (th.getAttribute('data-gal-n') === '1') return;
+    cardTCard = th.closest('.av-card');
+    cardTX = e.touches[0].clientX; cardTY = e.touches[0].clientY;
+  }, { passive: true });
+  $('avGrid').addEventListener('touchend', function (e) {
+    if (cardTX == null || !cardTCard) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    var dx = t ? t.clientX - cardTX : 0, dy = t ? t.clientY - cardTY : 0;
+    if (t && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+      var code = cardTCard.getAttribute('data-code');
+      setCardPhoto(cardTCard, (CARD_GAL[code] || 0) + (dx < 0 ? 1 : -1));
+      cardSwipeBlock = true;
+      setTimeout(function () { cardSwipeBlock = false; }, 400);
+    }
+    cardTX = null; cardTY = null; cardTCard = null;
+  });
   $('avModal').addEventListener('click', function (e) {
-    if (e.target && e.target.closest && e.target.closest('[data-av-close]')) closeModal();
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-av-close]')) { closeModal(); return; }
+    var mn = t && t.closest ? t.closest('[data-mnav]') : null;
+    if (mn) { setModalPhoto(MGAL.idx + Number(mn.getAttribute('data-mnav'))); return; }
+    var th = t && t.closest ? t.closest('[data-mthumb]') : null;
+    if (th) { setModalPhoto(Number(th.getAttribute('data-mthumb'))); return; }
+  });
+  var modalTX = null, modalTY = null;
+  $('avModal').addEventListener('touchstart', function (e) {
+    if (!e.target || !e.target.closest || !e.target.closest('.av-mgal') || !e.touches || e.touches.length !== 1) return;
+    modalTX = e.touches[0].clientX; modalTY = e.touches[0].clientY;
+  }, { passive: true });
+  $('avModal').addEventListener('touchend', function (e) {
+    if (modalTX == null) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (t) {
+      var dx = t.clientX - modalTX, dy = t.clientY - modalTY;
+      if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); setModalPhoto(MGAL.idx + (dx < 0 ? 1 : -1)); }
+    }
+    modalTX = null; modalTY = null;
   });
   document.addEventListener('keydown', function (e) {
     var m = $('avModal');

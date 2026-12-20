@@ -77,6 +77,28 @@
   .g-spot-grid .st .s b{font-weight:800;color:var(--gray-900)}
   .g-spot-meta{font-size:11.5px;line-height:1.65;color:var(--gray-600);margin:0 0 10px;word-break:keep-all}
   .g-spot-meta b{color:var(--gray-900);font-weight:800}
+  .g-spot-top.g-one{grid-template-columns:minmax(0,1fr)}
+  .g-spot-top.g-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-rates{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+  .g-rate{display:flex;align-items:center;gap:10px;background:var(--paper-soft);border:1.5px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12.5px;color:var(--gray-900)}
+  .g-rate .rk{flex:0 0 88px;font-weight:800;color:var(--gray-900)}
+  .g-rate .rn{font-family:var(--font-display);font-size:15px;font-weight:900;color:var(--black);font-variant-numeric:tabular-nums;margin-left:auto}
+  .g-rate .ru{font-style:normal;font-size:10.5px;color:var(--gray-600)}
+  .g-stars{--st:18px;display:inline-flex;align-items:center;gap:2px;line-height:0;vertical-align:middle;flex:none}
+  .g-stars .st{position:relative;display:inline-block;width:var(--st);height:var(--st);flex:none}
+  .g-stars .st svg{display:block;width:var(--st);height:var(--st)}
+  .g-stars .st .st-b path{fill:rgba(11,11,11,.13)}
+  .g-stars .st-f{position:absolute;left:0;top:0;height:var(--st);overflow:hidden;display:block}
+  .g-stars .st-f svg{display:block;width:var(--st);height:var(--st)}
+  .g-stars .st-f path{fill:#D99A1F}
+  .g-gnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(11,11,11,.35);background:rgba(255,255,255,.86);color:var(--black);font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+  .g-gnav.prev{left:10px}.g-gnav.next{right:10px}
+  .g-gcount{position:absolute;top:10px;right:10px;z-index:2;padding:4px 9px;border-radius:999px;background:rgba(11,11,11,.82);color:#fff;font-family:var(--font-display);font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .g-thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;margin-top:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .g-thumbs::-webkit-scrollbar{display:none}
+  .g-thumb{flex:0 0 auto;width:54px;height:41px;padding:0;border-radius:7px;overflow:hidden;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+  .g-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .g-thumb.on{border-color:var(--black);box-shadow:0 0 0 2px rgba(11,11,11,.15)}
   .g-breeder-note{background:var(--paper-soft);border:1.5px solid var(--black);border-radius:10px;padding:14px 15px;font-size:13.5px;line-height:1.85;color:var(--gray-900);word-break:keep-all}
   .g-breeder-note .bn-h{display:block;font-family:var(--font-display);font-size:10px;font-weight:900;letter-spacing:.18em;color:var(--lime-deep);margin-bottom:5px}
   .g-spot-foot{font-size:10.5px;color:var(--gray-600);line-height:1.6;margin-top:9px;word-break:keep-all}
@@ -592,7 +614,7 @@
   var SPOTS = null, SPOT_BY_CODE = {};
   function loadSpotProfiles() {
     if (SPOTS) return Promise.resolve(SPOTS);
-    return fetch('../assets/spot_profiles.json?v=20261220c').then(function (r) { return r.ok ? r.json() : null; })
+    return fetch('../assets/spot_profiles.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         SPOTS = (j && j.profiles) || {};
         SPOT_BY_CODE = {};
@@ -615,37 +637,16 @@
     var p = spotProfileFor(code);
     if (!p) { sec.hidden = true; box.innerHTML = ''; return; }
     var adult = p.size_class === 'adult';
-    var ink3 = p.deep_ink_3plus || 0, ink5 = p.deep_ink_5plus || 0;
-    var chili3 = (p.chili_3plus != null ? p.chili_3plus : (p.red_3plus || 0));
-    var chili5 = (p.chili_5plus != null ? p.chili_5plus : (p.red_5plus || 0));
-    var oil3 = p.oil_fade_3plus || 0, oil5 = p.oil_fade_5plus || 0;
-    var oil35 = Math.max(0, oil3 - oil5), chili35 = Math.max(0, chili3 - chili5);
-    var ink35 = Math.max(0, ink3 - ink5);
-    var sizeKo = { adult:'성체', subadult:'아성체', juvenile:'유체', hatchling:'해치링' }[p.size_class] || p.size_class || '';
-    if (hint) hint.textContent = (p.analyzed_at || '') + (sizeKo ? ' · ' + sizeKo : '');
-    function cell(k, v) { return '<div class="st"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
-    function sub(a, c, b) { return '<div class="s">딥잉크 ' + a + ' / 칠리 ' + c + ' / 오일·흐림 ' + b + '</div>'; }
-    box.innerHTML =
-      '<div class="g-spot-top' + (adult ? ' adult' : '') + '">' +
-        '<div class="sp cur"><div class="k">커런트</div><div class="v">' + f1(p.current_score) + '<small> / 20</small></div></div>' +
-        (adult ? '' : '<div class="sp pot"><div class="k">포텐셜</div><div class="v">' + f1(p.potential_score) + '<small> / 20</small></div></div>') +
-        '<div class="sp"><div class="k">유효 발색 유지율</div><div class="v">' + p.ink_retention_pct + '<small>%</small></div></div>' +
-        '<div class="sp"><div class="k">체표 피복률</div><div class="v">' + p.coverage_pct + '<small>%</small></div></div>' +
-      '</div>' +
-      '<div class="g-spot-grid">' +
-        cell('총 스팟', '<b>' + p.total + '</b>개') +
-        cell('3~5mm', '<b>' + p.mm3to5 + '</b>개' + sub(ink35, chili35, oil35)) +
-        cell('5mm↑', '<b>' + p.mm5plus + '</b>개' + sub(ink5, chili5, oil5)) +
-        cell('3mm↑ 합계', '<b>' + p.mm3plus + '</b>개' + sub(ink3, chili3, oil3)) +
-        cell('딥잉크 3mm↑', '<b>' + ink3 + '</b>개<div class="s">5mm↑ ' + ink5 + '</div>') +
-        cell('칠리스팟 3mm↑', '<b>' + chili3 + '</b>개<div class="s">5mm↑ ' + chili5 + ' · 전체 ' + (p.chili_total != null ? p.chili_total : chili3) + '</div>') +
-      '</div>' +
-      (p.balance_short || p.paleline_label ? '<p class="g-spot-meta">' +
-        (p.balance_short ? '<b>분포</b> ' + esc(p.balance_short) : '') +
-        (p.paleline_label ? (p.balance_short ? '　' : '') + '<b>페일라인</b> ' + esc(p.paleline_label) : '') + '</p>' : '') +
-      '<div class="g-breeder-note"><span class="bn-h">브리더 노트</span>' + esc(p.expert_comment) + '</div>' +
-      '<p class="g-spot-foot">※ 평점은 20점 만점(소수점 1자리, 100점 환산 ÷ 5) · 유효 발색 유지율 = (딥잉크+칠리스팟)/(딥잉크+칠리스팟+오일·흐림). 기준자 없는 사진을 체급 평균 SVL로 환산한 추정치입니다. 3종 스팟 구분: 딥잉크(블랙) = 내부가 짙고 균일 / 칠리스팟(레드·적갈색 잉크) = 별도 고가중 집계 / 오일·흐림 = 회색·올리브·연하게 번짐(가점 없음).' +
-        (p.reliable === false ? ' 해칭 직후 사진으로 식별이 제한된 참고용 수치입니다.' : '') + '</p>';
+    var sizeTxt = { adult:'성체', subadult:'아성체', juvenile:'유체', hatchling:'해치링' }[p.size_class] || p.size_class || '';
+    if (hint) hint.textContent = (p.analyzed_at || '') + (sizeTxt ? ' · ' + sizeTxt : '');
+    var scoreBox = '<div class="g-spot-top ' + (adult ? 'g-one' : 'g-two') + '">' +
+      '<div class="sp cur"><div class="k">총점</div><div class="v">' + f1(p.current_score) + '<small> / 20</small></div></div>' +
+      (adult ? '' : '<div class="sp pot"><div class="k">성장 기대</div><div class="v">' + f1(p.potential_score) + '<small> / 20</small></div></div>') +
+      '</div>';
+    box.innerHTML = scoreBox + gRateRows(p) +
+      '<div class="g-breeder-note"><span class="bn-h">브리더 노트</span><span class="bn-t" lang="ko">' + esc(p.expert_comment || '') + '</span></div>' +
+      '<p class="g-spot-foot">※ 별점은 5점 만점(0.5점 단위)입니다.' +
+      (p.reliable === false ? ' 해칭 직후 사진으로 식별이 제한된 참고용입니다.' : '') + '</p>';
     sec.hidden = false;
   }
 
@@ -729,10 +730,69 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  /* ---------------- 별점 (4개 영역 · 5점 만점) & 갤러리 ---------------- */
+  var G_STAR = 'M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5L2.55 9.27l6.53-.95z';
+  function gStars(v) {
+    v = Number(v); if (!isFinite(v)) v = 0;
+    v = Math.max(0, Math.min(5, Math.round(v * 2) / 2));
+    var out = '<span class="g-stars" role="img" aria-label="' + v.toFixed(1) + ' / 5">';
+    for (var i = 0; i < 5; i++) {
+      var fill = Math.max(0, Math.min(1, v - i));
+      out += '<span class="st' + (fill >= 1 ? ' on' : (fill > 0 ? ' half' : '')) + '">' +
+        '<svg class="st-b" viewBox="0 0 24 24" aria-hidden="true"><path d="' + G_STAR + '"/></svg>' +
+        (fill > 0 ? '<span class="st-f" style="width:' + (fill * 100) + '%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + G_STAR + '"/></svg></span>' : '') +
+        '</span>';
+    }
+    return out + '</span>';
+  }
+  var G_RATES = [
+    ['big_spot', '빅스팟'], ['density', '스팟 밀도'], ['clarity', '발색 선명도'], ['balance', '전신 밸런스']
+  ];
+  function gRateRows(p) {
+    var r = p && p.ratings;
+    if (!r) return '';
+    return '<div class="g-rates">' + G_RATES.map(function (d) {
+      var v = Number(r[d[0]]); if (!isFinite(v)) v = 0;
+      return '<div class="g-rate"><span class="rk">' + esc(d[1]) + '</span>' + gStars(v) +
+        '<b class="rn">' + v.toFixed(1) + '</b><i class="ru">/ 5</i></div>';
+    }).join('') + '</div>';
+  }
+  function publicGallery(p) {
+    var prof = spotProfileFor((p && (p.code || p.name)) || CODE);
+    var out = [], seen = {};
+    function add(u) { if (!u || seen[u] || String(u).indexOf('TROPICALRIUM') >= 0) return; seen[u] = 1; out.push(u); }
+    if (prof && Array.isArray(prof.gallery) && prof.gallery.length) prof.gallery.forEach(add);
+    if (!out.length) add(p && p.photo);
+    return out;
+  }
+  var G_GAL = [], G_GAL_IDX = 0;
+  function setGGal(idx) {
+    if (!G_GAL.length) return;
+    var n = G_GAL.length; idx = ((idx % n) + n) % n; G_GAL_IDX = idx;
+    var img = document.getElementById('gGalImg'); if (img) { img.src = G_GAL[idx]; img.alt = '개체 사진 ' + (idx + 1); }
+    var cnt = document.getElementById('gGalCount'); if (cnt) cnt.textContent = (idx + 1) + ' / ' + n;
+    var ths = document.querySelectorAll('#gThumbs .g-thumb');
+    for (var i = 0; i < ths.length; i++) {
+      ths[i].classList.toggle('on', i === idx);
+      if (i === idx && ths[i].scrollIntoView) { try { ths[i].scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+    }
+  }
   function photoBlock(p) {
-    if (p.photo) {
-      return '<div class="g-photo"><img src="' + esc(p.photo) + '" alt="' + esc(p.code || p.name) + ' 개체 사진" loading="lazy" ' +
-        'onerror="this.parentNode.outerHTML=\'<div class=&quot;g-photo-none&quot;><span class=&quot;ic&quot;>🦎</span><b>사진을 불러오지 못했습니다</b><span>개체 실물 사진은 상담 시 확인하실 수 있어요.</span></div>\'"></div>';
+    var gal = publicGallery(p);
+    G_GAL = gal; G_GAL_IDX = 0;
+    if (gal.length) {
+      var n = gal.length;
+      return '<div class="g-photo" data-ggal data-gal-n="' + n + '">' +
+        '<img id="gGalImg" src="' + esc(gal[0]) + '" alt="' + esc(p.code || p.name || '') + ' 개체 사진 1" loading="lazy">' +
+        (n > 1
+          ? '<button type="button" class="g-gnav prev" data-ggnav="-1" aria-label="이전 사진">‹</button>' +
+            '<button type="button" class="g-gnav next" data-ggnav="1" aria-label="다음 사진">›</button>' +
+            '<span class="g-gcount" id="gGalCount">1 / ' + n + '</span>'
+          : '') +
+        '</div>' +
+        (n > 1 ? '<div class="g-thumbs" id="gThumbs">' + gal.map(function (u, i) {
+          return '<button type="button" class="g-thumb' + (i === 0 ? ' on' : '') + '" data-gthumb="' + i + '" aria-label="사진 ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+        }).join('') + '</div>' : '');
     }
     return '<div class="g-photo"><div class="g-photo-none">' +
       '<span class="ic">🦎</span><b>사진 준비 중</b>' +
@@ -1125,6 +1185,28 @@
       }
     } catch (e) { /* 로그인 만료 → 손님 화면 유지 */ }
   })();
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var nav = t && t.closest ? t.closest('[data-ggnav]') : null;
+    if (nav) { setGGal(G_GAL_IDX + Number(nav.getAttribute('data-ggnav'))); return; }
+    var th = t && t.closest ? t.closest('[data-gthumb]') : null;
+    if (th) setGGal(Number(th.getAttribute('data-gthumb')));
+  });
+  var gSwipeX = null, gSwipeY = null;
+  document.addEventListener('touchstart', function (e) {
+    if (!e.target || !e.target.closest || !e.target.closest('[data-ggal]') || !e.touches || e.touches.length !== 1) return;
+    gSwipeX = e.touches[0].clientX; gSwipeY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (gSwipeX == null) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (t) {
+      var dx = t.clientX - gSwipeX, dy = t.clientY - gSwipeY;
+      if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); setGGal(G_GAL_IDX + (dx < 0 ? 1 : -1)); }
+    }
+    gSwipeX = null; gSwipeY = null;
+  });
 
   var y = $('year');
   if (y) y.textContent = String(new Date().getFullYear());
