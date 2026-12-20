@@ -826,13 +826,27 @@
     GX.spotIs20 = is20;
   }
 
+  /* 내부 전용 예상 가치·내부 코멘트 병합 — 크루 전용 assets/crew_valuations.json (공개 JSON과 분리, 2026-12-20) */
+  function applyValuations(doc) {
+    if (!doc || !doc.profiles) return;
+    Object.keys(doc.profiles).forEach(function (id) {
+      var v = doc.profiles[id] || {};
+      var p = GX.spots[id] || GX.spotKeys[String(id).toUpperCase()];
+      if (!p) return;
+      if (v.value_estimate) p.value_estimate = v.value_estimate;
+      if (v.internal_comment) p.internal_comment = v.internal_comment;
+      if (v.internal_comment_at) p.internal_comment_at = v.internal_comment_at;
+    });
+  }
+
   function boot() {
     ensureLineageDom();
     var dEl = document.getElementById('edParents');
     if (dEl) dEl.addEventListener('click', onParentsClick);
     Promise.all([
       fetch('../assets/crew_data.json?v=20261220d').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch('../assets/spot_profiles.json?v=20261220f').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch('../assets/spot_profiles.json?v=20261220g').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch('../assets/crew_valuations.json?v=20261220a').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (arr) {
       GX.data = arr[0];
       if (GX.data) {
@@ -840,6 +854,7 @@
       }
       if (GX.data && GX.data.universe && window.CrewLineage) window.CrewLineage.init(GX.data.universe);
       indexSpots(arr[1]);
+      applyValuations(arr[2]);
       GX.ready = true;
       if (typeof window.renderCards === 'function' && typeof state !== 'undefined' && state.items && state.items.length) { try { window.renderCards(); } catch (e) {} }
       if (typeof state !== 'undefined' && state.editing && document.getElementById('sheet').classList.contains('on')) {
