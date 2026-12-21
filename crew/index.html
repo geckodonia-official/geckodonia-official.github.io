@@ -1014,6 +1014,7 @@
       <div class="stat-grid" id="statusPick"></div>
     </div>
     <div class="fld--light">
+      <div class="fld"><label for="edWeight">체중 (g)</label><input class="inp" id="edWeight" inputmode="decimal" placeholder="예: 45"></div>
       <div class="fld"><label for="edPrice">판매가치 (원)</label><input class="inp" id="edPrice" inputmode="numeric" placeholder="예: 150000"></div>
       <div class="fld"><label for="edMemo">메모</label><textarea class="inp" id="edMemo" rows="3" maxlength="300" placeholder="예: 식욕 좋음 / 오른쪽 눈 반점"></textarea></div>
     </div>
@@ -1481,11 +1482,13 @@ function openSheet(it) {
   state.editing = it; state.pendingStatus = it.status || '';
   $('sheetName').textContent = it.name || '(이름 없음)';
   $('sheetSub').textContent = [it.source === 'hatch' ? '2027해칭' : '보유 현황', it.no ? '#' + it.no : ''].filter(Boolean).join(' · ');
+  const weightTxt = it.weight === '' || it.weight == null ? '' : String(it.weight);
   const rows = [['모프', it.morph], ['컬러', it.color], ['스팟', it.spot], ['그룹', it.group], ['부개체', it.sire],
-    ['모개체', it.dam], ['출생', it.borned], ['성별', it.sex], ['크기', it.size], ['등급', it.grade], ['원산', it.origin]]
+    ['모개체', it.dam], ['출생', it.borned], ['체중', weightTxt ? weightTxt + 'g' : ''], ['성별', it.sex], ['크기', it.size], ['등급', it.grade], ['원산', it.origin]]
     .filter(r => r[1]);
   $('sheetKV').innerHTML = rows.length ? rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('')
     : '<dt>정보</dt><dd>—</dd>';
+  $('edWeight').value = weightTxt;
   $('edPrice').value = it.price === '' || it.price == null ? '' : num(it.price);
   $('edMemo').value = it.memo || '';
   renderStatusPick();
@@ -1636,6 +1639,14 @@ $('edSave').addEventListener('click', async () => {
   const it = state.editing; if (!it) return;
   const fields = {};
   if ((it.status || '') !== state.pendingStatus) fields.status = state.pendingStatus;
+  const weightTxt = String($('edWeight').value || '').trim();
+  const weightNum = weightTxt === '' ? null : Number(weightTxt.replace(/[^0-9.]/g, ''));
+  if (weightTxt !== '' && (!isFinite(weightNum) || weightNum <= 0 || weightNum > 3000)) {
+    toast('체중은 0보다 크고 3000g 이하의 숫자로 입력해 주세요.', 'err'); return;
+  }
+  const weightVal = weightNum == null ? '' : weightNum;
+  const prevWeight = it.weight === '' || it.weight == null ? '' : Number(it.weight);
+  if (String(prevWeight) !== String(weightVal)) fields.weight = weightVal;
   const priceVal = num($('edPrice').value);
   if (num(it.price) !== priceVal) fields.price = priceVal;
   const memoVal = $('edMemo').value.trim();
@@ -1647,6 +1658,7 @@ $('edSave').addEventListener('click', async () => {
     const res = await api('update', { source: it.source, row: it.row, fields: fields, requestId: rid });
     delete it._rid;
     Object.assign(it, { status: res.item.status, memo: res.item.memo, price: res.item.price,
+      weight: res.item.weight !== undefined ? res.item.weight : (weightVal === '' ? null : weightVal),
       updatedBy: res.item.updatedBy, updatedAt: res.item.updatedAt });
     closeSheet(); renderCards();
     toast('저장했습니다 · 시트에 반영됨', 'ok');
