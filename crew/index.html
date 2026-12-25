@@ -162,10 +162,18 @@
   .hello h2{font-size:20px;margin:8px 0 3px;font-weight:900}
   .hello p{margin:0;font-size:12.5px;color:#C9C9C9}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-  .kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 10px}
+  .kpi{position:relative;display:block;width:100%;text-align:left;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px 10px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:background .15s ease,border-color .15s ease,transform .08s ease}
   .kpi b{display:block;font-family:var(--font-display);font-size:19px;font-weight:800;line-height:1.1}
   .kpi span{font-size:10.5px;color:#BFBFBF}
   .kpi.warn b{color:#FFC65C}
+  .kpi .chev{position:absolute;right:9px;top:7px;font-style:normal;font-size:12.5px;line-height:1;font-weight:700;
+    color:rgba(255,255,255,.3);pointer-events:none;transition:color .15s ease,transform .15s ease}
+  .kpi:hover{background:rgba(119,240,82,.11);border-color:rgba(119,240,82,.5)}
+  .kpi:hover .chev,.kpi:focus-visible .chev{color:var(--lime);transform:translateX(1px)}
+  .kpi:active{background:rgba(119,240,82,.18);border-color:var(--lime);transform:scale(.97)}
+  .kpi:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
   .hello-ai{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;
     background:rgba(255,255,255,.08);border:1px solid rgba(119,240,82,.45);border-radius:10px;text-align:left;color:#fff}
   .hello-ai:active{background:rgba(255,255,255,.14)}
@@ -192,6 +200,8 @@
   .sec-t h3{font-size:13px;font-weight:900;letter-spacing:-0.01em}
   .sec-t .ln{flex:1;height:1px;background:var(--line)}
   .sec-t .more{font-size:11.5px;color:var(--gray-600)}
+  #incuSec{scroll-margin-top:calc(var(--head-h) + 12px)}
+  #incuSec:focus{outline:none}
 
   .menu{display:grid;gap:9px}
   .mi{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--line);
@@ -624,7 +634,7 @@
         <span class="cnt" id="incuCount">—</span>
       </div>
 
-      <div class="sec-t"><h3>인큐베이팅 중</h3><span class="ln"></span></div>
+      <div class="sec-t" id="incuSec" tabindex="-1"><h3>인큐베이팅 중</h3><span class="ln"></span></div>
       <div id="incuList"></div>
       <p class="row-note">해칭 기준 25℃ · <b>60일 ± 5일</b>. 70일이 넘으면 경고, 90일이 넘으면 계류로 봅니다.</p>
 
@@ -1290,13 +1300,13 @@ $('btnLogout').addEventListener('click', () => { if (confirm('로그아웃할까
 })();
 
 /* ---------------- 탭 이동 ---------------- */
-function goTab(tab) {
+function goTab(tab, opts) {
   state.tab = tab;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + tab));
   window.scrollTo({ top: 0 });
   if (tab === 'ai' && window.GD_AI) window.GD_AI.open();
-  if (tab === 'list' && !state.items.length) loadList(true);
+  if (tab === 'list' && (!state.items.length || (opts && opts.reload))) loadList(true);
   if (tab === 'husbandry') { loadIncu(); ensureNames(); loadClutches(); }
   if (tab === 'crm') loadCrm();
   if (tab === 'transfer') loadTransfer();
@@ -1359,14 +1369,20 @@ async function loadSummary() {
     state.summary = s;
     const c = s.counts || {};
     $('helloSub').textContent = '전체 ' + s.total + '마리 · 보유 ' + s.own + ' · 해칭 ' + s.hatch;
-    $('kpis').innerHTML = [
-      ['<b>' + (c.available || 0) + '</b><span>분양가능</span>', ''],
-      ['<b>' + (c.pending || 0) + '</b><span>예약</span>', ''],
-      ['<b>' + (s.incubatingCount || 0) + '</b><span>인큐 중</span>', s.incubatingCount > 0 ? '' : ''],
-      ['<b>' + (s.crmOpen || 0) + '</b><span>진행 상담</span>', ''],
-      ['<b>' + (s.transferPending || 0) + '</b><span>신고 대기</span>', s.transferPending > 0 ? 'warn' : ''],
-      ['<b>' + (c.soldout || 0) + '</b><span>판매완료</span>', '']
-    ].map(k => '<div class="kpi ' + k[1] + '">' + k[0] + '</div>').join('');
+    const kpis = [
+      { key: 'available',  n: c.available || 0,       label: '분양가능',  cls: '',     go: 'list',      status: 'available', aria: '분양가능 개체 — 개체관리리스트에서 보기' },
+      { key: 'pending',    n: c.pending || 0,         label: '예약',      cls: '',     go: 'list',      status: 'pending',   aria: '예약 개체 — 개체관리리스트에서 보기' },
+      { key: 'incubating', n: s.incubatingCount || 0, label: '인큐 중',   cls: '',     go: 'husbandry',                     aria: '인큐 중 — 허스번드리에서 보기' },
+      { key: 'crm',        n: s.crmOpen || 0,         label: '진행 상담', cls: '',     go: 'crm',                           aria: '진행 상담 — 코칭 CRM 열기' },
+      { key: 'transfer',   n: s.transferPending || 0, label: '신고 대기', cls: s.transferPending > 0 ? 'warn' : '', go: 'transfer', aria: '신고 대기 — 양도·양수 신고 열기' },
+      { key: 'soldout',    n: c.soldout || 0,         label: '판매완료',  cls: '',     go: 'list',      status: 'soldout',   aria: '판매완료 개체 — 개체관리리스트에서 보기' }
+    ];
+    $('kpis').innerHTML = kpis.map(k =>
+      '<button type="button" class="kpi ' + k.cls + '" data-kpi="' + k.key + '" data-kpi-go="' + k.go + '"' +
+        (k.status ? ' data-kpi-status="' + k.status + '"' : '') +
+        ' aria-label="' + k.aria + ' ' + k.n + '">' +
+        '<b>' + k.n + '</b><span>' + k.label + '</span><i class="chev" aria-hidden="true">›</i></button>'
+    ).join('');
 
     // 메뉴 태그
     const tag = (t, txt, cls) => {
@@ -1399,6 +1415,31 @@ async function loadSummary() {
   }
 }
 
+/* ---------------- KPI 클릭 이동 ---------------- */
+function openListFiltered(status) {
+  state.status = status || 'all';
+  state.src = 'all';
+  state.q = '';
+  $('q').value = ''; $('qClear').hidden = true;
+  [...$('srcSeg').children].forEach(c => c.classList.toggle('on', c.dataset.src === 'all'));
+  renderStatusChips();
+  goTab('list', { reload: true });
+}
+function focusIncu() {
+  const sec = $('incuSec'); if (!sec) return;
+  requestAnimationFrame(() => {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { sec.focus({ preventScroll: true }); } catch (e) { sec.focus(); }
+  });
+}
+$('kpis').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-kpi]'); if (!b) return;
+  const go = b.dataset.kpiGo;
+  if (go === 'list') { openListFiltered(b.dataset.kpiStatus); return; }
+  if (go === 'husbandry') { goTab('husbandry'); focusIncu(); return; }
+  if (go) goTab(go);
+});
+
 /* ---------------- 목록 ---------------- */
 function statusChip(key, label, count) {
   return '<button class="chip' + (state.status === key ? ' on' : '') + '" data-status="' + key + '">' + label +
@@ -1429,7 +1470,9 @@ $('q').addEventListener('input', (e) => {
 });
 $('qClear').addEventListener('click', () => { $('q').value = ''; $('qClear').hidden = true; state.q = ''; loadList(true); $('q').focus(); });
 
+let listSeq = 0;
 async function loadList(reset) {
+  const seq = ++listSeq;
   if (reset) { state.offset = 0; state.items = []; }
   const cards = $('cards');
   if (reset) cards.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
@@ -1437,10 +1480,12 @@ async function loadList(reset) {
     const res = await api('list', {
       source: state.src, q: state.q, status: state.status, offset: state.offset, limit: state.limit
     }, { silent: !reset });
+    if (seq !== listSeq) return;   /* 더 새로운 목록 요청이 있으면 늦게 온 응답은 버린다 */
     state.total = res.total; state.counts = res.counts;
     state.items = reset ? res.items : state.items.concat(res.items);
     renderStatusChips(); renderCards();
   } catch (ex) {
+    if (seq !== listSeq) return;
     if (reset) cards.innerHTML = '<div class="empty"><b>불러오지 못했습니다</b>' + esc(ex.message) + '</div>';
     else toast(ex.message, 'err');
   }
