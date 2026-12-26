@@ -1,0 +1,1833 @@
+/* =====================================================================
+   GECKODONIA HOTELING — 파충류 호텔링 3종 통합 모듈
+   비어디드래곤 · 레오파드게코 · 크레스티드게코
+   저장: 브라우저 localStorage (gd_hotel_v1) · JSON 백업/복원
+   로그인: 크루 포털(/crew/)과 같은 출처의 gd_staff_token 으로
+          Apps Script 'me' 확인(담당자 이름용). 기록 자체는 이 기기에만 저장.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var SP = window.GD_HOTEL_SPECIES;
+  var CM = window.GD_HOTEL_COMMON;
+  var ORDER = window.GD_HOTEL_ORDER;
+
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzb0_fnjz4Fcpl5BJ1Y1wG7Ye_rc3t-gDMgvoDoG4-oMtSLp6z_xmljcHOgcdAto6ZHNQ/exec';
+  var LS_TOKEN = 'gd_staff_token';
+  var LS_STORE = 'gd_hotel_v1';
+  var LS_UI = 'gd_hotel_ui';
+  var STORE_VER = 1;
+
+  var CENTER_DEFAULT = {
+    brand: 'GECKODONIA IN 펫코도니아 파충류센터',
+    corp: '(주)게코도니아',
+    address: '서울특별시 강남구 언주로 627, 6층 (논현동)',
+    phone: '',
+    permitNo: '',
+    permitExempt: false
+  };
+
+  var STATUS_META = {
+    reserved: { label: '예약', cls: 'reserved' },
+    free:     { label: '무료입실', cls: 'free' },
+    in:       { label: '입실 중', cls: 'stay' },
+    due:      { label: '퇴실예정', cls: 'due' },
+    done:     { label: '완료', cls: 'done' }
+  };
+  var STATUS_ORDER = ['free', 'in', 'due', 'reserved', 'done'];
+
+  var state = {
+    user: null, localMode: false, store: null,
+    tab: 'list', selectedId: '', careDate: '', envSpecies: 'bearded',
+    spFilter: 'all', stFilter: 'all',
+    saveTimer: null, busySaving: false, lastSavedAt: 0
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 기본 도우미                                                         */
+  /* ------------------------------------------------------------------ */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseYMD(s) {
+    if (!s) return null;
+    var p = String(s).split('-'); if (p.length < 3) return null;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]); return isNaN(d.getTime()) ? null : d;
+  }
+  function ymdOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function addDays(s, n) { var d = parseYMD(s); if (!d) return ''; d.setDate(d.getDate() + n); return ymdOf(d); }
+  function diffDays(a, b) {
+    var da = parseYMD(a), db = parseYMD(b); if (!da || !db) return 0;
+    var ua = Date.UTC(da.getFullYear(), da.getMonth(), da.getDate());
+    var ub = Date.UTC(db.getFullYear(), db.getMonth(), db.getDate());
+    return Math.round((ub - ua) / 86400000);
+  }
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtKo(s) { var d = parseYMD(s); if (!d) return ''; return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')'; }
+  function fmtMD(s) { var d = parseYMD(s); if (!d) return ''; return (d.getMonth() + 1) + '. ' + d.getDate() + '. (' + DOW[d.getDay()] + ')'; }
+  function fmtSl(s) { var d = parseYMD(s); if (!d) return ''; return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()); }
+  function fmtSlDow(s) { var d = parseYMD(s); if (!d) return ''; return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + '(' + DOW[d.getDay()] + ')'; }
+  function fmtN(n) { if (n === '' || n == null || isNaN(Number(n))) return ''; return Number(n).toLocaleString('ko-KR'); }
+  function fmtWon(n) { var t = fmtN(n); return t === '' ? '' : t + '원'; }
+  function digits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+  function dtText(d, t) { var a = d ? fmtKo(d) : ''; if (t) a += ' ' + t; else if (d) a += ' 시 분'; return a; }
+
+  function getP(obj, path) {
+    var a = String(path).split('.'), o = obj;
+    for (var i = 0; i < a.length; i++) { if (o == null) return undefined; o = o[a[i]]; }
+    return o;
+  }
+  function setP(obj, path, val) {
+    var a = String(path).split('.'), o = obj;
+    for (var i = 0; i < a.length - 1; i++) {
+      var k = a[i];
+      if (o[k] == null || typeof o[k] !== 'object') o[k] = /^\d+$/.test(a[i + 1]) ? [] : {};
+      o = o[k];
+    }
+    o[a[a.length - 1]] = val;
+  }
+  function uid() { return 'ht' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function copyObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+  var toastTimer = null;
+  function toast(msg, kind) {
+    var t = $('toast'); if (!t) return;
+    t.textContent = msg; t.className = 'toast on ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast ' + (kind || ''); }, kind === 'err' ? 3600 : 2400);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 모델                                                                */
+  /* ------------------------------------------------------------------ */
+  function spOf(b) { return (b && SP[b.species]) || SP.bearded; }
+  function defaultHost() { return copyObj(CENTER_DEFAULT); }
+  function newId() { return uid(); }
+
+  function createBooking(o) {
+    o = o || {};
+    var species = SP[o.species] ? o.species : 'bearded';
+    var sp = SP[species];
+    var b = {
+      id: newId(), species: species, closed: false, closedAt: '',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      guardian: { name: '', phone: '' },
+      pet: { name: '', breed: '', age: '', ageUnit: sp.ageDefaultUnit || '세', morph: '', sex: '', weight: '', notes: '', tail: '', grip: '' },
+      stay: { checkinDate: '', checkinTime: '', checkoutDate: '', checkoutTime: '', billingStartDate: '', billingStartTime: '', checkMode: 'free', service: 'general', room: '', staff: '' },
+      contract: {
+        host: defaultHost(),
+        payment: { status: 'before', paidDate: '', staff: '' },
+        overPolicy: '', extraAgree: '',
+        intake: {
+          lastMealDate: '', lastMealTime: '', lastPoopDate: '', lastPoopTime: '',
+          health: '', symptom: '',
+          food: '', lightHours: '', tempBask: '', tempCool: '',
+          foodKind: '', per: '', perWeek: '', suppName: '', suppNote: '', warmTemp: '', coolTemp: '', humidHide: '',
+          formulaName: '', formulaRatio: '', feedAmount: '', feedWeek: '', liveFood: '', dayTemp: '', nightTemp: '', humidity: '', mistNote: '',
+          bring: ''
+        },
+        emergency: { hospital: '', limit: '' },
+        sign: { date: todayStr(), guardianSign: '', handlerName: '', handlerSign: '', actualOutDate: '', actualOutTime: '', receiverName: '', receiverSign: '', totalOverride: '' }
+      },
+      plan: {
+        stage: '', dailyRules: '',
+        checkin: { lastMealDate: '', lastMealTime: '', lastPoopDate: '', lastPoopTime: '', diet: '', supplement: '', look: '', bring: '' },
+        days: {}, summary: {},
+        envSet: { on: '', off: '', dayCond: '', nightCond: '', adjust: '' },
+        out: { hospital: '', hospitalPhone: '', lastMealDate: '', lastMealTime: '', nextMealDate: '', nextMealTime: '', checks: [], note: '', date: '', time: '', receiver: '', staff: '' }
+      },
+      care: {}
+    };
+    if (o.guardian) Object.keys(o.guardian).forEach(function (k) { b.guardian[k] = o.guardian[k]; });
+    if (o.pet) Object.keys(o.pet).forEach(function (k) { b.pet[k] = o.pet[k]; });
+    if (o.stay) Object.keys(o.stay).forEach(function (k) { b.stay[k] = o.stay[k]; });
+    ensureBooking(b);
+    return b;
+  }
+
+  function billingStart(b) {
+    var s = b.stay || {};
+    if (s.billingStartDate) return s.billingStartDate;
+    if (!s.checkinDate) return '';
+    return addDays(s.checkinDate, s.checkMode === 'same' ? 0 : 1);
+  }
+  function billingDays(b) {
+    var bs = billingStart(b), co = b.stay && b.stay.checkoutDate;
+    if (!bs || !co) return 0;
+    return Math.max(0, diffDays(bs, co));
+  }
+  function rateOf(b) { var sp = spOf(b); return sp.rates[(b.stay && b.stay.service) === 'special' ? 'special' : 'general']; }
+  function prepaidOf(b) { return billingDays(b) * rateOf(b); }
+  function totalDaysOf(b) {
+    var bs = billingStart(b), out = (b.contract && b.contract.sign && b.contract.sign.actualOutDate) || b.stay.checkoutDate;
+    if (!bs || !out) return billingDays(b);
+    var n = diffDays(bs, out);
+    return n < 0 ? 0 : n;
+  }
+  function totalFeeOf(b) {
+    var ov = b.contract && b.contract.sign && b.contract.sign.totalOverride;
+    var d = digits(ov);
+    if (d !== '') return Number(d);
+    return totalDaysOf(b) * rateOf(b);
+  }
+  function settleOf(b) {
+    var diff = totalFeeOf(b) - prepaidOf(b);
+    return { diff: diff, kind: diff > 0 ? 'add' : diff < 0 ? 'refund' : 'none' };
+  }
+
+  function careDays(b) {
+    var out = [], s = b.stay || {};
+    if (!s.checkinDate || !s.checkoutDate) return out;
+    var cs = s.checkinDate, co = s.checkoutDate, bs = billingStart(b), n = 0;
+    var d = cs, guard = 0;
+    while (d && d <= co && guard < 130) {
+      var role, label, dayNo = 0;
+      if (d === co && co !== cs) { role = 'checkout'; label = '퇴실'; }
+      else if (bs && d < bs) { role = 'free'; label = '무료 입실'; }
+      else { n = diffDays(bs, d) + 1; role = 'day'; label = n + '일차'; dayNo = n; }
+      out.push({ date: d, role: role, label: label, dayNo: dayNo, idx: guard + 1 });
+      d = addDays(d, 1); guard++;
+    }
+    return out;
+  }
+  function billingDayDates(b) {
+    var n = billingDays(b), bs = billingStart(b), out = [];
+    for (var i = 1; i <= n; i++) out.push({ i: i, date: addDays(bs, i - 1) });
+    return out;
+  }
+  function statusOf(b) {
+    if (b.closed) return 'done';
+    var s = b.stay || {}; if (!s.checkinDate || !s.checkoutDate) return 'reserved';
+    var t = todayStr();
+    if (t < s.checkinDate) return 'reserved';
+    if (t >= s.checkoutDate) return 'due';
+    var bs = billingStart(b);
+    if (bs && t < bs) return 'free';
+    return 'in';
+  }
+  function statusLabel(b) { return STATUS_META[statusOf(b)].label; }
+
+  function dayTemplate(b, i) {
+    var sp = spOf(b), arr = sp.plan.days, src = arr[i - 1];
+    if (src) return { tag: src.tag, feed: src.feed, check: src.check };
+    return {
+      tag: i + '일차 · 평소 일정 유지',
+      feed: '보호자와 합의한 평소 식단과 급여 주기를 유지합니다.',
+      check: '첫날과 식욕, 활동, 배변을 비교하고 특이사항을 보호자에게 알립니다.'
+    };
+  }
+  function dayPlanDefault(b, role, dayNo) {
+    var dp = spOf(b).care.dayPlans;
+    if (role === 'free') return dp.checkin;
+    if (role === 'checkout') return dp.checkout;
+    if (dayNo === 1) return dp.day1;
+    if (dayNo === 2) return dp.day2;
+    return dp.day3;
+  }
+
+  function ensureCareDay(b, date, role, label, dayNo) {
+    if (b.care[date]) return;
+    var sp = spOf(b);
+    var obsDefaults = {};
+    sp.care.observe.forEach(function (o) { obsDefaults[o.key] = o.type === 'multi' ? [] : ''; });
+    var staffName = (state.user && state.user.name) || '';
+    b.care[date] = {
+      plan: dayPlanDefault(b, role, dayNo),
+      room: b.stay.room || '', staff: b.stay.staff || '',
+      env: { rows: [{ time: '', by: '' }, { time: '', by: '' }, { time: '', by: '' }], uvb: '', uvi: '', hide: '', light: '', mistTime: '', mistCount: '', mist: [] },
+      feed: {
+        time: '', status: '', reason: '',
+        vegKind: '', vegOffered: '', vegEaten: '', vegUnknown: false,
+        insectKind: '', insectMethod: '', insectGiven: '', insectEaten: '', insectReturned: '', insectReturnTime: '', insectNone: false,
+        formulaName: '', formulaRatio: '', formulaOffered: '', formulaEaten: '', traceOnly: false, unknown: false, leftoverTime: '',
+        supp: '', suppNone: false, waterTime: '', waterObs: false, waterUnknown: false, dishWash: false, leftoverRemove: false
+      },
+      health: Object.assign({
+        poopSeen: false, poopTime: '', poopMissed: false, poopLastDate: '', poopNote: '',
+        vitality: '', molt: '', close: []
+      }, obsDefaults),
+      handover: { finding: '', issueTime: '', issueNote: '', notifyTime: '', notifyVia: [], notifyNote: '', nextFeed: '', recheckTime: '', passNote: '', recorder: staffName, receiver: '', passTime: '' }
+    };
+  }
+
+  function ensureBooking(b) {
+    if (!b.contract) b.contract = {};
+    if (!b.contract.host) b.contract.host = defaultHost();
+    if (!b.contract.payment) b.contract.payment = { status: 'before', paidDate: '', staff: '' };
+    if (!b.contract.intake) b.contract.intake = {};
+    if (!b.contract.emergency) b.contract.emergency = { hospital: '', limit: '' };
+    if (!b.contract.sign) b.contract.sign = { date: todayStr() };
+    if (!b.plan) b.plan = {};
+    var p = b.plan;
+    if (!p.checkin) p.checkin = {};
+    if (!p.envSet) p.envSet = {};
+    if (!p.out) p.out = { checks: [] };
+    if (!Array.isArray(p.out.checks)) p.out.checks = [];
+    if (!p.days) p.days = {};
+    if (!p.summary) p.summary = {};
+    if (!p.dailyRules) p.dailyRules = CM.dailyRules;
+    if (!b.care) b.care = {};
+
+    var s = b.stay;
+    if (!s.checkMode) s.checkMode = (s.freeEarly === false ? 'same' : 'free');
+    if (!s.billingStartDate && s.checkinDate) s.billingStartDate = addDays(s.checkinDate, s.checkMode === 'same' ? 0 : 1);
+    if (!s.service) s.service = 'general';
+
+    var n = billingDays(b);
+    for (var i = 1; i <= n; i++) {
+      if (!p.days[i]) p.days[i] = dayTemplate(b, i);
+      if (!p.summary[i]) p.summary[i] = { meal: '', poop: '', act: '', env: '', contact: '' };
+    }
+    careDays(b).forEach(function (d) { ensureCareDay(b, d.date, d.role, d.label, d.dayNo); });
+  }
+
+  function careProgress(b, date) {
+    var d = b.care && b.care[date]; if (!d) return 0;
+    var n = 0, e = d.env || {}, f = d.feed || {}, h = d.health || {}, ho = d.handover || {};
+    var rowFilled = (e.rows || []).some(function (r) { return r && (r.time || r.by || r.cool || r.solar || r.base || r.humid || r.warm || r.floor || r.act); });
+    if (rowFilled || e.uvb || e.uvi || e.hide || e.light || e.mistTime) n++;
+    if (f.time || f.status || f.vegKind || f.insectKind || f.insectMethod || f.formulaName || f.supp || f.waterTime) n++;
+    if (h.poopSeen || h.poopMissed || h.poopNote || h.vitality || h.molt || (h.obsA && h.obsA.length) || h.obsB || (h.close && h.close.length)) n++;
+    if (ho.finding || ho.issueNote || ho.notifyNote || ho.recorder || ho.passNote || (ho.notifyVia && ho.notifyVia.length)) n++;
+    return n;
+  }
+  function bookingProgress(b) {
+    var days = careDays(b), total = days.length * 4, done = 0;
+    days.forEach(function (d) { done += careProgress(b, d.date); });
+    return { done: done, total: total, days: days };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 저장 / 불러오기 / 시드                                              */
+  /* ------------------------------------------------------------------ */
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(LS_STORE);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.bookings)) { state.store = s; state.store.bookings.forEach(ensureBooking); return; }
+      }
+    } catch (e) {}
+    state.store = null;
+  }
+  function seedStore() {
+    var b = createBooking({
+      species: 'bearded',
+      stay: { checkinDate: '2026-12-26', checkoutDate: '2026-12-30', checkMode: 'free', billingStartDate: '2026-12-27', service: 'general' }
+    });
+    b.contract.sign.date = '2026-12-26';
+    b.seed = 'hoteling-20261226-bearded';
+    state.store = { v: STORE_VER, createdAt: new Date().toISOString(), bookings: [b] };
+    writeStoreNow();
+  }
+  function writeStoreNow() {
+    try {
+      localStorage.setItem(LS_STORE, JSON.stringify(state.store));
+      state.lastSavedAt = Date.now();
+      setSaveSt('ok', '저장됨');
+      return true;
+    } catch (e) {
+      setSaveSt('err', '저장 실패');
+      toast('브라우저 저장 공간에 기록하지 못했습니다. JSON 백업을 받아 두세요.', 'err');
+      return false;
+    }
+  }
+  function saveSoon() {
+    if (state.saveTimer) clearTimeout(state.saveTimer);
+    setSaveSt('', '저장 중…');
+    state.saveTimer = setTimeout(function () {
+      state.saveTimer = null;
+      var b = cur(); if (b) b.updatedAt = new Date().toISOString();
+      writeStoreNow();
+    }, 260);
+  }
+  function setSaveSt(kind, text) {
+    var el = $('saveSt'); if (!el) return;
+    el.className = 'save-st ' + (kind || '');
+    el.lastChild.textContent = text;
+  }
+  function saveUI() {
+    try { localStorage.setItem(LS_UI, JSON.stringify({ tab: state.tab, selectedId: state.selectedId, envSpecies: state.envSpecies, spFilter: state.spFilter, stFilter: state.stFilter })); } catch (e) {}
+  }
+  function loadUI() {
+    try {
+      var u = JSON.parse(localStorage.getItem(LS_UI) || '{}') || {};
+      if (u.selectedId) state.selectedId = u.selectedId;
+      if (u.envSpecies && SP[u.envSpecies]) state.envSpecies = u.envSpecies;
+      if (u.spFilter) state.spFilter = u.spFilter;
+      if (u.stFilter) state.stFilter = u.stFilter;
+    } catch (e) {}
+  }
+
+  function cur() {
+    if (!state.store) return null;
+    var arr = state.store.bookings;
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === state.selectedId) return arr[i];
+    return null;
+  }
+  function pickDefaultBooking() {
+    if (cur()) return;
+    var arr = state.store.bookings;
+    if (!arr.length) { state.selectedId = ''; return; }
+    var t = todayStr(), best = null, bestScore = -1;
+    arr.forEach(function (b) {
+      var st = statusOf(b), sc = st === 'in' ? 5 : st === 'free' ? 4 : st === 'due' ? 3 : st === 'reserved' ? 2 : 1;
+      if (sc > bestScore) { bestScore = sc; best = b; }
+    });
+    state.selectedId = best ? best.id : arr[0].id;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 인증(크루 포털 세션)                                                */
+  /* ------------------------------------------------------------------ */
+  function getToken() { try { return localStorage.getItem(LS_TOKEN) || ''; } catch (e) { return ''; } }
+  function jsonpMe(token) {
+    return new Promise(function (resolve) {
+      var cb = 'gdhcb' + Math.random().toString(36).slice(2, 9);
+      var s = document.createElement('script'), done = false;
+      var to = setTimeout(function () { cleanup(); resolve({ ok: false, net: true, error: 'timeout' }); }, 8000);
+      function cleanup() { done = true; clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      window[cb] = function (r) { cleanup(); resolve(r || { ok: false, net: true }); };
+      s.onerror = function () { if (!done) { cleanup(); resolve({ ok: false, net: true, error: 'net' }); } };
+      s.src = API_URL + '?callback=' + cb + '&action=me&token=' + encodeURIComponent(token) + '&_t=' + Date.now();
+      document.body.appendChild(s);
+    });
+  }
+  function apiMe(token) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(r) { if (!done) { done = true; resolve(r); } }
+      var to = setTimeout(function () { fin({ ok: false, net: true, error: 'timeout' }); }, 7000);
+      fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'me', token: token }), redirect: 'follow' })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { clearTimeout(to); try { fin(JSON.parse(t)); } catch (e) { fin({ ok: false, net: true, error: 'parse' }); } })
+        .catch(function () { clearTimeout(to); jsonpMe(token).then(fin); });
+    });
+  }
+  function showGate(msg) {
+    $('gate').hidden = false; $('app').hidden = true;
+    var m = $('gateMsg');
+    if (msg) { m.hidden = false; m.textContent = msg; } else { m.hidden = true; }
+  }
+  function startApp() {
+    $('gate').hidden = true; $('app').hidden = false;
+    if (state.user) {
+      $('whoBox').hidden = false;
+      $('whoName').textContent = state.user.name || '';
+      $('whoRole').textContent = state.user.role || '직원';
+    } else {
+      $('whoBox').hidden = true;
+    }
+    var bn = $('banner');
+    if (!state.user) {
+      bn.hidden = false;
+      bn.innerHTML = state.localMode
+        ? '<b>로그인 전</b> · 기록은 이 기기에만 저장됩니다. <a href="../" class="link-btn" style="font-size:12px">크루 포털에서 로그인</a>'
+        : '';
+    } else bn.hidden = true;
+
+    if (!state.store) seedStore();
+    pickDefaultBooking();
+    if (!cur()) pickDefaultBooking();
+    var b = cur();
+    if (b && state.tab !== 'list' && state.tab !== 'env') {
+      // 선택된 예약의 케어 날짜 보장
+      ensureCareDate(b);
+      if (!state.user && SP[b.species]) state.envSpecies = b.species;
+    }
+    renderAll();
+  }
+
+  function boot() {
+    loadStore(); loadUI();
+    var tk = getToken();
+    if (!tk) { showGate(''); return; }
+    $('gate').hidden = false; $('app').hidden = true;
+    var gm = $('gateMsg'); gm.hidden = false; gm.textContent = '크루 세션을 확인하는 중…';
+    apiMe(tk).then(function (res) {
+      if (res && res.ok === true && res.user) {
+        state.user = res.user; state.localMode = false; startApp(); return;
+      }
+      var err = String((res && res.error) || '');
+      if (res && !res.net && /로그인|만료|올바르지|정지|찾을 수/.test(err)) {
+        try { localStorage.removeItem(LS_TOKEN); } catch (e) {}
+        showGate(err + (/(만료|올바르지|찾을 수)/.test(err) ? ' 크루 포털에서 다시 로그인해 주세요.' : ''));
+        return;
+      }
+      state.user = null; state.localMode = true; state.offline = true;
+      startApp();
+      toast('크루 서버에 연결하지 못해 이 기기에서만 저장합니다.', 'err');
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 입력 도우미 (렌더)                                                  */
+  /* ------------------------------------------------------------------ */
+  function cv(path) { var b = cur(); return b ? getP(b, path) : ''; }
+  function sval(path) { var v = cv(path); return v == null ? '' : String(v); }
+  function ti(path, ph, o) {
+    o = o || {};
+    return '<input class="in" data-b="' + path + '" type="' + (o.type || 'text') + '" value="' + esc(sval(path)) + '"' +
+      (ph ? ' placeholder="' + esc(ph) + '"' : '') + (o.mode ? ' inputmode="' + o.mode + '"' : '') +
+      (o.max ? ' maxlength="' + o.max + '"' : '') + (o.auto ? ' autocomplete="off"' : '') + '>';
+  }
+  function ta(path, ph, o) {
+    o = o || {};
+    return '<textarea class="in" data-b="' + path + '" rows="' + (o.rows || 2) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(sval(path)) + '</textarea>';
+  }
+  function unitin(path, unit, ph, o) {
+    o = o || {};
+    return '<div class="inrow"><input class="in" data-b="' + path + '" value="' + esc(sval(path)) + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '><span class="unit">' + esc(unit) + '</span></div>';
+  }
+  function fld(label, inner, cls, hint) {
+    return '<div class="fld' + (cls ? ' ' + cls : '') + '"><label>' + label + (hint ? ' <span class="hint">' + hint + '</span>' : '') + '</label>' + inner + '</div>';
+  }
+  function optList(options) { return (options || []).map(function (o) { return typeof o === 'string' ? { v: o, l: o } : o; }); }
+  function choiceGroup(path, options, o) {
+    o = o || {}; var v = cv(path);
+    var items = optList(options);
+    if (o.big) {
+      return '<div class="opts" style="display:grid;gap:8px">' + items.map(function (x) {
+        var on = v === x.v;
+        return '<button type="button" class="opt-lg' + (on ? ' on' : '') + '" data-choice="' + path + '" data-val="' + esc(x.v) + '">' +
+          '<span class="ot"><b>' + esc(x.l) + '</b><span>' + esc(x.desc || '') + '</span></span><span class="pr">' + esc(x.price || '') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    return '<div class="opts' + (o.tight ? ' tight' : '') + '">' + items.map(function (x) {
+      return '<button type="button" class="opt' + (v === x.v ? ' on' : '') + '" data-choice="' + path + '" data-val="' + esc(x.v) + '">' + esc(x.l) + '</button>';
+    }).join('') + '</div>';
+  }
+  function multiGroup(path, options, o) {
+    o = o || {}; var arr = cv(path); if (!Array.isArray(arr)) arr = [];
+    return '<div class="opts' + (o.tight ? ' tight' : '') + '">' + optList(options).map(function (x) {
+      return '<button type="button" class="opt' + (arr.indexOf(x.v) >= 0 ? ' on' : '') + '" data-multi="' + path + '" data-val="' + esc(x.v) + '">' + esc(x.l) + '</button>';
+    }).join('') + '</div>';
+  }
+  function boolBtn(path, label) {
+    return '<button type="button" class="opt' + (cv(path) ? ' on' : '') + '" data-bool="' + path + '">' + esc(label) + '</button>';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 목록(대시보드)                                                      */
+  /* ------------------------------------------------------------------ */
+  function renderAll() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === state.tab); });
+    Array.prototype.forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'v-' + state.tab); });
+    if (state.tab === 'list') renderList();
+    else if (state.tab === 'env') renderEnv();
+    else renderDoc(state.tab, cur());
+    updatePrintBar();
+  }
+
+  function switchTab(tab, opts) {
+    state.tab = tab; saveUI(); renderAll();
+    if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
+  }
+
+  function sortBookings(arr) {
+    var prio = { in: 0, free: 1, due: 2, reserved: 3, done: 4 };
+    return arr.slice().sort(function (a, b) {
+      var pa = prio[statusOf(a)], pb = prio[statusOf(b)];
+      if (pa !== pb) return pa - pb;
+      var ka = a.stay.checkinDate || '', kb = b.stay.checkinDate || '';
+      return kb < ka ? -1 : kb > ka ? 1 : 0;
+    });
+  }
+
+  function cardHTML(b) {
+    var sp = spOf(b), st = statusOf(b), meta = STATUS_META[st];
+    var days = careDays(b), prog = bookingProgress(b);
+    var pct = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
+    var todayNote;
+    if (st === 'free') todayNote = '오늘 무료 입실';
+    else if (st === 'in') todayNote = '오늘 기록 ' + careProgress(b, todayStr()) + '/4칸';
+    else if (st === 'due') todayNote = '오늘 퇴실';
+    else if (st === 'done') todayNote = '완료 처리됨';
+    else todayNote = '입실 ' + fmtSl(b.stay.checkinDate);
+
+    var h = '<button type="button" class="bcard" data-act="open" data-id="' + b.id + '">';
+    h += '<div class="top"><span class="sp-tag" style="--c:' + sp.accent + '"><i></i>' + esc(sp.name) + '</span><span class="sp"></span><span class="pill ' + meta.cls + '">' + esc(meta.label) + '</span></div>';
+    h += '<div class="nm">' + esc(b.pet.name || '이름 미입력') + ' <small>' + esc(b.guardian.name || '보호자 미입력') + '</small></div>';
+    h += '<dl class="meta">';
+    h += '<div><dt>입실 → 퇴실</dt><dd>' + esc(fmtSlDow(b.stay.checkinDate)) + ' → ' + esc(fmtSlDow(b.stay.checkoutDate)) + '</dd></div>';
+    h += '<div><dt>호텔링</dt><dd>' + (b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + billingDays(b) + '일분</dd></div>';
+    h += '<div><dt>선결제</dt><dd class="money">' + fmtWon(prepaidOf(b)) + '</dd></div>';
+    h += '<div><dt>오늘</dt><dd>' + esc(todayNote) + '</dd></div>';
+    h += '</dl>';
+    h += '<div class="prog"><div class="bar"><i style="width:' + pct + '%"></i></div><span>케어 기록 ' + prog.done + ' / ' + prog.total + '칸</span></div>';
+    h += '<div class="days">';
+    var t = todayStr();
+    days.forEach(function (d) {
+      var pr = careProgress(b, d.date);
+      h += '<span class="dchip' + (pr >= 4 ? ' ok' : '') + (d.date === t ? ' today' : '') + '">' + esc(fmtSl(d.date)) + '</span>';
+    });
+    h += '</div></button>';
+    return h;
+  }
+
+  function renderList() {
+    var all = sortBookings(state.store.bookings);
+    var cntSt = {}, cntSp = { bearded: 0, leopard: 0, crested: 0 };
+    all.forEach(function (b) { var st = statusOf(b); cntSt[st] = (cntSt[st] || 0) + 1; if (cntSp[b.species] != null) cntSp[b.species]++; });
+
+    var list = all.filter(function (b) {
+      if (state.spFilter !== 'all' && b.species !== state.spFilter) return false;
+      if (state.stFilter !== 'all' && statusOf(b) !== state.stFilter) return false;
+      return true;
+    });
+
+    var h = '<div class="page-h"><div><h2>파충류 호텔링</h2><p>3종 호텔링 위탁 돌봄 기록 · 자동 저장</p></div><span class="sp"></span><button type="button" class="btn btn-lime btn-sm" data-act="new">＋ 새 호텔링</button></div>';
+
+    var inCount = (cntSt.free || 0) + (cntSt.in || 0) + (cntSt.due || 0);
+    h += '<div class="stat-row">' +
+      '<div class="stat hot"><b>' + inCount + '</b><span>진행 중</span></div>' +
+      '<div class="stat"><b style="color:var(--sky)">' + (cntSt.free || 0) + '</b><span>무료입실</span></div>' +
+      '<div class="stat warn"><b>' + (cntSt.due || 0) + '</b><span>퇴실예정</span></div>' +
+      '<div class="stat"><b>' + (cntSt.done || 0) + '</b><span>완료</span></div></div>';
+
+    h += '<div class="filters"><div class="fchips">';
+    h += '<button type="button" class="chip' + (state.spFilter === 'all' ? ' on' : '') + '" data-act="spfilter" data-id="all">전체 <span class="n">' + all.length + '</span></button>';
+    ORDER.forEach(function (id) {
+      var s = SP[id];
+      h += '<button type="button" class="chip' + (state.spFilter === id ? ' on' : '') + '" data-act="spfilter" data-id="' + id + '"><i class="dot" style="--c:' + s.accent + '"></i>' + esc(s.name) + ' <span class="n">' + (cntSp[id] || 0) + '</span></button>';
+    });
+    h += '</div><div class="fchips">';
+    h += '<button type="button" class="chip' + (state.stFilter === 'all' ? ' on' : '') + '" data-act="stfilter" data-id="all">상태 전체</button>';
+    STATUS_ORDER.forEach(function (st) {
+      if (!cntSt[st] && state.stFilter !== st) return;
+      h += '<button type="button" class="chip' + (state.stFilter === st ? ' on' : '') + '" data-act="stfilter" data-id="' + st + '">' + esc(STATUS_META[st].label) + ' <span class="n">' + (cntSt[st] || 0) + '</span></button>';
+    });
+    h += '</div></div>';
+
+    if (!all.length) {
+      h += '<div class="empty"><b>등록된 호텔링이 없습니다</b>새 호텔링을 등록하면 계약서·계획서·일일 케어시트가 자동으로 준비됩니다.<div style="margin-top:12px"><button type="button" class="btn btn-lime" data-act="new">＋ 새 호텔링 등록</button></div></div>';
+    } else if (!list.length) {
+      h += '<div class="empty"><b>조건에 맞는 호텔링이 없습니다</b>필터를 바꿔 보세요.</div>';
+    } else {
+      h += '<div class="bcards">' + list.map(cardHTML).join('') + '</div>';
+    }
+
+    h += '<div class="foot-actions" style="margin-top:16px">' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="export">⬇ JSON 백업 내보내기</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="import">⬆ JSON 백업 불러오기</button>' +
+      '<input type="file" id="importFile" accept="application/json,.json" class="hidden">' +
+      '</div>' +
+      '<p class="note">기록은 이 브라우저(localStorage)에 자동 저장됩니다. 다른 기기로 옮기거나 보관하려면 JSON 백업을 내보내세요.</p>';
+
+    $('listWrap').innerHTML = h;
+    var fi = $('importFile');
+    if (fi) fi.addEventListener('change', function () { if (fi.files && fi.files[0]) importJSONFile(fi.files[0]); });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 예약 선택 필                                                        */
+  /* ------------------------------------------------------------------ */
+  function pillsHTML() {
+    var h = '<div class="bpills">';
+    sortBookings(state.store.bookings).forEach(function (x) {
+      var sp = spOf(x);
+      h += '<button type="button" class="bpill' + (x.id === state.selectedId ? ' on' : '') + '" data-act="pick" data-id="' + x.id + '" style="--c:' + sp.accent + '"><i></i><b>' + esc(sp.short) + '</b><small>' + esc(fmtSl(x.stay.checkinDate)) + '–' + esc(fmtSl(x.stay.checkoutDate)) + ' · ' + esc(statusLabel(x)) + '</small></button>';
+    });
+    h += '<button type="button" class="bpill add" data-act="new">＋ 새 호텔링</button></div>';
+    return h;
+  }
+
+  function speciesSelect(b) {
+    return '<select class="in" data-b="species" style="flex:0 0 136px" aria-label="종">' + ORDER.map(function (id) {
+      return '<option value="' + id + '"' + (b.species === id ? ' selected' : '') + '>' + esc(SP[id].name) + '</option>';
+    }).join('') + '</select>';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 위탁계약서                                                          */
+  /* ------------------------------------------------------------------ */
+  function contract01SpeciesHTML(b, sp) {
+    if (sp.id === 'leopard') {
+      return fld('입실 시 외관 — 꼬리', choiceGroup('pet.tail', sp.contract01.tailOptions, { tight: true }), 'span2') +
+        fld('눈 주변과 발가락', ta('pet.notes', sp.contract01.lookPh, { rows: 2 }), 'span2');
+    }
+    if (sp.id === 'crested') {
+      return fld('입실 시 외관 — 꼬리', choiceGroup('pet.tail', sp.contract01.tailOptions, { tight: true }), 'span2') +
+        fld('발가락 부착력', choiceGroup('pet.grip', sp.contract01.gripOptions, { tight: true }), 'span2') +
+        fld('피부와 발가락의 탈피 잔여물, 상처 등', ta('pet.notes', sp.contract01.lookPh, { rows: 2 }), 'span2');
+    }
+    return fld('특이사항', ta('pet.notes', sp.contract01.lookPh, { rows: 2 }), 'span2');
+  }
+
+  function contract04HTML(b, sp) {
+    var i = 'contract.intake.', h = '';
+    h += '<div class="grid2">' +
+      fld('마지막 식사', '<div class="inrow">' + ti(i + 'lastMealDate', '', { type: 'date' }) + ti(i + 'lastMealTime', '', { type: 'time' }) + '</div>') +
+      fld('마지막 배변', '<div class="inrow">' + ti(i + 'lastPoopDate', '', { type: 'date' }) + ti(i + 'lastPoopTime', '', { type: 'time' }) + '</div>') +
+      '</div>';
+    h += fld('건강 상태', choiceGroup(i + 'health', [{ v: 'none', l: '특이사항 없음' }, { v: 'treat', l: '질환 또는 치료 이력 있음' }, { v: 'etc', l: '기타' }], { tight: true }));
+    h += fld('증상 / 복약 이력', ta(i + 'symptom', '예: 탈피 불량, 구충 이력 등', { rows: 2 }));
+    if (sp.id === 'bearded') {
+      h += fld('먹이 / 급여량', ta(i + 'food', sp.contract04.foodPh, { rows: 2 }));
+      h += '<div class="grid2">' + fld('온도 / UVB — 일광욕 지점', unitin(i + 'tempBask', '℃', '예: 40', { mode: 'decimal' })) + fld('서늘한 쪽', unitin(i + 'tempCool', '℃', '예: 25', { mode: 'decimal' })) + fld('평소 점등 시간', ti(i + 'lightHours', sp.contract04.lightPh), 'span2') + '</div>';
+    } else if (sp.id === 'leopard') {
+      h += fld('생먹이 — 종류와 크기', ti(i + 'foodKind', sp.contract04.foodKindPh));
+      h += '<div class="grid2">' + fld('1회 급여량', unitin(i + 'per', sp.contract04.perUnit, '예: 3', { mode: 'numeric' })) + fld('주간 급여 횟수', unitin(i + 'perWeek', sp.contract04.weekUnit, '예: 2', { mode: 'numeric' })) + '</div>';
+      h += '<div class="grid2">' + fld(sp.contract04.supplementNameLabel, ti(i + 'suppName', '예: 칼슘 + 비타민')) + fld(sp.contract04.supplementNoteLabel, ti(i + 'suppNote', '예: 급여 시 소량')) + '</div>';
+      h += '<div class="grid2">' + fld('따뜻한 쪽', unitin(i + 'warmTemp', '℃', '예: 30', { mode: 'decimal' })) + fld('서늘한 쪽', unitin(i + 'coolTemp', '℃', '예: 25', { mode: 'decimal' })) + '</div>';
+      h += fld(sp.contract04.hideLabel, choiceGroup(i + 'humidHide', sp.contract04.hideOptions, { tight: true }));
+    } else {
+      h += '<div class="grid2">' + fld('전용 사료 — 제품명', ti(i + 'formulaName', '예: 완전배합 사료')) + fld('배합비 (분말 대 물)', unitin(i + 'formulaRatio', sp.contract04.ratioUnit, '예: 1:2')) + '</div>';
+      h += '<div class="grid2">' + fld('1회량', unitin(i + 'feedAmount', 'g', '예: 2', { mode: 'decimal' })) + fld('주간 급여 횟수', unitin(i + 'feedWeek', '회', '예: 3', { mode: 'numeric' })) + '</div>';
+      h += fld('생먹이', choiceGroup(i + 'liveFood', sp.contract04.liveOptions, { tight: true }));
+      h += '<div class="grid2">' + fld('낮 온도', unitin(i + 'dayTemp', '℃', '예: 25', { mode: 'decimal' })) + fld('밤 온도', unitin(i + 'nightTemp', '℃', '예: 20', { mode: 'decimal' })) + fld('습도', unitin(i + 'humidity', '%', '예: 60', { mode: 'numeric' })) + fld('분무 시각과 횟수', ti(i + 'mistNote', '예: 20:00 · 1회')) + '</div>';
+    }
+    h += fld('지참품 / 요청', ta(i + 'bring', sp.contract04.bringPh, { rows: 2 }));
+    return h;
+  }
+
+  function sigBox(b, label, sigPath, namePath, namePh) {
+    var has = !!sval(sigPath);
+    return '<div class="sigbox"><div class="sl"><b>' + esc(label) + '</b><div class="acts"><button type="button" class="btn btn-ghost btn-sm no-print" data-act="sigclear" data-sig="' + sigPath + '">지우기</button></div></div>' +
+      '<div class="sigpad' + (has ? ' has' : '') + '" data-sig="' + sigPath + '"><canvas></canvas><span class="ph">여기에 서명</span></div>' +
+      '<div class="nm-in"><input class="in" data-b="' + namePath + '" value="' + esc(sval(namePath)) + '" placeholder="' + esc(namePh || '') + '" autocomplete="off"></div></div>';
+  }
+
+  function renderContract(b) {
+    var sp = spOf(b);
+    var h = '';
+    h += '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · CONTRACT</div>' +
+      '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>파충류 호텔링 위탁계약서 <em>· ' + esc(sp.name) + '</em></h2><span class="sp"></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="contract">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="contract">🖨 계약서 인쇄 (A4)</button></div>' +
+      '<p>보호자는 아래 개체를 맡기고, 수탁자는 합의한 기간과 방법에 따라 개체를 안전하게 돌봅니다.</p></div>';
+
+    /* 01 */
+    h += '<section class="card" id="c01"><div class="sec-h"><span class="no">01</span><h3>계약 당사자와 위탁 개체</h3><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm no-print" data-act="resetHost">센터 기본값</button></div>';
+    h += '<div class="grid2">';
+    h += fld('수탁자 상호', ti('contract.host.brand', ''));
+    h += fld('전화번호', ti('contract.host.phone', '센터 대표번호 · 비워 둘 수 있음', { mode: 'tel' }));
+    h += fld('영업장 주소', ti('contract.host.address', ''), 'span2');
+    h += '<div class="fld span2"><label>위탁업 허가</label><div class="inrow">' + ti('contract.host.permitNo', '발급 전 / 입력 가능') + boolBtn('contract.host.permitExempt', '허가 대상 외') + '</div></div>';
+    h += fld('보호자 성명', ti('guardian.name', '보호자 성명', { auto: true }));
+    h += fld('휴대전화', ti('guardian.phone', '010-0000-0000', { mode: 'tel', auto: true }));
+    h += '<div class="fld"><label>종 / 품종</label><div class="inrow">' + speciesSelect(b) + ti('pet.breed', '품종 (예: Hypo Zero)') + '</div></div>';
+    h += '<div class="fld"><label>이름 / 나이</label><div class="inrow">' + ti('pet.name', '개체 이름', { auto: true }) + ti('pet.age', '나이', { mode: 'numeric' }) +
+      '<select class="in" data-b="pet.ageUnit" style="flex:0 0 86px" aria-label="나이 단위">' + sp.ageUnits.map(function (u) { return '<option' + (sval('pet.ageUnit') === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div></div>';
+    h += fld('색상 / 모프', ti('pet.morph', '예: Hypo · Zero · Dalmatian'));
+    h += '<div class="fld"><label>성별 / 체중</label>' + choiceGroup('pet.sex', ['수', '암', '미상'], { tight: true }) + '<div style="margin-top:6px">' + unitin('pet.weight', 'g', '체중', { mode: 'numeric' }) + '</div></div>';
+    h += contract01SpeciesHTML(b, sp);
+    h += '</div></section>';
+
+    /* 02 */
+    h += '<section class="card" id="c02"><div class="sec-h"><span class="no">02</span><h3>입실과 과금 시작</h3></div>';
+    h += '<p class="lead">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약일부터 계산합니다.</p>';
+    h += '<div class="grid2">';
+    h += fld('입실 예정', '<div class="inrow">' + ti('stay.checkinDate', '', { type: 'date' }) + ti('stay.checkinTime', '', { type: 'time' }) + '</div>');
+    h += fld('퇴실 예정', '<div class="inrow">' + ti('stay.checkoutDate', '', { type: 'date' }) + ti('stay.checkoutTime', '', { type: 'time' }) + '</div>');
+    h += fld('예약 시작 (과금 첫날)', '<div class="inrow">' + ti('stay.billingStartDate', '', { type: 'date' }) + ti('stay.billingStartTime', '', { type: 'time' }) + '</div>');
+    h += fld('과금 방식', choiceGroup('stay.checkMode', [{ v: 'free', l: '전날 무료 입실' }, { v: 'same', l: '예약일 입실' }], { tight: true }));
+    h += '</div>';
+    h += '<div class="calc"><div class="lines" data-out="billingLines"></div>' +
+      '<div class="row"><span>선결제 기간</span><b data-out="billingDays"></b></div>' +
+      '<div class="row"><span>선결제 종료</span><b data-out="prepaidEndTxt"></b></div>' +
+      '<div class="lines">이 시각까지 퇴실하면 초과 요금은 없습니다.</div></div>';
+    h += '</section>';
+
+    /* 03 */
+    h += '<section class="card" id="c03"><div class="sec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div>';
+    h += choiceGroup('stay.service', [
+      { v: 'general', l: '일반 호텔링', desc: CM.rateDesc.general, price: '1일 ' + fmtN(SP.bearded.rates.general) + '원' },
+      { v: 'special', l: '특별 돌봄', desc: CM.rateDesc.special, price: '1일 ' + fmtN(SP.bearded.rates.special) + '원' }
+    ], { big: true });
+    h += '<div class="calc" style="margin-top:10px"><div class="row"><span>선결제 금액</span><b data-out="prepaidFormula"></b></div>' +
+      '<div class="row total"><span>선결제 합계 · <span data-out="serviceName"></span></span><b data-out="prepaid"></b></div>' +
+      '<div class="lines" data-out="overRateNote"></div></div>';
+    h += '<div class="grid2" style="margin-top:6px">' + fld('결제 확인', choiceGroup('contract.payment.status', [{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], { tight: true })) + fld('결제일', ti('contract.payment.paidDate', '', { type: 'date' })) + fld('담당자', ti('contract.payment.staff', '수납 담당자')) + '</div>';
+    h += fld('초과분 후정산 — 1일 미만 초과 시 계산 방법', ta('contract.overPolicy', '예: 12시간 초과 시 1일 요금의 50% · 초과 1일당 위에서 선택한 요금을 적용합니다.', { rows: 2 }));
+    h += '<div class="terms"><div class="t"><b>추가 결제</b>선결제 기간을 넘긴 경우 퇴실 시 초과분만 결제합니다. 1일 미만의 초과 요금은 입실 전에 합의하여 위 칸에 적습니다. 조기 퇴실 시 사용하지 않은 선결제액은 환불합니다.</div>' +
+      '<div class="t"><b>요금 변경</b>특별 돌봄으로 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div></div>';
+    h += fld('별도 합의 사항', ta('contract.extraAgree', '예: 지참품, 추가 요청, 합의한 종료 시각', { rows: 2 }));
+    h += '</section>';
+
+    /* 04 */
+    h += '<section class="card" id="c04"><div class="sec-h"><span class="no">04</span><h3>입실 시 건강 상태와 관리 요청</h3></div>' + contract04HTML(b, sp) + '</section>';
+
+    /* 05 */
+    h += '<section class="card" id="c05"><div class="sec-h"><span class="no">05</span><h3>위탁 중 관리와 이상 발생 시 조치</h3></div>';
+    h += '<div class="terms"><div class="t"><b>일상 관리</b>' + esc(sp.dailyCare) + '</div><div class="t"><b>건강 이상</b>' + esc(CM.care.health) + '</div><div class="t"><b>응급 상황</b>' + esc(CM.care.emergency) + '</div></div>';
+    h += '<div class="grid2" style="margin-top:10px">' + fld('희망 동물병원', ti('contract.emergency.hospital', '파충류 진료 가능 병원')) + fld('응급진료 한도', unitin('contract.emergency.limit', '원까지', '예: 300,000', { mode: 'numeric' })) + '</div>';
+    h += '<div class="terms"><div class="t"><b>비용과 책임</b>' + esc(CM.care.cost) + '</div><div class="t"><b>기간 연장과 미인수</b>' + esc(CM.care.extend) + '</div><div class="t"><b>개인정보</b>' + esc(CM.care.privacy) + '</div></div>';
+    h += '</section>';
+
+    /* 06 */
+    h += '<section class="card" id="c06"><div class="sec-h"><span class="no">06</span><h3>계약 서명과 퇴실 정산</h3></div>';
+    h += '<p class="lead">양측은 계약 내용과 요금 산정 기준을 확인하고 이에 동의합니다.</p>';
+    h += '<div class="grid2">' + fld('계약일', ti('contract.sign.date', '', { type: 'date' })) + '</div>';
+    h += '<div class="sigrow two">' + sigBox(b, '보호자 서명', 'contract.sign.guardianSign', 'guardian.name', '보호자 성명') + sigBox(b, '수탁자 담당자 서명', 'contract.sign.handlerSign', 'contract.sign.handlerName', '담당자 성명') + '</div>';
+    h += '<div class="divider"></div>';
+    h += '<div class="grid2">' + fld('실제 퇴실', '<div class="inrow">' + ti('contract.sign.actualOutDate', '', { type: 'date' }) + ti('contract.sign.actualOutTime', '', { type: 'time' }) + '</div>') + fld('이용료 총액 직접 입력', unitin('contract.sign.totalOverride', '원', '비우면 자동 계산', { mode: 'numeric' })) + '</div>';
+    h += sigBox(b, '인수자 서명', 'contract.sign.receiverSign', 'contract.sign.receiverName', '인수자 성명');
+    h += '<div class="calc"><div class="row"><span>이용 일수</span><b data-out="totalDays"></b></div>' +
+      '<div class="row"><span>이용료 총액</span><b data-out="totalFee"></b></div>' +
+      '<div class="row"><span>선결제 금액</span><b data-out="prepaid2"></b></div>' +
+      '<div class="row total"><span data-out="settleLabel"></span><b data-out="diff"></b></div>' +
+      '<div class="lines" data-out="settleLine"></div></div>';
+    h += '<div class="foot-actions no-print" style="margin-top:12px">' +
+      '<button type="button" class="btn ' + (b.closed ? 'btn-ghost' : 'btn-lime') + ' btn-sm" data-act="toggleDone">' + (b.closed ? '완료 해제' : '✓ 퇴실·완료 처리') + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="contract">🖨 계약서 인쇄 (A4 2장)</button>' +
+      '<span style="flex:1"></span><button type="button" class="btn btn-ghost btn-sm" style="color:#FF9A8E" data-act="delete">이 호텔링 삭제</button></div>';
+    h += '</section>';
+    return h;
+  }
+
+  function derivedMap(b) {
+    var s = b.stay, n = billingDays(b), rate = rateOf(b), pre = prepaidOf(b), bs = billingStart(b);
+    var totalDays = totalDaysOf(b), total = totalFeeOf(b), diff = total - pre;
+    var mode = s.checkMode === 'same' ? 'same' : 'free';
+    var checkTxt = fmtKo(s.checkinDate), bsTxt = fmtKo(bs);
+    var lines;
+    if (s.checkinDate && bs && bs > s.checkinDate) lines = checkTxt + '은 무료 입실입니다. 예약 시작일인 ' + bsTxt + (s.billingStartTime ? ' ' + s.billingStartTime : '') + '부터 과금합니다.';
+    else lines = bs ? '예약일 ' + bsTxt + '부터 과금합니다.' : '입실일·예약 시작일을 정해 주세요.';
+    var endTxt = s.checkoutDate ? (fmtKo(s.checkoutDate) + ' ' + (s.checkoutTime || '시 분') + '까지') : '퇴실일 미정';
+    return {
+      billingLines: lines,
+      billingStartTxt: bsTxt,
+      billingDays: n + '일분',
+      prepaidEndTxt: endTxt,
+      prepaidFormula: n + '일분 × ' + fmtN(rate) + '원',
+      prepaid: fmtN(pre) + '원',
+      serviceName: s.service === 'special' ? '특별 돌봄' : '일반 호텔링',
+      overRateNote: (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' 초과 1일당 ' + fmtN(rate) + '원을 적용합니다.',
+      rateText: fmtN(rate) + '원',
+      totalDays: totalDays + '일분',
+      totalFee: fmtN(total) + '원',
+      prepaid2: fmtN(pre) + '원',
+      diff: fmtN(Math.abs(diff)) + '원',
+      settleLabel: diff > 0 ? '차액 정산 · 추가' : diff < 0 ? '차액 정산 · 환불' : '차액 정산 · 없음',
+      settleLine: '선결제 ' + fmtN(pre) + '원 · 이용료 총액 ' + fmtN(total) + '원 (' + totalDays + '일분 × ' + fmtN(rate) + '원)' + (b.contract.sign.totalOverride ? ' · 총액 직접 입력 적용' : '')
+    };
+  }
+
+  function updateDerived() {
+    var b = cur(); if (!b) return;
+    var d = derivedMap(b);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-out]'), function (el) {
+      var k = el.getAttribute('data-out'); if (k in d) el.textContent = d[k];
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 호텔링 계획서                                                       */
+  /* ------------------------------------------------------------------ */
+  function planSubtitle(b) {
+    var s = b.stay, n = billingDays(b), bs = billingStart(b);
+    if (!s.checkinDate || !s.checkoutDate) return '입실·퇴실 날짜를 먼저 정해 주세요.';
+    var parts = [];
+    if (bs && bs > s.checkinDate) parts.push(fmtKo(s.checkinDate) + ' 무료 입실');
+    if (n > 0) {
+      var lastBill = addDays(s.checkoutDate, -1);
+      var svc = s.service === 'special' ? '특별 돌봄' : '일반 호텔링';
+      parts.push(fmtMD(bs) + (n > 1 ? '~' + fmtMD(lastBill) : '') + ' ' + svc + ' ' + n + '일분');
+    }
+    parts.push(fmtMD(s.checkoutDate) + ' 퇴실');
+    return parts.join('  →  ');
+  }
+
+  function renderPlan(b) {
+    var sp = spOf(b), p = b.plan, s = b.stay, n = billingDays(b);
+    var days = billingDayDates(b);
+    var h = '';
+    h += '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · PLAN</div>' +
+      '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>' + esc(sp.name) + ' 호텔링 계획서</h2><span class="sp"></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="plan">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="plan">🖨 계획서 인쇄 (A4 1장)</button></div>' +
+      '<p>' + esc(planSubtitle(b)) + '</p></div>';
+
+    h += '<section class="card tight"><div class="grid2">';
+    h += fld('개체명 / 체중', '<div class="inrow">' + ti('pet.name', '개체 이름') + unitin('pet.weight', 'g', '체중', { mode: 'numeric' }) + '</div>');
+    h += fld('성장 단계', choiceGroup('plan.stage', ['성장기', '성체', '확인 필요'], { tight: true }));
+    h += fld('보호자 / 연락처', '<div class="inrow">' + ti('guardian.name', '보호자') + ti('guardian.phone', '연락처', { mode: 'tel' }) + '</div>');
+    h += fld('객실 / 담당자', '<div class="inrow">' + ti('stay.room', '예: 2층 A-3') + ti('stay.staff', '담당자') + '</div>');
+    h += '</div><div class="calc" style="margin-top:2px">' +
+      '<div class="row"><span>입실 → 퇴실</span><b>' + esc(fmtSlDow(s.checkinDate)) + ' → ' + esc(fmtSlDow(s.checkoutDate)) + '</b></div>' +
+      '<div class="row"><span>요금 확인</span><b>' + (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + n + '일분</b></div>' +
+      '<div class="row"><span>선결제액</span><b>' + fmtWon(prepaidOf(b)) + '</b></div></div></section>';
+
+    /* 01 */
+    h += '<section class="card"><div class="sec-h"><span class="no">01</span><h3>입실 확인과 평소 돌봄 방식</h3></div>';
+    h += '<div class="grid2">' +
+      fld('마지막 식사', '<div class="inrow">' + ti('plan.checkin.lastMealDate', '', { type: 'date' }) + ti('plan.checkin.lastMealTime', '', { type: 'time' }) + '</div>') +
+      fld('마지막 배변', '<div class="inrow">' + ti('plan.checkin.lastPoopDate', '', { type: 'date' }) + ti('plan.checkin.lastPoopTime', '', { type: 'time' }) + '</div>') +
+      '</div>';
+    h += fld(esc(sp.plan.dietLabel), ta('plan.checkin.diet', sp.plan.dietPh, { rows: 2 }));
+    h += fld(esc(sp.plan.supplementLabel), ta('plan.checkin.supplement', sp.plan.supplementPh, { rows: 2 }));
+    h += fld('외관과 특이점', ta('plan.checkin.look', sp.contract01.lookPh, { rows: 2 }));
+    h += fld('지참품 / 요청', ta('plan.checkin.bring', '지참품 · 요청 사항', { rows: 2 }));
+    h += '<div class="note"><b>적응 준비</b> ' + esc(sp.plan.adapt) + '</div>';
+    h += '</section>';
+
+    /* 02 */
+    h += '<section class="card"><div class="sec-h"><span class="no">02</span><h3>기간별 급여와 관찰 일정</h3></div>';
+    if (billingStart(b) > s.checkinDate) h += '<div class="note" style="margin:0 0 8px"><b>입실일 ' + esc(fmtMD(s.checkinDate)) + ' 무료 입실</b> — 입실 확인 항목은 01에 기록합니다.</div>';
+    if (!days.length) h += '<div class="empty" style="padding:16px">입실·퇴실 날짜를 정하면 일차별 계획이 자동으로 배치됩니다.</div>';
+    days.forEach(function (d) {
+      var pd = p.days[d.i] || dayTemplate(b, d.i);
+      var tag = String(pd.tag || '').replace(/^\d+일차\s*·?\s*/, '');
+      h += '<div class="planrow"><div class="ph"><b>' + d.i + '일차</b><span class="dt">' + esc(fmtMD(d.date)) + '</span><span class="hint" style="font-size:11px">' + esc(tag) + '</span></div>' +
+        '<div class="two">' + fld('급여 계획', ta('plan.days.' + d.i + '.feed', '', { rows: 2 })) + fld('확인하고 전달할 내용', ta('plan.days.' + d.i + '.check', '', { rows: 2 })) + '</div></div>';
+    });
+    h += '<div class="note">' + esc(sp.plan.daysNote) + '</div></section>';
+
+    /* 03 */
+    h += '<section class="card"><div class="sec-h"><span class="no">03</span><h3>매일 지킬 사항</h3></div>' + ta('plan.dailyRules', '', { rows: 3 }) + '</section>';
+
+    /* 04 */
+    h += '<section class="card"><div class="sec-h"><span class="no">04</span><h3>환경 점검과 개체별 설정</h3></div>';
+    h += '<div class="terms"><div class="t"><b>' + esc(sp.plan.envTempLabel || '온도와 습도') + '</b>' + esc(sp.plan.envTemp) + '</div><div class="t"><b>' + esc(sp.plan.envLightLabel || '조명과 보온') + '</b>' + esc(sp.plan.envLight) + '</div></div>';
+    h += '<div class="grid2" style="margin-top:10px">' + fld('점등', ti('plan.envSet.on', '예: 08:00', { type: 'time' })) + fld('소등', ti('plan.envSet.off', '예: 20:00', { type: 'time' })) + fld('주간 조건', ti('plan.envSet.dayCond', '예: 바스킹 41℃ · 쿨존 25℃')) + fld('야간 조건', ti('plan.envSet.nightCond', '예: 22℃ 유지')) + '</div>';
+    h += fld('조정 사항', ta('plan.envSet.adjust', '수의사 지시 · 개체별 조정', { rows: 2 }));
+    h += '<div class="note">' + esc(CM.envNote) + '</div></section>';
+
+    /* 05 */
+    h += '<section class="card"><div class="sec-h"><span class="no">05</span><h3>기간별 변화 요약</h3></div>';
+    h += '<p class="lead">날짜별 실측값은 일일 케어시트에 기록하고, 이 표에는 보호자에게 알릴 변화와 다음 관리 사항을 적습니다.</p>';
+    if (!days.length) h += '<div class="empty" style="padding:16px">요약할 일차가 없습니다.</div>';
+    days.forEach(function (d) {
+      h += '<div class="planrow"><div class="ph"><b>' + d.i + '일차</b><span class="dt">' + esc(fmtMD(d.date)) + '</span></div><div class="grid2">';
+      sp.plan.summaryRows.forEach(function (rowLabel, r) {
+        var key = ['meal', 'poop', 'act', 'env', 'contact'][r];
+        h += fld(esc(rowLabel), ti('plan.summary.' + d.i + '.' + key, ''));
+      });
+      h += '</div></div>';
+    });
+    h += '</section>';
+
+    /* 06 */
+    h += '<section class="card"><div class="sec-h"><span class="no">06</span><h3>건강 이상과 퇴실 인계</h3></div>';
+    h += '<div class="terms"><div class="t"><b>이상 시 대응</b>' + esc(sp.plan.abnormal) + '</div></div>';
+    h += '<div class="grid2" style="margin-top:10px">' + fld('진료 병원', ti('plan.out.hospital', '파충류 진료 병원')) + fld('병원 연락처', ti('plan.out.hospitalPhone', '', { mode: 'tel' })) +
+      fld('마지막 식사', '<div class="inrow">' + ti('plan.out.lastMealDate', '', { type: 'date' }) + ti('plan.out.lastMealTime', '', { type: 'time' }) + '</div>') +
+      fld('다음 식사', '<div class="inrow">' + ti('plan.out.nextMealDate', '', { type: 'date' }) + ti('plan.out.nextMealTime', '', { type: 'time' }) + '</div>') + '</div>';
+    h += fld('퇴실 인계', multiGroup('plan.out.checks', CM.checkoutCheck, { tight: true }));
+    h += fld('전달 사항', ta('plan.out.note', '보호자에게 전달할 사항', { rows: 2 }));
+    h += '<div class="grid2">' + fld('퇴실 일시', '<div class="inrow">' + ti('plan.out.date', '', { type: 'date' }) + ti('plan.out.time', '', { type: 'time' }) + '</div>') + fld('인수자 / 담당', '<div class="inrow">' + ti('plan.out.receiver', '인수자') + ti('plan.out.staff', '담당') + '</div>') + '</div>';
+    h += '<div class="note">관리 참고 · ' + esc(sp.plan.references.join(' · ')) + '</div></section>';
+    return h;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 일일 케어시트                                                       */
+  /* ------------------------------------------------------------------ */
+  function ensureCareDate(b) {
+    var days = careDays(b);
+    if (!days.length) { state.careDate = ''; return; }
+    var ok = days.some(function (d) { return d.date === state.careDate; });
+    if (!ok) {
+      var t = todayStr();
+      state.careDate = days.some(function (d) { return d.date === t; }) ? t : days[0].date;
+    }
+  }
+
+  function renderCare(b) {
+    var sp = spOf(b); ensureCareDate(b);
+    var days = careDays(b), curDay = null;
+    days.forEach(function (d) { if (d.date === state.careDate) curDay = d; });
+    var h = '';
+    h += '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · DAILY CARE</div>' +
+      '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>일일 케어시트 <em>· ' + esc(sp.name) + '</em></h2><span class="sp"></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="care">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="care">🖨 선택일 인쇄</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="careall">🖨 전체 ' + days.length + '장 묶음</button></div>' +
+      '<p>입실일부터 퇴실일까지 날짜별로 기록합니다 · 입력하면 자동 저장됩니다.</p></div>';
+
+    h += '<div class="daytabs">';
+    days.forEach(function (d) {
+      var prog = careProgress(b, d.date);
+      h += '<button type="button" class="daytab' + (d.date === state.careDate ? ' on' : '') + (d.date === todayStr() ? ' today' : '') + '" data-act="day" data-date="' + d.date + '">' +
+        '<b>' + esc(fmtSl(d.date)) + '</b><span>' + esc(d.label) + (prog >= 4 ? ' ●' : '') + '</span></button>';
+    });
+    h += '</div>';
+    if (!curDay) return h + '<div class="empty"><b>날짜가 없습니다</b>계약서 02에서 입실일·퇴실일을 먼저 정해 주세요.</div>';
+
+    var D = curDay.date, base = 'care.' + D + '.';
+    var pillCls = curDay.role === 'free' ? 'free' : curDay.role === 'checkout' ? 'due' : 'stay';
+
+    h += '<section class="card tight">';
+    h += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="sp-tag" style="--c:' + sp.accent + '"><i></i>' + esc(sp.name) + '</span><span style="flex:1"></span><span class="pill ' + pillCls + '">' + esc(curDay.label) + '</span></div>';
+    h += '<div style="margin-top:10px;font-weight:900;font-size:17px;letter-spacing:-.03em">' + esc(fmtKo(D)) + '</div>';
+    h += '<div class="grid2" style="margin-top:8px">' + fld('개체명', ti('pet.name', '개체 이름')) + fld('객실 / 담당', '<div class="inrow">' + ti(base + 'room', '객실') + ti(base + 'staff', '담당') + '</div>') + '</div>';
+    h += fld('오늘의 계획', ta(base + 'plan', sp.care.feedPlanPh, { rows: 2 }));
+    h += '</section>';
+
+    /* 01 사육환경 */
+    h += '<section class="card"><div class="sec-h"><span class="no">01</span><h3>사육환경 실측</h3></div>';
+    if (sp.care.envNote) h += '<p class="lead">' + esc(sp.care.envNote) + '</p>';
+    h += '<div class="envgrid">';
+    sp.care.envRows.forEach(function (rowLabel, ri) {
+      var rb = base + 'env.rows.' + ri + '.';
+      h += '<div class="envrow"><div class="hdline"><b>' + esc(rowLabel) + '</b><span class="time"><input class="in" data-b="' + rb + 'time" type="time" value="' + esc(sval(rb + 'time')) + '" aria-label="' + esc(rowLabel) + ' 점검 시각"></span></div><div class="envcells">';
+      sp.care.envCols.forEach(function (c) {
+        h += '<div class="cell"><label>' + esc(c.label) + ' (' + esc(c.unit) + ')</label><div class="inrow"><input class="in" data-b="' + rb + c.key + '" inputmode="decimal" value="' + esc(sval(rb + c.key)) + '" placeholder="' + esc(c.ph || '') + '" aria-label="' + esc(c.label) + '"><span class="unit">' + esc(c.unit) + '</span></div></div>';
+      });
+      h += '<div class="cell wide"><label>확인자</label><input class="in" data-b="' + rb + 'by" value="' + esc(sval(rb + 'by')) + '" placeholder="확인자"></div>';
+      h += '</div></div>';
+    });
+    h += '</div>';
+    if (sp.id === 'bearded') {
+      h += '<div class="grid2" style="margin-top:10px">' + fld('UVB', choiceGroup(base + 'env.uvb', ['점등', '소등'], { tight: true })) + fld('UVI 실측', ti(base + 'env.uvi', '예: 3.5', { mode: 'decimal' })) + '</div>';
+    } else if (sp.id === 'leopard') {
+      h += '<div class="grid2" style="margin-top:10px">' + fld('습식 은신처', choiceGroup(base + 'env.hide', sp.care.hideOptions, { tight: true })) + fld('조명', choiceGroup(base + 'env.light', sp.care.lightOptions, { tight: true })) + '</div>';
+    } else {
+      h += '<div class="grid2" style="margin-top:10px">' + fld('분무 시각', ti(base + 'env.mistTime', '', { type: 'time' })) + fld('분무 횟수', unitin(base + 'env.mistCount', '회', '예: 1', { mode: 'numeric' })) + '</div>';
+      h += fld('분무 점검', multiGroup(base + 'env.mist', sp.care.mistChecks, { tight: true }));
+    }
+    h += '</section>';
+
+    /* 02 급여와 음수 */
+    var fb = base + 'feed.';
+    h += '<section class="card"><div class="sec-h"><span class="no">02</span><h3>급여와 음수 관리</h3></div>';
+    h += '<div class="grid2">' + fld('급여 시각', ti(fb + 'time', '', { type: 'time' })) + fld('급여 상태', choiceGroup(fb + 'status', [{ v: 'done', l: '급여함' }, { v: 'none', l: '급여 예정 없음' }, { v: 'hold', l: '보류' }], { tight: true })) + '</div>';
+    h += fld('사유', ti(fb + 'reason', '보류·미급여 사유'));
+    if (sp.id === 'bearded') {
+      h += '<div class="grid2">' + fld('채소 종류', ti(fb + 'vegKind', '예: 치커리 · 로메인 · 청경채'), 'span2') + fld('제공량', unitin(fb + 'vegOffered', 'g', '제공', { mode: 'decimal' })) + fld('섭취량', unitin(fb + 'vegEaten', 'g', '섭취', { mode: 'decimal' })) + '</div>';
+      h += boolBtn(fb + 'vegUnknown', '섭취량 미확인');
+    } else if (sp.id === 'leopard') {
+      h += '<div class="grid2">' + fld('먹이 곤충 — 종류와 크기', ti(fb + 'insectKind', '예: 귀뚜라미 4령')) + fld('급여 방법', ti(fb + 'insectMethod', '예: 핀셋 급여')) + '</div>';
+    } else {
+      h += '<div class="grid2">' + fld('전용 사료 — 제품명', ti(fb + 'formulaName', '예: 완전배합 사료')) + fld('분말 대 물', unitin(fb + 'formulaRatio', '대', '예: 1:2')) + fld('제공량', unitin(fb + 'formulaOffered', 'g', '제공', { mode: 'decimal' })) + '</div>';
+    }
+    h += '<div class="divider"></div>';
+    h += '<div class="grid2">' + fld('곤충 — 제공', unitin(fb + 'insectGiven', '마리', '제공', { mode: 'numeric' })) + fld('곤충 — 섭취', unitin(fb + 'insectEaten', '마리', '섭취', { mode: 'numeric' })) + fld('곤충 — 회수', unitin(fb + 'insectReturned', '마리', '회수', { mode: 'numeric' })) + fld('회수 시각', ti(fb + 'insectReturnTime', '', { type: 'time' })) + '</div>';
+    h += '<div class="opts tight" style="margin-top:6px">' + boolBtn(fb + 'insectNone', '곤충 해당 없음') + '</div>';
+    if (sp.id === 'crested') {
+      h += '<div class="divider"></div><div class="grid2">' + fld('사료 섭취량', unitin(fb + 'formulaEaten', 'g', '섭취', { mode: 'decimal' })) + fld('잔식 회수', ti(fb + 'leftoverTime', '', { type: 'time' })) + '</div>';
+      h += '<div class="opts tight">' + boolBtn(fb + 'traceOnly', '흔적만 확인') + boolBtn(fb + 'unknown', '먹은 양 미확인') + '</div>';
+    }
+    h += '<div class="divider"></div>';
+    h += fld('보충제 — 제품명과 사용량', ti(fb + 'supp', '예: 칼슘 D3 소량'));
+    h += '<div class="opts tight">' + boolBtn(fb + 'suppNone', '보충제 사용 안 함') + '</div>';
+    h += '<div class="divider"></div>';
+    h += '<div class="grid2">' + fld('물 교체', ti(fb + 'waterTime', '', { type: 'time' })) + '</div>';
+    h += '<div class="opts tight">' + boolBtn(fb + 'waterObs', '음수 관찰') + boolBtn(fb + 'waterUnknown', '음수 미확인') + boolBtn(fb + 'dishWash', '식기 세척') + boolBtn(fb + 'leftoverRemove', '잔식 제거') + '</div>';
+    h += '</section>';
+
+    /* 03 건강 상태와 행동 */
+    var hb = base + 'health.';
+    h += '<section class="card"><div class="sec-h"><span class="no">03</span><h3>건강 상태와 행동</h3></div>';
+    h += '<div class="opts tight">' + boolBtn(hb + 'poopSeen', '배변 확인') + boolBtn(hb + 'poopMissed', '미관찰') + '</div>';
+    h += '<div class="grid2" style="margin-top:8px">' + fld('배변 확인 시각', ti(hb + 'poopTime', '', { type: 'time' })) + fld('마지막 확인', ti(hb + 'poopLastDate', '', { type: 'date' })) + fld('변과 요산 상태', ti(hb + 'poopNote', '예: 정상 · 요산 흰색'), 'span2') + '</div>';
+    h += '<div class="grid2">' + fld('활력 / 외관', choiceGroup(hb + 'vitality', ['평소와 같음', '감소', '기타'], { tight: true })) + fld('탈피', choiceGroup(hb + 'molt', ['없음', '진행 중', '잔여물'], { tight: true })) + '</div>';
+    sp.care.observe.forEach(function (o) {
+      if (o.type === 'multi') h += fld(esc(o.label), multiGroup(hb + o.key, o.options, { tight: true }));
+      else if (o.type === 'single') h += fld(esc(o.label), choiceGroup(hb + o.key, o.options, { tight: true }));
+      else h += fld(esc(o.label), ti(hb + o.key, o.ph || ''));
+    });
+    h += fld('마감 점검', multiGroup(hb + 'close', CM.closeChecks, { tight: true }));
+    h += '</section>';
+
+    /* 04 특이사항과 인계 */
+    var ho = base + 'handover.';
+    h += '<section class="card"><div class="sec-h"><span class="no">04</span><h3>특이사항과 인계</h3></div>';
+    h += '<div class="grid2">' + fld('발견 / 조치', choiceGroup(ho + 'finding', [{ v: 'none', l: '특이사항 없음' }, { v: 'issue', l: '이상 발견' }], { tight: true })) + fld('발견 시각', ti(ho + 'issueTime', '', { type: 'time' })) + '</div>';
+    h += fld('관찰 내용과 조치 결과', ta(ho + 'issueNote', '예: 식욕 감소 → 온도 확인 후 보호자 안내', { rows: 2 }));
+    h += '<div class="grid2">' + fld('보호자 안내 시각', ti(ho + 'notifyTime', '', { type: 'time' })) + fld('연락 방법', multiGroup(ho + 'notifyVia', CM.notifyVia, { tight: true })) + '</div>';
+    h += fld('전달 내용과 답변', ta(ho + 'notifyNote', '보호자에게 전달한 내용과 답변', { rows: 2 }));
+    h += '<div class="grid2">' + fld('다음 급여', ti(ho + 'nextFeed', '예: 12/27 저녁')) + fld('재확인 시각', ti(ho + 'recheckTime', '', { type: 'time' })) + fld('인계할 사항', ti(ho + 'passNote', '예: 물 교체 완료'), 'span2') + '</div>';
+    h += '<div class="grid2">' + fld('기록자', ti(ho + 'recorder', '기록자')) + fld('인수자', ti(ho + 'receiver', '인수자')) + fld('인계 시각', ti(ho + 'passTime', '', { type: 'time' })) + '</div>';
+    h += '<div class="note">' + esc(CM.sheetFoot) + '</div>';
+    h += '</section>';
+    return h;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 환경관리 가이드                                                     */
+  /* ------------------------------------------------------------------ */
+  function envCardHTML(sp) {
+    var e = sp.env;
+    var h = '<div class="envcard"><div class="env-hd">' +
+      '<div class="mk"><img src="../../assets/gk_lime_t.png" alt="GECKODONIA"><span>GECKODONIA</span></div>' +
+      '<div class="t"><h3>' + esc(e.title) + '</h3><p><i>' + esc(sp.latin) + '</i> · ' + esc(e.basedOn) + '</p></div>';
+    if (e.headline) h += '<div class="light"><span>' + envIcon('sun') + esc(e.headline.label) + '</span><b>' + esc(e.headline.value) + '</b><small>' + esc(e.headline.sub) + '</small></div>';
+    h += '</div><div class="envcard-in"><div class="env-tiles">';
+    e.tiles.forEach(function (t) {
+      var wide = String(t.v).length > 4;
+      h += '<div class="env-tile ' + t.tone + '"><div class="k">' + esc(t.k) + '</div><div class="v' + (wide ? ' wide' : '') + '">' + esc(t.v) + (t.unit ? '<small>' + esc(t.unit) + '</small>' : '') + '</div><div class="s">' + esc(t.sub) + '</div></div>';
+    });
+    h += '</div><div class="env-rows">';
+    e.rows.forEach(function (r) {
+      h += '<div class="env-row"><span class="ic">' + envIcon(r.icon) + '</span><span class="lb">' + esc(r.label) + '</span><span class="vv">' + esc(r.v) + '</span><span class="nt">' + esc(r.note) + '</span></div>';
+    });
+    h += '</div>';
+    if (e.callout) h += '<div class="env-callout"><span class="ic">' + envIcon('focus') + '</span><div><b>' + esc(e.callout.title) + '</b><p>' + esc(e.callout.body) + '</p></div></div>';
+    h += '<div class="env-foot">';
+    e.footer.forEach(function (f) { h += '<div>' + envIcon('check') + '<span>' + esc(f) + '</span></div>'; });
+    h += '</div><div class="envsrc">관리 기준 · ' + esc(e.sources.join(' · ')) + '</div></div></div>';
+    return h;
+  }
+
+  function envIcon(name) {
+    var p = {
+      drop: '<path d="M12 2.8s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>',
+      moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+      focus: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.2"/>',
+      check: '<path d="M9 11l3 3 7-7"/><rect x="3.5" y="4" width="17" height="17" rx="3"/>',
+      therm: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (p[name] || p.check) + '</svg>';
+  }
+
+  function renderEnv() {
+    var sp = SP[state.envSpecies] || SP.bearded;
+    var h = '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · ENVIRONMENT</div>' +
+      '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>종별 환경관리 가이드</h2><span class="sp"></span>' +
+      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="env">미리보기</button><button type="button" class="btn btn-lime btn-sm" data-act="print" data-kind="env">🖨 A5 가로 인쇄</button></div>' +
+      '<p>사육장에 붙여 두는 종별 기준표입니다. A5 가로 1장에 맞춰 출력됩니다.</p></div>';
+    h += '<div class="fchips" style="margin-bottom:12px">' + ORDER.map(function (id) {
+      var s = SP[id];
+      return '<button type="button" class="chip' + (state.envSpecies === id ? ' on' : '') + '" data-act="envsp" data-id="' + id + '"><i class="dot" style="--c:' + s.accent + '"></i>' + esc(s.name) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="envgridcards">' + envCardHTML(sp) + '</div>';
+    h += '<p class="note">수치는 게코도니아 호텔링 원본 서식과 RSPCA 사육환경 안내 기준의 참고값입니다. 개체 건강 상태에 따라 수의사가 정한 조건이 우선합니다.</p>';
+    $('envWrap').innerHTML = h;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 전자서명 패드                                                       */
+  /* ------------------------------------------------------------------ */
+  function initSigs(root) {
+    var pads = root.querySelectorAll('.sigpad'); if (!pads.length) return;
+    var b = cur(); if (!b) return;
+    Array.prototype.forEach.call(pads, function (pad) {
+      var canvas = pad.querySelector('canvas'); if (!canvas) return;
+      var path = pad.getAttribute('data-sig');
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var rect = canvas.getBoundingClientRect();
+      var w = Math.max(1, Math.round(rect.width)), hgt = Math.max(1, Math.round(rect.height));
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr);
+      var ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111';
+      var data = getP(b, path) || '';
+      if (data) {
+        var img = new Image();
+        img.onload = function () { ctx.drawImage(img, 0, 0, w, hgt); };
+        img.src = data;
+        pad.classList.add('has');
+      }
+      var drawing = false, last = null;
+      function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+      canvas.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); drawing = true; last = pos(e);
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fill();
+        pad.classList.add('has');
+      });
+      canvas.addEventListener('pointermove', function (e) {
+        if (!drawing) return; e.preventDefault();
+        var p = pos(e);
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p;
+      });
+      function end() {
+        if (!drawing) return; drawing = false;
+        try { setP(b, path, canvas.toDataURL('image/png')); saveSoon(); } catch (err) {}
+      }
+      canvas.addEventListener('pointerup', end);
+      canvas.addEventListener('pointercancel', end);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 문서 렌더                                                           */
+  /* ------------------------------------------------------------------ */
+  function renderDoc(tab, b) {
+    var wrapEl = $(tab === 'contract' ? 'contractWrap' : tab === 'plan' ? 'planWrap' : 'careWrap');
+    if (!wrapEl) return;
+    if (!b) {
+      wrapEl.innerHTML = '<div class="empty" style="margin-top:14px"><b>호텔링 기록이 없습니다</b>새 호텔링을 등록해 주세요.<div style="margin-top:12px"><button type="button" class="btn btn-lime" data-act="new">＋ 새 호텔링 등록</button></div></div>';
+      return;
+    }
+    ensureBooking(b);
+    var html = pillsHTML();
+    if (tab === 'contract') html += renderContract(b);
+    else if (tab === 'plan') html += renderPlan(b);
+    else html += renderCare(b);
+    wrapEl.innerHTML = html;
+    if (tab === 'contract') { initSigs(wrapEl); updateDerived(); }
+    updatePrintBar();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 이벤트                                                              */
+  /* ------------------------------------------------------------------ */
+  function onInput(e) {
+    var t = e.target; if (!t || !t.dataset || !t.dataset.b) return;
+    var b = cur(); if (!b) return;
+    setP(b, t.dataset.b, t.value);
+    saveSoon();
+    if (state.tab === 'contract') updateDerived();
+  }
+
+  function normalizeStay(b, path) {
+    var s = b.stay;
+    if (!s.checkinDate) return;
+    if (path === 'stay.checkinDate') {
+      s.billingStartDate = addDays(s.checkinDate, s.checkMode === 'same' ? 0 : 1);
+      if (!s.checkoutDate || s.checkoutDate <= s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 3);
+    } else if (path === 'stay.billingStartDate') {
+      if (s.checkoutDate && s.checkoutDate <= s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 1);
+    } else if (path === 'stay.checkoutDate') {
+      var bs = billingStart(b);
+      if (bs && s.checkoutDate && s.checkoutDate <= bs) { s.checkoutDate = addDays(bs, 1); toast('퇴실일을 과금 시작 다음 날로 맞췄어요', 'ok'); }
+    }
+  }
+
+  function onSpeciesChange(b, id) {
+    var sp = SP[id]; if (!sp) return;
+    Object.keys(b.care).forEach(function (d) {
+      var c = b.care[d]; if (!c || !c.health) return;
+      sp.care.observe.forEach(function (o) { c.health[o.key] = o.type === 'multi' ? [] : ''; });
+    });
+  }
+
+  function onChange(e) {
+    var t = e.target; if (!t || !t.dataset || !t.dataset.b) return;
+    var b = cur(); if (!b) return;
+    var path = t.dataset.b, v = t.value;
+    setP(b, path, v);
+    if (path === 'species') {
+      onSpeciesChange(b, v);
+      ensureBooking(b); saveSoon(); renderDoc(state.tab, b);
+      toast(SP[v].name + ' 서식으로 바꿨어요', 'ok');
+      return;
+    }
+    if (path === 'stay.checkinDate' || path === 'stay.checkoutDate' || path === 'stay.billingStartDate') {
+      normalizeStay(b, path); ensureBooking(b); saveSoon(); renderDoc(state.tab, b);
+      return;
+    }
+    if (path === 'contract.sign.actualOutDate') { ensureBooking(b); saveSoon(); renderDoc(state.tab, b); return; }
+    saveSoon();
+    if (state.tab === 'contract') updateDerived();
+  }
+
+  function onChoice(el) {
+    var b = cur(); if (!b) return;
+    var path = el.dataset.choice, val = el.dataset.val;
+    var group = el.parentElement;
+    if (group) Array.prototype.forEach.call(group.children, function (c) { if (c.dataset && c.dataset.choice === path) c.classList.toggle('on', c === el); });
+    setP(b, path, val);
+    if (path === 'stay.checkMode') {
+      var s = b.stay; if (s.checkinDate) s.billingStartDate = addDays(s.checkinDate, val === 'same' ? 0 : 1);
+      ensureBooking(b); saveSoon(); renderDoc(state.tab, b);
+      return;
+    }
+    saveSoon();
+    if (state.tab === 'contract') updateDerived();
+  }
+
+  function onMulti(el) {
+    var b = cur(); if (!b) return;
+    var path = el.dataset.multi, val = el.dataset.val;
+    var arr = getP(b, path); if (!Array.isArray(arr)) arr = [];
+    var i = arr.indexOf(val);
+    if (i >= 0) arr.splice(i, 1); else arr.push(val);
+    setP(b, path, arr);
+    el.classList.toggle('on', i < 0);
+    saveSoon();
+  }
+
+  function onBool(el) {
+    var b = cur(); if (!b) return;
+    var path = el.dataset.bool;
+    var nv = !getP(b, path);
+    setP(b, path, nv);
+    el.classList.toggle('on', nv);
+    saveSoon();
+  }
+
+  function deleteBooking(b) {
+    state.store.bookings = state.store.bookings.filter(function (x) { return x.id !== b.id; });
+    state.selectedId = ''; pickDefaultBooking();
+    writeStoreNow(); saveUI(); switchTab('list');
+    toast('삭제했습니다');
+  }
+
+  function onAct(el) {
+    var act = el.dataset.act; var b = cur();
+    if (act === 'new') { openSheet(); return; }
+    if (act === 'open') {
+      state.selectedId = el.dataset.id; var x = cur();
+      if (x) { state.envSpecies = x.species; ensureCareDate(x); }
+      saveUI(); switchTab('contract'); return;
+    }
+    if (act === 'pick') {
+      state.selectedId = el.dataset.id; var y = cur();
+      if (y) { state.envSpecies = y.species; ensureCareDate(y); }
+      saveUI();
+      if (state.tab === 'list') renderList();
+      else if (state.tab === 'env') renderEnv();
+      else renderDoc(state.tab, y);
+      return;
+    }
+    if (act === 'day') { state.careDate = el.dataset.date; renderDoc('care', cur()); return; }
+    if (act === 'print') { doPrint(el.dataset.kind); return; }
+    if (act === 'preview') { openPreview(el.dataset.kind); return; }
+    if (act === 'printNow') { window.print(); return; }
+    if (act === 'closePreview') { closePreview(); return; }
+    if (act === 'toggleDone') {
+      if (!b) return;
+      b.closed = !b.closed; b.closedAt = b.closed ? new Date().toISOString() : '';
+      writeStoreNow(); toast(b.closed ? '완료 처리했습니다' : '완료를 해제했습니다', 'ok'); renderAll(); return;
+    }
+    if (act === 'resetHost') {
+      if (!b) return;
+      b.contract.host = defaultHost(); saveSoon(); renderDoc('contract', b);
+      toast('게코도니아 기본값으로 되돌렸어요', 'ok'); return;
+    }
+    if (act === 'delete') {
+      if (!b) return;
+      if (confirm('이 호텔링 기록을 삭제할까요? 되돌릴 수 없습니다.')) deleteBooking(b);
+      return;
+    }
+    if (act === 'sigclear') {
+      if (!b) return;
+      var p = el.dataset.sig; setP(b, p, '');
+      var box = el.closest('.sigbox'); var pad = box && box.querySelector('.sigpad');
+      if (pad) {
+        var c = pad.querySelector('canvas');
+        if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+        pad.classList.remove('has');
+      }
+      saveSoon(); return;
+    }
+    if (act === 'envsp') { state.envSpecies = el.dataset.id; saveUI(); renderEnv(); updatePrintBar(); return; }
+    if (act === 'spfilter') { state.spFilter = el.dataset.id; saveUI(); renderList(); return; }
+    if (act === 'stfilter') { state.stFilter = el.dataset.id; saveUI(); renderList(); return; }
+    if (act === 'export') { exportJSON(); return; }
+    if (act === 'import') { var f = $('importFile'); if (f) { f.value = ''; f.click(); } return; }
+  }
+
+  function exportJSON() {
+    var data = { app: 'geckodonia-hoteling', v: STORE_VER, exportedAt: new Date().toISOString(), bookings: state.store.bookings };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'), d = new Date();
+    var name = 'geckodonia-hoteling-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+    toast('JSON 백업 파일을 저장했습니다', 'ok');
+  }
+
+  function importJSONFile(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var j = JSON.parse(String(r.result));
+        var arr = Array.isArray(j) ? j : (j && Array.isArray(j.bookings) ? j.bookings : null);
+        if (!arr) { toast('호텔링 백업 파일이 아닙니다.', 'err'); return; }
+        if (!confirm('현재 저장된 호텔링 ' + state.store.bookings.length + '건을 백업 파일의 ' + arr.length + '건으로 바꿀까요?')) return;
+        var clean = arr.filter(function (x) { return x && x.id && x.species && SP[x.species]; });
+        clean.forEach(function (x) { ensureBooking(x); });
+        state.store = { v: STORE_VER, createdAt: new Date().toISOString(), bookings: clean };
+        state.selectedId = ''; pickDefaultBooking(); writeStoreNow(); saveUI(); renderAll();
+        toast(clean.length + '건을 불러왔습니다', 'ok');
+      } catch (e) { toast('파일을 읽지 못했습니다: ' + e.message, 'err'); }
+    };
+    r.readAsText(file);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 새 호텔링 등록 시트                                                 */
+  /* ------------------------------------------------------------------ */
+  var nb = { species: 'bearded', checkin: '', checkout: '', checkMode: 'free', service: 'general', checkoutTouched: false };
+
+  function nbBillingStart() { return nb.checkin ? addDays(nb.checkin, nb.checkMode === 'free' ? 1 : 0) : ''; }
+  function nbDays() { var bs = nbBillingStart(); var d = diffDays(bs, nb.checkout); return d > 0 ? d : 0; }
+
+  function renderNb() {
+    $('nbSpecies').innerHTML = ORDER.map(function (id) { var s = SP[id]; return '<button type="button" class="opt' + (nb.species === id ? ' on' : '') + '" data-nb="species" data-val="' + id + '">' + esc(s.name) + '</button>'; }).join('');
+    $('nbFree').innerHTML = '<button type="button" class="opt' + (nb.checkMode === 'free' ? ' on' : '') + '" data-nb="checkMode" data-val="free">전날 무료 입실</button><button type="button" class="opt' + (nb.checkMode === 'same' ? ' on' : '') + '" data-nb="checkMode" data-val="same">예약일 입실</button>';
+    $('nbService').innerHTML = '<button type="button" class="opt' + (nb.service === 'general' ? ' on' : '') + '" data-nb="service" data-val="general">일반 호텔링 · 1일 ' + fmtN(SP.bearded.rates.general) + '원</button><button type="button" class="opt' + (nb.service === 'special' ? ' on' : '') + '" data-nb="service" data-val="special">특별 돌봄 · 1일 ' + fmtN(SP.bearded.rates.special) + '원</button>';
+    $('nbCheckin').value = nb.checkin; $('nbCheckout').value = nb.checkout;
+    var sp = SP[nb.species], days = nbDays(), rate = sp.rates[nb.service], bs = nbBillingStart();
+    var lines = (nb.checkMode === 'free' && nb.checkin) ? esc(fmtKo(nb.checkin)) + '은 <b>무료 입실</b>입니다. ' + (bs ? esc(fmtKo(bs)) + '부터 과금합니다.' : '') : '입실일부터 과금합니다.';
+    $('nbCalc').innerHTML = '<div class="lines">' + lines + '</div>' +
+      '<div class="row"><span>' + esc(sp.name) + ' · ' + (nb.service === 'special' ? '특별 돌봄' : '일반 호텔링') + '</span><b>' + days + '일분</b></div>' +
+      '<div class="row total"><span>선결제 예정</span><b>' + (days > 0 ? fmtN(days * rate) + '원' : '퇴실일을 정해 주세요') + '</b></div>';
+  }
+
+  function openSheet() {
+    var t = todayStr();
+    nb.species = 'bearded'; nb.checkin = t; nb.checkMode = 'free'; nb.service = 'general'; nb.checkoutTouched = false;
+    nb.checkout = addDays(nbBillingStart(), 3);
+    $('nbName').value = ''; $('nbPhone').value = ''; $('nbPet').value = ''; $('nbWeight').value = '';
+    renderNb();
+    $('sheetBg').classList.add('on'); $('sheet').classList.add('on');
+    setTimeout(function () { try { $('nbName').focus(); } catch (e) {} }, 260);
+  }
+  function closeSheet() { $('sheetBg').classList.remove('on'); $('sheet').classList.remove('on'); }
+
+  function saveNewBooking() {
+    var checkin = nb.checkin, checkout = nb.checkout;
+    if (!checkin || !checkout) { toast('입실일과 퇴실일을 정해 주세요', 'err'); return; }
+    var bs = addDays(checkin, nb.checkMode === 'free' ? 1 : 0);
+    if (diffDays(bs, checkout) < 1) { toast('퇴실일은 과금 시작일 다음 날 이후여야 합니다', 'err'); return; }
+    var b = createBooking({
+      species: nb.species,
+      guardian: { name: $('nbName').value.trim(), phone: $('nbPhone').value.trim() },
+      pet: { name: $('nbPet').value.trim(), weight: digits($('nbWeight').value) },
+      stay: { checkinDate: checkin, checkoutDate: checkout, checkMode: nb.checkMode, billingStartDate: bs, service: nb.service }
+    });
+    b.contract.sign.date = todayStr();
+    state.store.bookings.push(b);
+    state.selectedId = b.id; state.envSpecies = b.species; ensureCareDate(b);
+    writeStoreNow(); saveUI(); closeSheet();
+    if (state.tab === 'list' || state.tab === 'env') switchTab('contract'); else { saveUI(); switchTab('contract'); }
+    toast('새 호텔링을 등록했습니다', 'ok');
+  }
+
+  function bindStaticEvents() {
+    $('gateLocal').addEventListener('click', function () { state.user = null; state.localMode = true; startApp(); });
+    $('tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-tab]'); if (b) switchTab(b.dataset.tab);
+    });
+    document.addEventListener('input', onInput);
+    document.addEventListener('change', onChange);
+    document.addEventListener('click', function (e) {
+      var t = e.target; if (!t || !t.closest) return;
+      var ch = t.closest('[data-choice]'); if (ch) { onChoice(ch); return; }
+      var mb = t.closest('[data-multi]'); if (mb) { onMulti(mb); return; }
+      var bl = t.closest('[data-bool]'); if (bl) { onBool(bl); return; }
+      var act = t.closest('[data-act]'); if (act) { onAct(act); return; }
+      var nbb = t.closest('[data-nb]'); if (nbb) {
+        var k = nbb.getAttribute('data-nb');
+        nb[k] = nbb.getAttribute('data-val');
+        if (k === 'checkin' || k === 'checkMode') { if (!nb.checkoutTouched) nb.checkout = addDays(nbBillingStart(), 3); }
+        renderNb(); return;
+      }
+    });
+    $('nbCheckin').addEventListener('change', function () {
+      nb.checkin = this.value;
+      if (!nb.checkoutTouched) nb.checkout = addDays(nbBillingStart(), 3);
+      renderNb();
+    });
+    $('nbCheckout').addEventListener('change', function () { nb.checkout = this.value; nb.checkoutTouched = true; renderNb(); });
+    $('nbSave').addEventListener('click', saveNewBooking);
+    $('nbCancel').addEventListener('click', closeSheet);
+    $('nbClose').addEventListener('click', closeSheet);
+    $('sheetBg').addEventListener('click', closeSheet);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('sheet').classList.contains('on')) closeSheet(); else if ($('printRoot').classList.contains('preview')) closePreview(); } });
+  }
+
+  /* ================================================================== */
+  /* 인쇄 (라이트 톤 · A4/A5 자동 용지 규격)                              */
+  /* ================================================================== */
+  var lastPrintKind = '';
+
+  function pv(v, minw) {
+    var s = (v == null || v === '') ? '&nbsp;' : esc(v);
+    return '<span class="kw"' + (minw ? ' style="min-width:' + minw + '"' : '') + '>' + s + '</span>';
+  }
+  function pck(label, on) { return '<span class="ck' + (on ? ' on' : '') + '">' + (on ? '☑' : '☐') + ' ' + esc(label) + '</span>'; }
+  function pSingle(options, curVal) {
+    var arr = Array.isArray(curVal) ? curVal.slice() : (curVal == null || curVal === '' ? [] : [curVal]);
+    return optList(options).map(function (x) { var on = arr.indexOf(x.v) >= 0; return pck(x.l, on); }).join('');
+  }
+  function dtKw(date, time) {
+    var t = date ? (fmtKo(date) + ' ' + (time || '시 분')) : '년      월      일          시        분';
+    return pv(t, '44mm');
+  }
+  function pFld(label, inner) { return '<div class="pfld"><i>' + esc(label) + '</i>' + inner + '</div>'; }
+
+  function pHead(title, meta) {
+    return '<div class="ph-in"><img src="../../assets/gk_black_t.png" alt="GECKODONIA">' +
+      '<div class="bn"><b>GECKODONIA IN 펫코도니아 파충류센터</b><span>(주)게코도니아 · 서울특별시 강남구 언주로 627, 6층 (논현동)</span></div>' +
+      '<div class="mt"><b>' + esc(title) + '</b>' + esc(meta || '') + '</div></div>';
+  }
+  function pFoot(left, right) {
+    return '<div class="pfoot"><span>' + esc(left) + '</span><span><b>GECKODONIA HOTELING</b> · ' + esc(right || '') + '</span></div>';
+  }
+  function psig(roleLabel, who, sig) {
+    return '<div class="psig"><div class="sl"><span>' + esc(roleLabel) + '</span><b>' + esc(who || '') + '</b></div>' +
+      '<div class="simg">' + (sig ? '<img src="' + sig + '" alt="서명">' : '<span class="blank"></span>') + '</div>' +
+      '<div class="sd"><span>' + (who ? esc(who) : '성명') + '</span><span>(서명)</span></div></div>';
+  }
+  function psigMini(who, sig) {
+    return '<div style="min-height:11mm;display:flex;flex-direction:column;justify-content:flex-end;gap:0.6mm">' +
+      (sig ? '<img src="' + sig + '" alt="서명" style="max-height:9.5mm;max-width:100%;align-self:flex-start">' : '<span style="display:block;width:100%;height:6mm;border-bottom:0.8px solid #666"></span>') +
+      '<div style="line-height:1.3">' + pv(who || '', '22mm') + ' <span style="font-size:6.4pt;color:#666">(서명)</span></div></div>';
+  }
+
+  /* ---------------- 1. 위탁계약서 (A4 세로 2장) ---------------- */
+  function printContractSheets(b) {
+    var sp = spOf(b), c = b.contract, host = c.host || CENTER_DEFAULT, s = b.stay;
+    var sg = c.sign || {}, pay = c.payment || {}, em = c.emergency || {}, in4 = c.intake || {};
+    var n = billingDays(b), rate = rateOf(b), pre = prepaidOf(b), bs = billingStart(b);
+    var mode = s.checkMode === 'same' ? 'same' : 'free';
+    var addr = host.address || CENTER_DEFAULT.address;
+    var phone = host.phone ? ' · 전화 ' + host.phone : '';
+
+    /* -------- 1쪽 : 01 ~ 03 -------- */
+    var p1 = '<div class="psheet a4"><div class="pin">';
+    p1 += pHead('파충류 호텔링 위탁계약서', '계약일 ' + (sg.date ? fmtKo(sg.date) : '—') + ' · 1 / 2');
+    p1 += '<div class="ptitle"><h2>파충류 호텔링 위탁계약서 <em>· ' + esc(sp.name) + '</em></h2>' +
+      '<p>보호자는 아래 개체를 맡기고, 수탁자는 합의한 기간과 방법에 따라 개체를 안전하게 돌봅니다.</p></div>';
+
+    /* 01 */
+    p1 += '<div class="psec"><div class="psec-h"><span class="no">01</span><h3>계약 당사자와 위탁 개체</h3></div><table class="ptable">';
+    p1 += '<tr><th class="kh">수탁자 상호</th><td>' + esc(host.brand || CENTER_DEFAULT.brand) + (host.corp ? ' <span style="font-size:7pt;color:#444">' + esc(host.corp) + '</span>' : '') + '</td><th class="kh">전화번호</th><td>' + pv(host.phone || '') + '</td></tr>';
+    p1 += '<tr><th class="kh">영업장 주소</th><td colspan="3">' + esc(addr) + '</td></tr>';
+    p1 += '<tr><th class="kh">위탁업 허가</th><td colspan="3">야생동물 위탁관리업 허가번호 ' + pv(host.permitNo || '', '66mm') + ' &nbsp; ' + pck('허가 대상 외', !!host.permitExempt) + '</td></tr>';
+    p1 += '<tr><th class="kh">보호자 성명</th><td>' + pv(b.guardian.name, '40mm') + '</td><th class="kh">휴대전화</th><td>' + pv(b.guardian.phone, '36mm') + '</td></tr>';
+    p1 += '<tr><th class="kh">종 / 품종</th><td>' + esc(sp.name) + ' / ' + pv(b.pet.breed, '28mm') + '</td><th class="kh">이름 / 나이</th><td>' + pv(b.pet.name, '24mm') + ' / ' + pv(b.pet.age ? (b.pet.age + ' ' + (b.pet.ageUnit || '')) : '', '18mm') + '</td></tr>';
+    p1 += '<tr><th class="kh">색상 / 모프</th><td>' + pv(b.pet.morph, '40mm') + '</td><th class="kh">성별 / 체중</th><td>' + pSingle(['수', '암', '미상'], b.pet.sex) + ' ' + pv(b.pet.weight, '12mm') + ' g</td></tr>';
+    if (sp.id === 'leopard') {
+      p1 += '<tr><th class="kh">입실 시 외관 — 꼬리</th><td colspan="3">' + pSingle(sp.contract01.tailOptions, b.pet.tail) + '</td></tr>';
+      p1 += '<tr><th class="kh">눈 주변·발가락</th><td colspan="3">' + pv(b.pet.notes, '145mm') + ' <span style="font-size:7pt;color:#555">(탈피 잔여물, 상처 등)</span></td></tr>';
+    } else if (sp.id === 'crested') {
+      p1 += '<tr><th class="kh">입실 시 외관 — 꼬리</th><td colspan="3">' + pSingle(sp.contract01.tailOptions, b.pet.tail) + ' &nbsp; <b style="font-size:7.6pt">발가락 부착력</b> ' + pSingle(sp.contract01.gripOptions, b.pet.grip) + '</td></tr>';
+      p1 += '<tr><th class="kh">피부·발가락</th><td colspan="3">' + pv(b.pet.notes, '145mm') + ' <span style="font-size:7pt;color:#555">(탈피 잔여물, 상처 등)</span></td></tr>';
+    } else {
+      p1 += '<tr><th class="kh">특이사항</th><td colspan="3">' + pv(b.pet.notes, '145mm') + ' <span style="font-size:7pt;color:#555">(외관상 특징, 기존 상처 등)</span></td></tr>';
+    }
+    p1 += '</table></div>';
+
+    /* 02 */
+    p1 += '<div class="psec"><div class="psec-h"><span class="no">02</span><h3>입실과 과금 시작</h3></div>';
+    p1 += '<div class="pnote">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약일부터 계산합니다.</div>';
+    p1 += '<table class="ptable"><tr><th class="kh">입실 예정</th><td>' + dtKw(s.checkinDate, s.checkinTime) + '</td><th class="kh">퇴실 예정</th><td>' + dtKw(s.checkoutDate, s.checkoutTime) + '</td></tr>';
+    p1 += '<tr><th class="kh">예약 시작</th><td>' + dtKw(bs, s.billingStartTime) + ' ' + pck('전날 무료 입실', mode === 'free') + pck('예약일 입실', mode === 'same') + '</td>' +
+      '<th class="kh">선결제 종료</th><td>' + pv(s.checkoutDate ? fmtKo(s.checkoutDate) + ' ' + (s.checkoutTime || '시 분') + '까지' : '', '38mm') + ' <span style="font-size:7pt;color:#555">이 시각을 넘기면 초과 요금 적용</span></td></tr></table>';
+    if (mode === 'free' && s.checkinDate && bs && bs > s.checkinDate) {
+      p1 += '<div class="pnote">무료 입실 &nbsp;— &nbsp;' + esc(fmtKo(s.checkinDate)) + '은 무료입니다. 예약 시작일인 ' + esc(fmtKo(bs)) + ' ' + esc(s.billingStartTime || '') + '부터 과금합니다.</div>';
+    }
+    if (s.checkoutDate) {
+      p1 += '<div class="pnote">' + n + '일분 종료 &nbsp;— &nbsp;' + esc(fmtKo(s.checkoutDate)) + ' ' + esc(s.checkoutTime || '시 분') + '까지 · 이 시각까지 퇴실하면 초과 요금은 없습니다.</div>';
+    }
+    p1 += '</div>';
+
+    /* 03 */
+    p1 += '<div class="psec"><div class="psec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div><table class="ptable">';
+    p1 += '<tr><td style="width:50%">' + pck('일반 호텔링', s.service !== 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.general) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.general) + '</span></td>' +
+      '<td>' + pck('특별 돌봄', s.service === 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.special) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.special) + '</span></td></tr></table>';
+    p1 += '<div class="pcalc"><span>선결제 금액</span><span>' + n + '일분 × ' + fmtN(rate) + '원 =</span><b>' + fmtN(pre) + '원</b></div>';
+    p1 += '<table class="ptable" style="margin-top:1.4mm"><tr><th class="kh">결제 확인</th><td>' + pSingle([{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], pay.status || 'before') + ' 결제일 ' + pv(pay.paidDate ? fmtKo(pay.paidDate) : '년    월    일', '32mm') + ' 담당자 ' + pv(pay.staff, '24mm') + '</td></tr>';
+    p1 += '<tr><th class="kh">초과분 후정산</th><td>초과 1일당 위에서 선택한 요금을 적용합니다. ' + pv(c.overPolicy, '105mm') + '</td></tr></table>';
+    p1 += '<div class="pterms"><div class="t"><b>추가 결제</b>선결제 기간을 넘긴 경우 퇴실 시 초과분만 결제합니다. 1일 미만의 초과 요금은 입실 전에 합의하여 위 칸에 적습니다. 조기 퇴실 시 사용하지 않은 선결제액은 환불합니다.</div>' +
+      '<div class="t"><b>요금 변경</b>특별 돌봄으로 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div>' +
+      '<div class="t box"><b>별도 합의 사항</b> ' + pv(c.extraAgree, '148mm') + '</div></div>';
+    p1 += '</div>';
+    p1 += pFoot('게코도니아 파충류센터 · ' + addr + phone, '파충류 호텔링 위탁계약서 · 1 / 2');
+    p1 += '</div></div>';
+
+    /* -------- 2쪽 : 04 ~ 06 -------- */
+    var p2 = '<div class="psheet a4"><div class="pin">';
+    p2 += pHead('파충류 호텔링 위탁계약서 · 돌봄 약정과 인수 확인', esc(sp.name) + ' · ' + (b.pet.name || '개체명 미입력') + ' · 2 / 2');
+    p2 += '<div class="ptitle"><h2 style="font-size:12.5pt">돌봄 약정과 인수 확인 <em>· ' + esc(sp.name) + '</em></h2></div>';
+
+    /* 04 */
+    p2 += '<div class="psec" style="margin-top:1.8mm"><div class="psec-h"><span class="no">04</span><h3>입실 시 건강 상태와 관리 요청</h3></div><table class="ptable">';
+    p2 += '<tr><th class="kh">마지막 식사</th><td>' + dtKw(in4.lastMealDate, in4.lastMealTime) + '</td><th class="kh">마지막 배변</th><td>' + dtKw(in4.lastPoopDate, in4.lastPoopTime) + '</td></tr>';
+    p2 += '<tr><th class="kh">건강 상태</th><td colspan="3">' + pSingle([{ v: 'none', l: '특이사항 없음' }, { v: 'treat', l: '질환 또는 치료 이력 있음' }, { v: 'etc', l: '기타' }], in4.health) + '</td></tr>';
+    p2 += '<tr><th class="kh">증상 / 복약 이력</th><td colspan="3">' + pv(in4.symptom, '145mm') + '</td></tr>';
+    if (sp.id === 'bearded') {
+      p2 += '<tr><th class="kh">먹이 / 급여량</th><td colspan="3">' + pv(in4.food, '145mm') + '</td></tr>';
+      p2 += '<tr><th class="kh">온도 / UVB</th><td colspan="3">일광욕 지점 ' + pv(in4.tempBask, '10mm') + ' ℃ &nbsp; 서늘한 쪽 ' + pv(in4.tempCool, '10mm') + ' ℃ &nbsp; 평소 점등 시간 ' + pv(in4.lightHours, '26mm') + '</td></tr>';
+    } else if (sp.id === 'leopard') {
+      p2 += '<tr><th class="kh">생먹이</th><td colspan="3">종류와 크기 ' + pv(in4.foodKind, '48mm') + ' &nbsp; 1회 ' + pv(in4.per, '8mm') + ' 마리 &nbsp; 주 ' + pv(in4.perWeek, '8mm') + ' 회</td></tr>';
+      p2 += '<tr><th class="kh">보충제</th><td colspan="3">제품명 ' + pv(in4.suppName, '50mm') + ' &nbsp; 급여량과 주기 ' + pv(in4.suppNote, '48mm') + '</td></tr>';
+      p2 += '<tr><th class="kh">평소 사육환경</th><td colspan="3">따뜻한 쪽 ' + pv(in4.warmTemp, '10mm') + ' ℃ &nbsp; 서늘한 쪽 ' + pv(in4.coolTemp, '10mm') + ' ℃ &nbsp; 습식 은신처 ' + pSingle(['사용', '미사용'], in4.humidHide) + '</td></tr>';
+    } else {
+      p2 += '<tr><th class="kh">전용 사료</th><td colspan="3">제품명 ' + pv(in4.formulaName, '50mm') + ' &nbsp; 배합비(분말 대 물) ' + pv(in4.formulaRatio, '10mm') + ' 대</td></tr>';
+      p2 += '<tr><th class="kh">급여량 / 주기</th><td colspan="3">1회량 ' + pv(in4.feedAmount, '20mm') + ' &nbsp; 주 ' + pv(in4.feedWeek, '8mm') + ' 회 &nbsp; 생먹이 ' + pSingle(['안 줌', '급여'], in4.liveFood) + '</td></tr>';
+      p2 += '<tr><th class="kh">평소 사육환경</th><td colspan="3">낮 ' + pv(in4.dayTemp, '10mm') + ' ℃ &nbsp; 밤 ' + pv(in4.nightTemp, '10mm') + ' ℃ &nbsp; 습도 ' + pv(in4.humidity, '10mm') + ' % &nbsp; 분무 시각과 횟수 ' + pv(in4.mistNote, '38mm') + '</td></tr>';
+    }
+    p2 += '<tr><th class="kh">지참품 / 요청</th><td colspan="3">' + pv(in4.bring, '145mm') + '</td></tr>';
+    p2 += '</table></div>';
+
+    /* 05 */
+    p2 += '<div class="psec"><div class="psec-h"><span class="no">05</span><h3>위탁 중 관리와 이상 발생 시 조치</h3></div><div class="pterms">';
+    p2 += '<div class="t"><b>일상 관리</b>' + esc(sp.dailyCare) + '</div>';
+    p2 += '<div class="t"><b>건강 이상</b>' + esc(CM.care.health) + '</div>';
+    p2 += '<div class="t"><b>응급 상황</b>' + esc(CM.care.emergency) + '</div></div>';
+    p2 += '<table class="ptable" style="margin-top:1.4mm"><tr><th class="kh">희망 동물병원</th><td>' + pv(em.hospital, '70mm') + '</td><th class="kh">응급진료 한도</th><td>' + pv(em.limit ? fmtN(em.limit) : '', '24mm') + ' 원까지</td></tr></table>';
+    p2 += '<div class="pterms" style="margin-top:1.2mm">';
+    p2 += '<div class="t"><b>비용과 책임</b>' + esc(CM.care.cost) + '</div>';
+    p2 += '<div class="t"><b>기간 연장과 미인수</b>' + esc(CM.care.extend) + '</div>';
+    p2 += '<div class="t"><b>개인정보</b>' + esc(CM.care.privacy) + '</div></div></div>';
+
+    /* 06 */
+    var total = totalFeeOf(b), st = settleOf(b), tDays = totalDaysOf(b);
+    p2 += '<div class="psec"><div class="psec-h"><span class="no">06</span><h3>계약 서명과 퇴실 정산</h3></div>';
+    p2 += '<div class="pnote">양측은 계약 내용과 요금 산정 기준을 확인하고 이에 동의합니다. &nbsp; 계약일 ' + pv(sg.date ? fmtKo(sg.date) : '년    월    일', '40mm') + '</div>';
+    p2 += '<div class="psigrow">' + psig('보호자 서명', b.guardian.name, sg.guardianSign) + psig('수탁자 담당자 서명', sg.handlerName, sg.handlerSign) + '</div>';
+    p2 += '<table class="ptable" style="margin-top:1.4mm">';
+    p2 += '<tr><th class="kh">실제 퇴실</th><td>' + dtKw(sg.actualOutDate, sg.actualOutTime) + '</td><th class="kh">인수자 서명</th><td>' + psigMini(sg.receiverName, sg.receiverSign) + '</td></tr>';
+    p2 += '<tr><th class="kh">이용료 총액</th><td><b>' + fmtN(total) + ' 원</b> <span style="font-size:7pt;color:#444">(' + tDays + '일분 × ' + fmtN(rate) + '원)</span></td><th class="kh">차액 정산</th><td>' + pSingle([{ v: 'add', l: '추가' }, { v: 'refund', l: '환불' }, { v: 'none', l: '없음' }], st.kind) + ' ' + fmtN(Math.abs(st.diff)) + ' 원</td></tr>';
+    p2 += '<tr><th class="kh">선결제 금액</th><td colspan="3">' + n + '일분 × ' + fmtN(rate) + '원 = <b>' + fmtN(pre) + ' 원</b> &nbsp; 결제 확인 ' + pSingle([{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], pay.status || 'before') + (pay.paidDate ? ' · 결제일 ' + esc(fmtKo(pay.paidDate)) : '') + (pay.staff ? ' · 담당 ' + esc(pay.staff) : '') + '</td></tr>';
+    p2 += '</table></div>';
+    p2 += pFoot('게코도니아 파충류센터 · ' + addr + phone, '파충류 호텔링 위탁계약서 · 2 / 2');
+    p2 += '</div></div>';
+
+    return p1 + p2;
+  }
+
+  /* ---------------- 2. 호텔링 계획서 (A4 1장) ---------------- */
+  function printPlanSheet(b) {
+    var sp = spOf(b), p = b.plan, s = b.stay, n = billingDays(b), bs = billingStart(b);
+    var days = billingDayDates(b);
+    var h = '<div class="psheet a4 compact"><div class="pin">';
+    h += pHead(sp.name + ' 호텔링 계획서', (s.checkinDate ? fmtSl(b.stay.checkinDate) : '') + ' ~ ' + (s.checkoutDate ? fmtSl(s.checkoutDate) : '') + ' · 1 / 1');
+    h += '<div class="ptitle"><h2>' + esc(sp.name) + ' ' + n + '일 호텔링 계획서</h2><p>' + esc(planSubtitle(b)) + '</p></div>';
+
+    /* 요약 표 */
+    h += '<div class="psec" style="margin-top:1.8mm"><table class="ptable">';
+    h += '<tr><th class="kh">개체명 / 체중</th><td>' + pv(b.pet.name, '24mm') + ' / ' + pv(b.pet.weight, '10mm') + ' g</td><th class="kh">보호자 / 연락처</th><td>' + pv(b.guardian.name, '20mm') + ' / ' + pv(b.guardian.phone, '28mm') + '</td></tr>';
+    h += '<tr><th class="kh">입실 일시</th><td>' + dtKw(s.checkinDate, s.checkinTime) + '</td><th class="kh">퇴실 예정</th><td>' + dtKw(s.checkoutDate, s.checkoutTime) + '</td></tr>';
+    h += '<tr><th class="kh">연령 / 단계</th><td>' + pv(b.pet.age ? b.pet.age + ' ' + (b.pet.ageUnit || '') : '', '16mm') + ' ' + pSingle(['성장기', '성체', '확인 필요'], p.stage) + '</td><th class="kh">객실 / 담당</th><td>' + pv(s.room, '14mm') + ' / ' + pv(s.staff, '18mm') + '</td></tr>';
+    h += '<tr><th class="kh">요금 확인</th><td colspan="3">' + pSingle([{ v: 'general', l: '일반' }, { v: 'special', l: '특별 돌봄' }], s.service) + ' ' + n + '일분 ' + pv(fmtN(n * rateOf(b)), '16mm') + ' 원 &nbsp; 선결제액 ' + pv(fmtN(prepaidOf(b)), '16mm') + ' 원 &nbsp; <span style="font-size:7pt;color:#444">예약 시작 ' + esc(fmtKo(bs)) + ' · 초과분 후정산</span></td></tr>';
+    h += '</table></div>';
+
+    /* 01 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">01</span><h3>입실 확인과 평소 돌봄 방식</h3></div>';
+    h += '<div class="pgrid2">' + pFld('마지막 식사', dtKw(p.checkin.lastMealDate, p.checkin.lastMealTime)) + pFld('마지막 배변', dtKw(p.checkin.lastPoopDate, p.checkin.lastPoopTime)) + '</div>';
+    h += pFld(sp.plan.dietLabel, pv(p.checkin.diet, '150mm'));
+    h += pFld(sp.plan.supplementLabel, pv(p.checkin.supplement, '140mm'));
+    h += pFld('외관과 특이점', pv(p.checkin.look, '146mm'));
+    h += pFld('지참품 / 요청', pv(p.checkin.bring, '148mm'));
+    h += '<div class="pnote"><b>적응 준비</b> ' + esc(sp.plan.adapt) + '</div></div>';
+
+    /* 02 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">02</span><h3>' + n + '일간의 급여와 관찰 일정</h3></div>';
+    if (!days.length) h += '<div class="pnote">일정이 없습니다.</div>';
+    days.forEach(function (d) {
+      var pd = p.days[d.i] || dayTemplate(b, d.i);
+      var tag = String(pd.tag || '').replace(/^\d+일차\s*·?\s*/, '');
+      h += '<div class="plan-day"><div class="dh">' + d.i + '일차<span>' + esc(fmtMD(d.date)) + '</span>' + (tag ? '<span style="font-weight:700;color:#111">· ' + esc(tag) + '</span>' : '') + '</div>' +
+        '<div class="fl"><b>급여 계획</b>' + esc(pd.feed) + '</div><div class="fl"><b>확인·전달</b>' + esc(pd.check) + '</div></div>';
+    });
+    h += '<div class="pnote">' + esc(sp.plan.daysNote) + '</div></div>';
+
+    /* 03 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">03</span><h3>매일 지킬 사항</h3></div><div class="pnote" style="margin:0">' + esc(p.dailyRules || CM.dailyRules) + '</div></div>';
+
+    /* 04 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">04</span><h3>환경 점검과 개체별 설정</h3></div><div class="pterms">';
+    h += '<div class="t"><b>' + esc(sp.plan.envTempLabel || '온도와 습도') + '</b>' + esc(sp.plan.envTemp) + '</div>';
+    h += '<div class="t"><b>' + esc(sp.plan.envLightLabel || '조명과 보온') + '</b>' + esc(sp.plan.envLight) + '</div></div>';
+    h += '<div class="pfld" style="margin-top:0.8mm"><i>개별 설정</i> 점등 ' + pv(p.envSet.on, '12mm') + ' &nbsp; 소등 ' + pv(p.envSet.off, '12mm') + ' &nbsp; 주간 조건 ' + pv(p.envSet.dayCond, '36mm') + ' &nbsp; 야간 조건 ' + pv(p.envSet.nightCond, '34mm') + '</div>';
+    h += '<div class="pfld"><i>조정 사항</i> ' + pv(p.envSet.adjust, '152mm') + '</div>';
+    h += '<div class="pnote" style="margin-bottom:0">' + esc(CM.envNote) + '</div></div>';
+
+    /* 05 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">05</span><h3>기간별 변화 요약</h3></div><table class="ptable"><thead><tr><th style="width:16%">항목</th>';
+    days.forEach(function (d) { h += '<th>' + d.i + '일차 <span style="font-weight:600;font-size:7pt">' + esc(fmtMD(d.date)) + '</span></th>'; });
+    if (!days.length) h += '<th>—</th>';
+    h += '</tr></thead><tbody>';
+    sp.plan.summaryRows.forEach(function (rowLabel, r) {
+      var key = ['meal', 'poop', 'act', 'env', 'contact'][r];
+      h += '<tr><td class="lbl">' + esc(rowLabel) + '</td>';
+      days.forEach(function (d) { var v = p.summary[d.i] && p.summary[d.i][key]; h += '<td>' + (v ? esc(v) : '&nbsp;') + '</td>'; });
+      if (!days.length) h += '<td>&nbsp;</td>';
+      h += '</tr>';
+    });
+    h += '</tbody></table></div>';
+
+    /* 06 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">06</span><h3>건강 이상과 퇴실 인계</h3></div>';
+    h += '<div class="pterms"><div class="t"><b>이상 시 대응</b>' + esc(sp.plan.abnormal) + '</div></div>';
+    h += '<table class="ptable" style="margin-top:1.2mm"><tr><th class="kh">진료 병원</th><td>' + pv(p.out.hospital, '44mm') + '</td><th class="kh">병원 연락처</th><td>' + pv(p.out.hospitalPhone, '32mm') + '</td></tr>';
+    h += '<tr><th class="kh">마지막 식사</th><td>' + dtKw(p.out.lastMealDate, p.out.lastMealTime) + '</td><th class="kh">다음 식사</th><td>' + dtKw(p.out.nextMealDate, p.out.nextMealTime) + '</td></tr>';
+    h += '<tr><th class="kh">퇴실 인계</th><td colspan="3">' + pSingle(CM.checkoutCheck, p.out.checks || []) + '</td></tr>';
+    h += '<tr><th class="kh">전달 사항</th><td colspan="3">' + pv(p.out.note, '145mm') + '</td></tr>';
+    h += '<tr><th class="kh">퇴실 일시</th><td>' + dtKw(p.out.date, p.out.time) + '</td><th class="kh">인수자 / 담당</th><td>' + pv(p.out.receiver, '20mm') + ' / ' + pv(p.out.staff, '20mm') + '</td></tr></table>';
+    h += '<div class="envsrc" style="margin-top:1mm">관리 참고 &nbsp; ' + esc(sp.plan.references.join(' · ')) + '</div></div>';
+
+    h += pFoot(sp.name + ' ' + n + '일 호텔링 계획서 · ' + (b.pet.name || '개체명 미입력'), '호텔링 계획서 · 1 / 1');
+    h += '</div></div>';
+    return h;
+  }
+
+  /* ---------------- 3. 일일 케어시트 (A4 1장/일) ---------------- */
+  function printCareSheet(b, info) {
+    var sp = spOf(b), d = (b.care && b.care[info.date]) || {};
+    var envD = d.env || {}, f = d.feed || {}, hd = d.health || {}, ho = d.handover || {};
+    var h = '<div class="psheet a4"><div class="pin">';
+    h += pHead(sp.name + ' 일일 케어시트', fmtSl(info.date) + ' · ' + info.label + ' · 1 / 1');
+    h += '<div class="ptitle"><h2>' + esc(sp.name) + ' 일일 케어시트 <em>· ' + esc(info.label) + '</em></h2>' +
+      '<p>기록일 ' + esc(fmtKo(info.date)) + ' &nbsp;·&nbsp; 개체명 ' + esc(b.pet.name || '—') + ' &nbsp;·&nbsp; 객실 / 담당 ' + esc(d.room || b.stay.room || '—') + ' / ' + esc(d.staff || b.stay.staff || '—') + '</p></div>';
+    h += '<div class="psec" style="margin-top:1.8mm;padding:1.6mm 2.4mm"><div class="pfld" style="margin:0"><i>오늘의 계획</i> ' + pv(d.plan, '145mm') + '</div></div>';
+
+    /* 01 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">01</span><h3>사육환경 실측</h3></div><table class="ptable"><thead><tr><th style="width:15%">점검 시각</th>';
+    sp.care.envCols.forEach(function (c) { h += '<th>' + esc(c.label) + ' (' + esc(c.unit) + ')' + (c.ph ? ' <span style="font-weight:600;font-size:7pt">' + esc(c.ph) + '</span>' : '') + '</th>'; });
+    h += '<th style="width:13%">확인자</th></tr></thead><tbody>';
+    sp.care.envRows.forEach(function (rowLabel, ri) {
+      var rd = (envD.rows && envD.rows[ri]) || {};
+      h += '<tr><td class="lbl">' + esc(rowLabel) + ' ' + pv(rd.time, '14mm') + '</td>';
+      sp.care.envCols.forEach(function (c) { h += '<td>' + pv(rd[c.key], '10mm') + '</td>'; });
+      h += '<td>' + pv(rd.by, '14mm') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    if (sp.id === 'bearded') {
+      h += '<div class="pfld" style="margin-top:1.2mm"><i>UVB</i> ' + pSingle(['점등', '소등'], envD.uvb) + ' &nbsp; UVI 실측 ' + pv(envD.uvi, '14mm') + ' <span style="font-size:7pt;color:#444">(일광욕 구역 3–5 · 그늘 0)</span></div>';
+    } else if (sp.id === 'leopard') {
+      h += '<div class="pfld" style="margin-top:1.2mm"><i>습식 은신처</i> ' + pSingle(sp.care.hideOptions, envD.hide) + ' &nbsp; <i>조명</i> ' + pSingle(sp.care.lightOptions, envD.light) + '</div>';
+    } else {
+      h += '<div class="pfld" style="margin-top:1.2mm"><i>분무</i> 시각 ' + pv(envD.mistTime, '12mm') + ' &nbsp; 횟수 ' + pv(envD.mistCount, '6mm') + ' 회 &nbsp; ' + pSingle(sp.care.mistChecks, envD.mist) + '</div>';
+    }
+    if (sp.care.envNote) h += '<div class="pnote" style="margin-bottom:0">' + esc(sp.care.envNote) + '</div>';
+    h += '</div>';
+
+    /* 02 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">02</span><h3>급여와 음수 관리</h3></div>';
+    h += '<div class="pfld"><i>급여 시각</i> ' + pv(f.time, '12mm') + ' ' + pSingle([{ v: 'done', l: '급여함' }, { v: 'none', l: '급여 예정 없음' }, { v: 'hold', l: '보류' }], f.status) + ' 사유 ' + pv(f.reason, '44mm') + '</div>';
+    if (sp.id === 'bearded') {
+      h += '<div class="pfld"><i>채소</i> 종류 ' + pv(f.vegKind, '46mm') + ' &nbsp; 제공량 ' + pv(f.vegOffered, '8mm') + ' g &nbsp; 섭취량 ' + pv(f.vegEaten, '8mm') + ' g &nbsp; ' + pck('미확인', !!f.vegUnknown) + '</div>';
+    } else if (sp.id === 'leopard') {
+      h += '<div class="pfld"><i>먹이 곤충</i> 종류와 크기 ' + pv(f.insectKind, '44mm') + ' &nbsp; 급여 방법 ' + pv(f.insectMethod, '60mm') + '</div>';
+    } else {
+      h += '<div class="pfld"><i>전용 사료</i> 제품명 ' + pv(f.formulaName, '40mm') + ' &nbsp; 분말과 물 ' + pv(f.formulaRatio, '8mm') + ' 대 &nbsp; 제공량 ' + pv(f.formulaOffered, '10mm') + ' g</div>';
+      h += '<div class="pfld"><i>섭취 / 회수</i> 사료 섭취량 ' + pv(f.formulaEaten, '10mm') + ' g &nbsp; ' + pck('흔적만 확인', !!f.traceOnly) + pck('미확인', !!f.unknown) + ' 잔식 회수 ' + pv(f.leftoverTime, '10mm') + '</div>';
+    }
+    h += '<div class="pfld"><i>곤충 (마리)</i> 제공 ' + pv(f.insectGiven, '8mm') + ' &nbsp; 섭취 ' + pv(f.insectEaten, '8mm') + ' &nbsp; 회수 ' + pv(f.insectReturned, '8mm') + ' &nbsp; 회수 시각 ' + pv(f.insectReturnTime, '10mm') + ' &nbsp; ' + pck('해당 없음', !!f.insectNone) + '</div>';
+    h += '<div class="pfld"><i>보충제</i> ' + pv(f.supp, '75mm') + ' &nbsp; ' + pck('사용 안 함', !!f.suppNone) + '</div>';
+    h += '<div class="pfld"><i>식수 / 위생</i> 물 교체 ' + pv(f.waterTime, '10mm') + ' &nbsp; ' + pck('음수 관찰', !!f.waterObs) + pck('음수 미확인', !!f.waterUnknown) + pck('식기 세척', !!f.dishWash) + pck('잔식 제거', !!f.leftoverRemove) + '</div>';
+    h += '</div>';
+
+    /* 03 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">03</span><h3>건강 상태와 행동</h3></div>';
+    h += '<div class="pfld"><i>배변 / 요산</i> ' + pck('배변 확인', !!hd.poopSeen) + pv(hd.poopTime, '10mm') + ' &nbsp; ' + pck('미관찰', !!hd.poopMissed) + ' 마지막 확인 ' + pv(hd.poopLastDate ? fmtKo(hd.poopLastDate) : '', '26mm') + ' &nbsp; 변과 요산 ' + pv(hd.poopNote, '42mm') + '</div>';
+    h += '<div class="pfld"><i>활력 / 외관</i> ' + pSingle(['평소와 같음', '감소', '기타'], hd.vitality) + ' &nbsp; <i>탈피</i> ' + pSingle(['없음', '진행 중', '잔여물'], hd.molt) + '</div>';
+    sp.care.observe.forEach(function (o) {
+      if (o.type === 'text') h += '<div class="pfld"><i>' + esc(o.label) + '</i> ' + pv(hd[o.key], '120mm') + '</div>';
+      else h += '<div class="pfld"><i>' + esc(o.label) + '</i> ' + pSingle(o.options, hd[o.key]) + '</div>';
+    });
+    h += '<div class="pfld"><i>마감 점검</i> ' + pSingle(CM.closeChecks, hd.close || []) + '</div>';
+    h += '</div>';
+
+    /* 04 */
+    h += '<div class="psec"><div class="psec-h"><span class="no">04</span><h3>특이사항과 인계</h3></div>';
+    h += '<div class="pfld"><i>발견 / 조치</i> ' + pSingle([{ v: 'none', l: '특이사항 없음' }, { v: 'issue', l: '이상 발견' }], ho.finding) + ' 시각 ' + pv(ho.issueTime, '10mm') + ' &nbsp; ' + pv(ho.issueNote, '88mm') + '</div>';
+    h += '<div class="pfld"><i>보호자 안내</i> 시각 ' + pv(ho.notifyTime, '10mm') + ' &nbsp; ' + pSingle(CM.notifyVia, ho.notifyVia || []) + ' &nbsp; ' + pv(ho.notifyNote, '76mm') + '</div>';
+    h += '<div class="pfld"><i>다음 확인</i> 다음 급여 ' + pv(ho.nextFeed, '22mm') + ' &nbsp; 재확인 시각 ' + pv(ho.recheckTime, '10mm') + ' &nbsp; 인계할 사항 ' + pv(ho.passNote, '66mm') + '</div>';
+    h += '<div class="pfld"><i>담당 확인</i> 기록자 ' + pv(ho.recorder, '20mm') + ' &nbsp; 인수자 ' + pv(ho.receiver, '20mm') + ' &nbsp; 인계 시각 ' + pv(ho.passTime, '10mm') + '</div>';
+    h += '<div class="pnote" style="margin-bottom:0">' + esc(CM.sheetFoot) + '</div></div>';
+
+    h += pFoot(sp.name + ' 일일 케어시트 · ' + fmtKo(info.date) + ' ' + info.label, '일일 케어시트 · 1 / 1');
+    h += '</div></div>';
+    return h;
+  }
+
+  /* ---------------- 4. 환경관리 안내표 (A5 가로 1장) ---------------- */
+  function printEnvSheet(sp) {
+    return '<div class="psheet a5">' + envCardHTML(sp) + '</div>';
+  }
+
+  /* ---------------- 인쇄 오케스트레이션 ---------------- */
+  function buildPrint(kind) {
+    var b = cur();
+    if (kind === 'env') {
+      var sp = SP[state.envSpecies] || (b ? spOf(b) : SP.bearded);
+      return { html: printEnvSheet(sp), size: 'A5', label: '환경관리 안내표 (A5 가로) · ' + sp.name };
+    }
+    if (!b) { toast('호텔링을 먼저 선택해 주세요', 'err'); return null; }
+    var sp2 = spOf(b);
+    if (kind === 'contract') return { html: printContractSheets(b), size: 'A4', label: '위탁계약서 (A4 세로 2쪽) · ' + sp2.name + (b.pet.name ? ' · ' + b.pet.name : '') };
+    if (kind === 'plan') return { html: printPlanSheet(b), size: 'A4', label: '호텔링 계획서 (A4 세로 1쪽) · ' + sp2.name };
+    if (kind === 'care') {
+      var days = careDays(b), info = null;
+      days.forEach(function (d) { if (d.date === state.careDate) info = d; });
+      info = info || days[0];
+      if (!info) { toast('케어 날짜가 없습니다', 'err'); return null; }
+      return { html: printCareSheet(b, info), size: 'A4', label: '일일 케어시트 (A4 세로 1쪽) · ' + fmtMD(info.date) + ' ' + info.label };
+    }
+    if (kind === 'careall') {
+      var ds = careDays(b); if (!ds.length) { toast('케어 날짜가 없습니다', 'err'); return null; }
+      return { html: ds.map(function (d) { return printCareSheet(b, d); }).join(''), size: 'A4', label: '일일 케어시트 전체 ' + ds.length + '쪽 (' + fmtSl(ds[0].date) + '–' + fmtSl(ds[ds.length - 1].date) + ') · A4 세로' };
+    }
+    if (kind === 'package') {
+      var ps = careDays(b);
+      return { html: printContractSheets(b) + printPlanSheet(b) + ps.map(function (d) { return printCareSheet(b, d); }).join(''), size: 'A4', label: '전체 패키지 — 계약서 2쪽 + 계획서 1쪽 + 케어시트 ' + ps.length + '쪽 (A4 세로)' };
+    }
+    return null;
+  }
+
+  /* 문서 규격에 맞춰 @page 규칙을 즉시 교체 — 인쇄 창의 용지/방향이 자동으로 잡힌다 */
+  function setPageRule(size) {
+    var el = document.getElementById('dynamicPageRule');
+    if (!el) { el = document.createElement('style'); el.id = 'dynamicPageRule'; document.head.appendChild(el); }
+    el.textContent = size === 'A5'
+      ? '@page { size: A5 landscape; margin: 6mm; }'
+      : '@page { size: A4 portrait; margin: 10mm; }';
+    return el.textContent;
+  }
+
+  function waitImages(root, cb) {
+    var imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+    var left = imgs.length, done = false;
+    function fin() { if (!done) { done = true; cb(); } }
+    if (!left) { fin(); return; }
+    var to = setTimeout(fin, 700);
+    imgs.forEach(function (img) {
+      if (img.complete) { left--; if (!left) { clearTimeout(to); fin(); } return; }
+      img.addEventListener('load', function () { left--; if (!left) { clearTimeout(to); fin(); } });
+      img.addEventListener('error', function () { left--; if (!left) { clearTimeout(to); fin(); } });
+    });
+  }
+
+  function pbarHTML(pack, kind) {
+    var extra = kind === 'package' ? '<span>· 환경관리 안내표(A5 가로)는 별도 버튼으로 한 번 더 인쇄하세요</span>' : '';
+    return '<div class="pbar"><b>' + esc(pack.label) + '</b><span>· 용지 ' + (pack.size === 'A5' ? 'A5 가로' : 'A4 세로') + ' 자동 · 배율 100% · 머리글/바닥글 끄기</span>' + extra +
+      '<span class="sp"></span><button type="button" class="btn btn-lime" data-act="printNow">인쇄하기</button><button type="button" class="btn btn-ghost" data-act="closePreview">닫기</button></div>';
+  }
+
+  function doPrint(kind) {
+    var pack = buildPrint(kind); if (!pack) return;
+    setPageRule(pack.size);
+    var root = document.getElementById('printRoot');
+    root.classList.remove('preview');
+    root.innerHTML = pbarHTML(pack, kind) + pack.html;
+    root.setAttribute('data-kind', kind);
+    document.body.setAttribute('data-print', kind);
+    lastPrintKind = kind;
+    waitImages(root, function () { setTimeout(function () { window.print(); }, 60); });
+  }
+
+  function openPreview(kind) {
+    var pack = buildPrint(kind); if (!pack) return;
+    setPageRule(pack.size);
+    var root = document.getElementById('printRoot');
+    root.innerHTML = pbarHTML(pack, kind) + pack.html;
+    root.setAttribute('data-kind', kind);
+    document.body.setAttribute('data-print', kind);
+    root.classList.add('preview');
+    window.scrollTo(0, 0);
+  }
+
+  function closePreview() {
+    var root = document.getElementById('printRoot');
+    root.classList.remove('preview');
+    root.innerHTML = '';
+    root.removeAttribute('data-kind');
+    document.body.removeAttribute('data-print');
+  }
+
+  function updatePrintBar() {
+    var el = $('pbCur'); if (!el) return;
+    var b = cur();
+    if (!b) { el.textContent = '호텔링을 선택하세요'; return; }
+    el.textContent = spOf(b).name + ' · ' + fmtSl(b.stay.checkinDate) + '–' + fmtSl(b.stay.checkoutDate) + ' · ' + statusLabel(b);
+  }
+
+  /* QA·외부 호출용 (같은 페이지 스코프) */
+  window.GD_HOTEL = {
+    preview: openPreview,
+    print: doPrint,
+    build: buildPrint,
+    setPageRule: setPageRule,
+    pageRule: function () { var el = document.getElementById('dynamicPageRule'); return el ? el.textContent : ''; },
+    closePreview: closePreview
+  };
+
+  bindStaticEvents();
+  boot();
+})();
