@@ -1,0 +1,3869 @@
+/**
+ * GECKODONIA 직원용 포털 · 백엔드 (Google Apps Script 웹앱)
+ * ------------------------------------------------------------------
+ * 대상 시트: 게코도니아 개체리스트_261124
+ *   https://docs.google.com/spreadsheets/d/1jubXD-gDljr0iKRxmL_nteaqLtrBawf0LQXIWrys1JQ
+ *
+ * 구성
+ *   - 직원권한 탭: 이름 / 개인PIN / 역할 / 상태 / 비고  (상태가 "승인"인 사람만 접속)
+ *   - 개체 보유 현황 (20261124): A~P + Q(최종수정자) R(최종수정일시) S(Weight(g))
+ *   - 2027해칭: A~P + Q(최종수정자) R(최종수정일시) S(Weight(g))
+ *   - 2026시즌 산란표: A~I  (산란·해칭 기록 추가)
+ *   - 수정로그 탭: 누가·언제·무엇을 바꿨는지 전부 기록
+ *
+ * 배포: 배포 > 새 배포 > 웹앱 / 다음 사용자로 실행: 나 / 액세스 권한: 모든 사용자
+ */
+
+var CONFIG = {
+  SPREADSHEET_ID: '1jubXD-gDljr0iKRxmL_nteaqLtrBawf0LQXIWrys1JQ',
+  SHEET_OWN: '개체 보유 현황 (20261124)',
+  SHEET_HATCH: '2027해칭',
+  SHEET_CLUTCH: '2026시즌 산란표',
+  SHEET_STAFF: '직원권한',
+  SHEET_LOG: '수정로그',
+  SHEET_CRM: '상담위탁',
+  SHEET_TRANSFER: '양도신고',
+  SHEET_HOTEL: '호텔링기록',
+  SHEET_HOTEL_SIG: '호텔링서명',
+  SHEET_HOTEL_DATA: '호텔링데이터',
+  SHEET_MEETING: '회의록',
+  COMMON_PIN: '7788',          // 공용 PIN (센터장 지시). 개인 PIN이 비어 있는 직원은 이 값으로도 들어올 수 있다.
+  TIMEZONE: 'Asia/Seoul',
+  SESSION_HOURS: 12,           // 로그인 유지 시간
+  MAX_FAIL: 6,                 // 같은 이름으로 연속 실패 허용 횟수
+  BLOCK_MINUTES: 10,           // 초과 시 차단 시간
+  VERSION: '1.5.0'   /* 2026-12-26 · 회의록 모듈(meeting_list·get·save·action_toggle·delete·ai_summarize) — 시트 탭 '회의록', Gemini 자동 정리 */
+};
+
+var STATUS_LIST = ['available', 'pending', 'soldout', 'heaven', 'nfs', 'hold back', 'undecided'];
+
+var FIELDS = {
+  status: { col: 11, label: '분양상태' },
+  grade:  { col: 12, label: '등급' },
+  sex:    { col: 13, label: '성별' },
+  size:   { col: 14, label: '크기' },
+  price:  { col: 15, label: '판매가치' },
+  memo:   { col: 16, label: '메모' },
+  weight: { col: 19, label: '체중(g)' }
+};
+
+/* ------------------------------------------------------------------ */
+/* 진입점                                                              */
+/* ------------------------------------------------------------------ */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  // 배포 확인용: ?ping=1
+  if (p.ping) {
+    return jsonOut({ ok: true, version: CONFIG.VERSION, serverTime: nowText(), spreadsheet: sheet_().getName() });
+  }
+  // JSONP 폴백 (읽기/쓰기 모두 가능, requestId로 중복 방지)
+  var payload = {};
+  Object.keys(p).forEach(function (k) { if (k.indexOf('_') !== 0 && k !== 'callback') payload[k] = p[k]; });
+  try {
+    payload = Object.keys(payload).length ? payload : { action: 'ping' };
+    // JSONP는 문자열만 실을 수 있어 fields 같은 객체는 JSON 문자열로 받는다
+    if (typeof payload.fields === 'string') {
+      try { payload.fields = JSON.parse(payload.fields); } catch (err) { payload.fields = {}; }
+    }
+    // 보호자 서명 제출은 서명 이미지(dataURL)를 URL·로그에 남기지 않도록 POST 전용
+    if (String(payload.action || '').toLowerCase() === 'hoteling_sign_guardian') {
+      return jsonOut({ ok: false, code: 'post_only', error: '서명 제출은 POST 요청으로만 받습니다.' }, p.callback || p._cb);
+    }
+    var res = handle(payload);
+    return jsonOut(res, p.callback || p._cb);
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err && err.message || err) }, p.callback || p._cb);
+  }
+}
+
+function doPost(e) {
+  var body = {};
+  try {
+    if (e && e.postData && e.postData.contents) body = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return jsonOut({ ok: false, error: '요청 형식이 올바르지 않습니다.' });
+  }
+  try {
+    return jsonOut(handle(body));
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+function jsonOut(obj, callback) {
+  var text = JSON.stringify(obj);
+  if (callback) {
+    return ContentService.createTextOutput(callback + '(' + text + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ------------------------------------------------------------------ */
+/* 라우터                                                              */
+/* ------------------------------------------------------------------ */
+
+function handle(req) {
+  var action = String(req.action || '').toLowerCase();
+
+  if (action === 'ping') {
+    return { ok: true, action: action, version: CONFIG.VERSION, serverTime: nowText(), sheet: sheet_().getName() };
+  }
+  if (action === 'login') return apiLogin(req);
+  // 손님 응답(추천 응답·수령 예약): 로그인 없이 시트 저장 + 센터장 메일
+  if (action === 'client_response') return apiClientResponse(req);
+  // 고객 호텔링 문의 접수: 로그인 없이 호텔링기록에 '문의접수'(inquiry)로 등록
+  if (action === 'hoteling_inquiry') return apiHotelingInquiry(req);
+  // 고객 전용 호텔링 현황 조회: 추측 불가능한 전용 토큰(t)으로 딱 그 개체 1건만 읽기 전용 반환
+  if (action === 'hoteling_public_view') return apiHotelingPublicView(req);
+  // 고객 전용 링크 원격 '보호자 서명' 제출(공개 · 본인 확인 필수 · guardian 서명만 허용)
+  if (action === 'hoteling_sign_guardian') return apiHotelingSignGuardian(req);
+  // QR 라벨용 공개 프로필: 로그인 없이 호출. 공개 필드만 내보낸다.
+  if (action === 'public_gecko') return apiPublicGecko(req);
+  // 분양가능 개체 공개 목록(/available/ 분양 페이지): 로그인 없이 호출. 분양가능 상태만 내보낸다.
+  if (action === 'public_available') return apiPublicAvailable();
+  // 아래는 모두 로그인 필요
+  var user = requireUser(req.token);
+
+  // 쓰기 요청은 requestId로 중복 실행을 막는다 (JSONP 재시도 안전)
+  if (req.requestId) {
+    var cached = CacheService.getScriptCache().get('req_' + req.requestId);
+    if (cached) return JSON.parse(cached);
+  }
+
+  var res;
+  switch (action) {
+    case 'me':       res = { ok: true, user: publicUser(user) }; break;
+    case 'list':     res = apiList(req, user); break;
+    case 'update':   res = apiUpdate(req, user); break;
+    case 'clutches': res = apiClutches(user); break;
+    case 'addclutch':res = apiAddClutch(req, user); break;
+    case 'hatch':    res = apiHatch(req, user); break;
+    case 'log':      res = apiLog(req, user); break;
+    case 'summary':  res = apiSummary(req, user); break;
+    case 'crm':      res = apiCrm(req, user); break;
+    case 'crmadd':   res = apiCrmAdd(req, user); break;
+    case 'transfer': res = apiTransfer(req, user); break;
+    case 'transferadd': res = apiTransferAdd(req, user); break;
+    case 'staff':    res = apiStaff(req, user); break;
+    case 'staffsave':res = apiStaffSave(req, user); break;
+    case 'hoteling_list':  res = apiHotelingList(req, user); break;
+    case 'hoteling_save':  res = apiHotelingSave(req, user); break;
+    case 'hoteling_delete':res = apiHotelingDelete(req, user); break;
+    case 'hoteling_send_mail':res = apiHotelingSendMail(req, user); break;
+    case 'hoteling_share_link':res = apiHotelingShareLink(req, user); break;
+    case 'hoteling_sign_reset':res = apiHotelingSignReset(req, user); break;
+    default: throw new Error('알 수 없는 요청입니다: ' + action);
+  }
+
+  if (req.requestId && res && res.ok) {
+    CacheService.getScriptCache().put('req_' + req.requestId, JSON.stringify(res), 600);
+  }
+  return res;
+}
+
+/* ------------------------------------------------------------------ */
+/* 로그인·권한                                                         */
+/* ------------------------------------------------------------------ */
+
+function apiLogin(req) {
+  var name = String(req.name || '').trim();
+  var pin = String(req.pin || '').trim();
+  if (!name) throw new Error('이름을 입력해 주세요.');
+  if (!/^\d{3,8}$/.test(pin)) throw new Error('PIN은 숫자로 입력해 주세요.');
+
+  var fails = Number(CacheService.getScriptCache().get('fail_' + name) || 0);
+  if (fails >= CONFIG.MAX_FAIL) {
+    throw new Error('PIN을 여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.');
+  }
+
+  var row = findStaff(name);
+  if (!row) {
+    countFail(name);
+    throw new Error('등록되지 않은 이름입니다. 센터장님께 직원권한 등록을 요청해 주세요.');
+  }
+  if (row.status !== '승인') {
+    throw new Error('접속이 정지된 계정입니다. 센터장님께 문의해 주세요.');
+  }
+  var ownPin = String(row.pin || '').trim();
+  var ok = (pin === CONFIG.COMMON_PIN) || (ownPin !== '' && pin === ownPin);
+  if (!ok) {
+    countFail(name);
+    throw new Error('PIN이 맞지 않습니다.');
+  }
+  CacheService.getScriptCache().remove('fail_' + name);
+
+  var exp = Date.now() + CONFIG.SESSION_HOURS * 3600 * 1000;
+  var token = signToken({ n: row.name, r: row.role, e: exp });
+  logLine(row.name, row.role, '로그인', '직원권한', row.name, '', '', '', '');
+  return { ok: true, token: token, exp: exp, user: publicUser({ name: row.name, role: row.role }) };
+}
+
+function countFail(name) {
+  var key = 'fail_' + name;
+  var n = Number(CacheService.getScriptCache().get(key) || 0) + 1;
+  CacheService.getScriptCache().put(key, String(n), CONFIG.BLOCK_MINUTES * 60);
+}
+
+function requireUser(token) {
+  var payload = verifyToken(token);
+  var row = findStaff(payload.n);
+  if (!row) throw new Error('계정을 찾을 수 없습니다. 다시 로그인해 주세요.');
+  if (row.status !== '승인') throw new Error('접속이 정지된 계정입니다. (상태: ' + (row.status || '미지정') + ')');
+  return { name: row.name, role: row.role };
+}
+
+function publicUser(u) {
+  return { name: u.name, role: u.role, admin: isAdmin(u.role) };
+}
+
+function isAdmin(role) {
+  return String(role || '').indexOf('센터장') >= 0 || String(role || '').toLowerCase() === 'admin';
+}
+
+function secret_() {
+  var props = PropertiesService.getScriptProperties();
+  var s = props.getProperty('TOKEN_SECRET');
+  if (!s) {
+    s = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty('TOKEN_SECRET', s);
+  }
+  return s;
+}
+
+function signToken(obj) {
+  var body = Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(obj)).getBytes());
+  var sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_()));
+  return body + '.' + sig;
+}
+
+function verifyToken(token) {
+  var t = String(token || '');
+  var parts = t.split('.');
+  if (parts.length !== 2) throw new Error('로그인이 필요합니다.');
+  var expect = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(parts[0], secret_()));
+  if (expect !== parts[1]) throw new Error('로그인 정보가 올바르지 않습니다. 다시 로그인해 주세요.');
+  var obj;
+  try {
+    obj = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString());
+  } catch (err) {
+    throw new Error('로그인 정보를 읽을 수 없습니다. 다시 로그인해 주세요.');
+  }
+  if (!obj.e || obj.e < Date.now()) throw new Error('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+  return obj;
+}
+
+/* ------------------------------------------------------------------ */
+/* 직원권한 탭                                                         */
+/* ------------------------------------------------------------------ */
+
+function staffSheet_() {
+  var sh = sheet_().getSheetByName(CONFIG.SHEET_STAFF);
+  if (!sh) {
+    sh = sheet_().insertSheet(CONFIG.SHEET_STAFF);
+    sh.getRange(1, 1, 1, 5).setValues([['이름', '개인PIN', '역할', '상태', '비고']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readStaff() {
+  var sh = staffSheet_();
+  var last = Math.max(sh.getLastRow(), 1);
+  var vals = sh.getRange(1, 1, last, 5).getValues();
+  var out = [];
+  for (var i = 1; i < vals.length; i++) {
+    var name = String(vals[i][0] || '').trim();
+    if (!name) continue;
+    out.push({
+      row: i + 1,
+      name: name,
+      pin: String(vals[i][1] === '' || vals[i][1] === null ? '' : vals[i][1]).trim(),
+      role: String(vals[i][2] || '').trim(),
+      status: String(vals[i][3] || '').trim(),
+      memo: String(vals[i][4] || '').trim()
+    });
+  }
+  return out;
+}
+
+function findStaff(name) {
+  var list = readStaff();
+  var target = String(name || '').replace(/\s+/g, '').toLowerCase();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].name.replace(/\s+/g, '').toLowerCase() === target) return list[i];
+  }
+  return null;
+}
+
+function apiStaff(req, user) {
+  if (!isAdmin(user.role)) throw new Error('센터장만 볼 수 있습니다.');
+  return { ok: true, staff: readStaff() };
+}
+
+function apiStaffSave(req, user) {
+  if (!isAdmin(user.role)) throw new Error('센터장만 직원을 등록·수정할 수 있습니다.');
+  var name = String(req.name || '').trim();
+  if (!name) throw new Error('이름을 입력해 주세요.');
+  var pin = String(req.pin == null ? '' : req.pin).trim();
+  if (pin && !/^\d{3,8}$/.test(pin)) throw new Error('PIN은 숫자 3~8자리로 입력해 주세요.');
+  var role = String(req.role || '직원').trim();
+  var status = String(req.status || '승인').trim();
+  if (['승인', '정지'].indexOf(status) < 0) throw new Error('상태는 승인 또는 정지입니다.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = staffSheet_();
+    var existing = findStaff(name);
+    if (existing) {
+      var before = [existing.pin, existing.role, existing.status, existing.memo].join(' / ');
+      sh.getRange(existing.row, 2, 1, 4).setValues([[pin, role, status, String(req.memo || '')]]);
+      logLine(user.name, user.role, '직원수정', CONFIG.SHEET_STAFF, name, 'PIN/역할/상태/비고',
+        before, [pin, role, status, String(req.memo || '')].join(' / '), '');
+    } else {
+      sh.appendRow([name, pin, role, status, String(req.memo || '')]);
+      logLine(user.name, user.role, '직원등록', CONFIG.SHEET_STAFF, name, '행추가', '',
+        [pin, role, status, String(req.memo || '')].join(' / '), '');
+    }
+    return { ok: true, staff: readStaff() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 개체 현황 조회                                                      */
+/* ------------------------------------------------------------------ */
+
+function sheet_() {
+  return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+}
+
+function ownSheet_() { return sheet_().getSheetByName(CONFIG.SHEET_OWN); }
+function hatchSheet_() { return sheet_().getSheetByName(CONFIG.SHEET_HATCH); }
+function clutchSheet_() { return sheet_().getSheetByName(CONFIG.SHEET_CLUTCH); }
+
+/** 시트별 설정: 헤더 행, 데이터 시작 행 */
+function srcConfig(source) {
+  if (source === 'hatch') return { sheet: hatchSheet_(), headerRow: 1, firstRow: 2, key: 'hatch', label: '2027해칭' };
+  return { sheet: ownSheet_(), headerRow: 2, firstRow: 3, key: 'own', label: '개체 보유 현황' };
+}
+
+function norm(v) { return v === null || v === undefined ? '' : String(v).trim(); }
+
+/** 전용 체중 열(Weight(g))의 값 — 유효한 양수(0 < w <= 3000)만 숫자로, 없으면 null. */
+function weightValue_(v) {
+  if (v === null || v === undefined) return null;
+  var s = String(v).replace(/[^0-9.]/g, '');
+  if (!s) return null;
+  var w = Number(s);
+  if (!isFinite(w) || w <= 0 || w > 3000) return null;
+  return Math.round(w * 100) / 100;
+}
+
+function readRows(source) {
+  var cfg = srcConfig(source);
+  var sh = cfg.sheet;
+  var last = sh.getLastRow();
+  if (last < cfg.firstRow) return [];
+  var width = 19;
+  var values = sh.getRange(cfg.firstRow, 1, last - cfg.firstRow + 1, width).getValues();
+  var out = [];
+  for (var i = 0; i < values.length; i++) {
+    var r = values[i];
+    var name = norm(r[1]);
+    var no = norm(r[0]);
+    if (!name && !no) continue;
+    out.push({
+      source: cfg.key,
+      row: cfg.firstRow + i,
+      no: no,
+      name: name,
+      borned: dateText(r[2]),
+      group: norm(r[3]),
+      sire: norm(r[4]),
+      dam: norm(r[5]),
+      origin: norm(r[6]),
+      morph: norm(r[7]),
+      color: norm(r[8]),
+      spot: norm(r[9]),
+      status: norm(r[10]),
+      grade: norm(r[11]),
+      sex: norm(r[12]),
+      size: norm(r[13]),
+      price: r[14] === null || r[14] === undefined ? '' : r[14],
+      memo: norm(r[15]),
+      updatedBy: norm(r[16]),
+      updatedAt: norm(r[17]),
+      weight: weightValue_(r[18])
+    });
+  }
+  return out;
+}
+
+function dateText(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy.MM.dd');
+  return norm(v);
+}
+
+function apiList(req, user) {
+  var source = String(req.source || 'all');
+  var rows;
+  if (source === 'all') rows = readRows('own').concat(readRows('hatch'));
+  else rows = readRows(source === 'hatch' ? 'hatch' : 'own');
+
+  var counts = { all: rows.length };
+  STATUS_LIST.forEach(function (s) { counts[s] = 0; });
+  counts[''] = 0;
+  rows.forEach(function (r) {
+    var k = r.status || '';
+    counts[k] = (counts[k] || 0) + 1;
+  });
+
+  var q = String(req.q || '').trim().toLowerCase();
+  var status = String(req.status || '').trim();
+  var filtered = rows.filter(function (r) {
+    if (status && status !== 'all') {
+      if (status === 'none') { if (r.status) return false; }
+      else if (r.status !== status) return false;
+    }
+    if (!q) return true;
+    var hay = [r.name, r.no, r.sire, r.dam, r.morph, r.color, r.spot, r.group, r.memo, r.origin].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+
+  filtered.sort(function (a, b) {
+    var an = numFromName(a.name), bn = numFromName(b.name);
+    if (an !== bn) return bn - an;
+    return 0;
+  });
+
+  var offset = Number(req.offset || 0);
+  var limit = Math.min(Number(req.limit || 60), 200);
+  return {
+    ok: true,
+    total: filtered.length,
+    counts: counts,
+    offset: offset,
+    items: filtered.slice(offset, offset + limit)
+  };
+}
+
+function numFromName(n) {
+  var m = String(n || '').match(/(\d+)\s*$/);
+  return m ? Number(m[1]) : 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* 개체 수정                                                           */
+/* ------------------------------------------------------------------ */
+
+function apiUpdate(req, user) {
+  var source = String(req.source || 'own');
+  var cfg = srcConfig(source);
+  var row = Number(req.row || 0);
+  if (!row || row < cfg.firstRow) throw new Error('수정할 행 번호가 올바르지 않습니다.');
+
+  var fields = req.fields || {};
+  var keys = Object.keys(fields).filter(function (k) { return FIELDS[k]; });
+  if (!keys.length) throw new Error('수정할 항목이 없습니다.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = cfg.sheet;
+    var maxRow = sh.getLastRow();
+    if (row > maxRow) throw new Error('해당 행이 시트에 없습니다. 새로고침 후 다시 시도해 주세요.');
+
+    var current = sh.getRange(row, 1, 1, 19).getValues()[0];
+    var targetName = norm(current[1]) || norm(current[0]);
+    if (!targetName) throw new Error('개체를 찾을 수 없습니다. 새로고침 후 다시 시도해 주세요.');
+
+    var changes = [];
+    keys.forEach(function (k) {
+      var col = FIELDS[k].col;
+      var before = current[col - 1];
+      var after = fields[k];
+      if (k === 'status') {
+        after = norm(after);
+        if (after !== '' && STATUS_LIST.indexOf(after) < 0) throw new Error('분양상태 값이 올바르지 않습니다: ' + after);
+      } else if (k === 'price') {
+        after = after === '' || after === null || after === undefined ? '' : Number(String(after).replace(/[^0-9.-]/g, ''));
+        if (after !== '' && isNaN(after)) throw new Error('판매가치는 숫자로 입력해 주세요.');
+      } else if (k === 'weight') {
+        var wRaw = norm(after);
+        if (wRaw === '') {
+          after = '';
+        } else {
+          var wNum = Number(wRaw.replace(/[^0-9.]/g, ''));
+          if (!isFinite(wNum) || wNum <= 0 || wNum > 3000) throw new Error('체중은 0보다 크고 3000g 이하의 숫자로 입력해 주세요.');
+          after = Math.round(wNum * 100) / 100;
+        }
+      } else {
+        after = norm(after);
+      }
+      var beforeText = norm(before);
+      var afterText = norm(after);
+      if (k === 'weight') {
+        var beforeW = weightValue_(before);
+        var afterW = after === '' ? null : after;
+        beforeText = beforeW == null ? '' : String(beforeW);
+        afterText = afterW == null ? '' : String(afterW);
+        if (beforeW === afterW) return;
+        sh.getRange(row, col).setValue(afterW == null ? '' : afterW);
+      } else {
+        if (beforeText === afterText) return;
+        sh.getRange(row, col).setValue(after);
+      }
+      changes.push({ key: k, label: FIELDS[k].label, before: beforeText, after: afterText });
+    });
+
+    if (!changes.length) return { ok: true, changed: 0, message: '바뀐 내용이 없습니다.' };
+
+    var stamp = nowText();
+    sh.getRange(cfg.headerRow, 17).setValue('최종수정자');
+    sh.getRange(cfg.headerRow, 18).setValue('최종수정일시');
+    sh.getRange(cfg.headerRow, 19).setValue('Weight(g)');
+    sh.getRange(row, 17, 1, 2).setValues([[user.name, stamp]]);
+
+    changes.forEach(function (c) {
+      logLine(user.name, user.role, '개체수정', cfg.label, targetName + ' (행 ' + row + ')',
+        c.label, c.before, c.after, '');
+    });
+
+    var updated = sh.getRange(row, 1, 1, 19).getValues()[0];
+    return {
+      ok: true,
+      changed: changes.length,
+      changes: changes,
+      item: {
+        source: cfg.key, row: row, name: norm(updated[1]), status: norm(updated[10]),
+        memo: norm(updated[15]), price: updated[14], weight: weightValue_(updated[18]),
+        updatedBy: user.name, updatedAt: stamp
+      }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 산란                                                                */
+/* ------------------------------------------------------------------ */
+
+function apiClutches(user) {
+  var sh = clutchSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return { ok: true, clutches: [] };
+  var vals = sh.getRange(2, 1, last - 1, 9).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    if (!norm(r[1]) && !norm(r[2]) && !norm(r[3])) continue;
+    out.push({
+      row: i + 2,
+      no: norm(r[0]),
+      dam: norm(r[1]),
+      sire: norm(r[2]),
+      layDate: dateText(r[3]),
+      eggs: norm(r[4]),
+      clutchNo: norm(r[5]),
+      hatchDate: dateText(r[6]),
+      eggStatus: norm(r[7]),
+      memo: norm(r[8])
+    });
+  }
+  out.reverse();
+  return { ok: true, clutches: out };
+}
+
+function apiAddClutch(req, user) {
+  var dam = norm(req.dam);
+  var sire = norm(req.sire);
+  var layDate = norm(req.layDate);
+  if (!dam) throw new Error('모개체(어미)를 입력해 주세요.');
+  if (!sire) throw new Error('부개체(수컷)를 입력해 주세요.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(layDate)) throw new Error('산란일을 선택해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = clutchSheet_();
+    var last = sh.getLastRow();
+    var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
+    var maxNo = 0, maxClutch = 0;
+    rows.forEach(function (r) {
+      var n = Number(String(r[0]).replace(/[^0-9.]/g, ''));
+      if (!isNaN(n) && n > maxNo) maxNo = n;
+      var c = Number(String(r[5]).replace(/[^0-9.]/g, ''));
+      if (!isNaN(c) && c > maxClutch) maxClutch = c;
+    });
+
+    // 같은 모개체·부개체의 이번 시즌 차수 자동 계산
+    var samePair = rows.filter(function (r) {
+      return norm(r[1]).toLowerCase() === dam.toLowerCase() && norm(r[2]).toLowerCase() === sire.toLowerCase();
+    }).length;
+    var clutchNo = norm(req.clutchNo) || String(samePair + 1);
+    var eggs = req.eggs === '' || req.eggs === undefined || req.eggs === null ? 1 : Number(req.eggs);
+    if (isNaN(eggs) || eggs < 0) throw new Error('갯수는 숫자로 입력해 주세요.');
+
+    var rowNo = last + 1;
+    var seq = maxNo + 1;
+    var rowValues = [seq, dam, sire, layDate.replace(/-/g, '.'), eggs, Number(clutchNo), '', norm(req.eggStatus), norm(req.memo)];
+    sh.getRange(rowNo, 1, 1, 9).setValues([rowValues]);
+
+    logLine(user.name, user.role, '산란기록', CONFIG.SHEET_CLUTCH,
+      dam + ' × ' + sire + ' (' + layDate + ')', '행추가',
+      '', '갯수 ' + eggs + ' / ' + (clutchNo) + '차 / ' + norm(req.eggStatus), norm(req.memo));
+
+    return {
+      ok: true,
+      clutch: {
+        row: rowNo, no: String(seq), dam: dam, sire: sire,
+        layDate: layDate.replace(/-/g, '.'), eggs: String(eggs),
+        clutchNo: String(clutchNo), eggStatus: norm(req.eggStatus), memo: norm(req.memo)
+      }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 해칭                                                                */
+/* ------------------------------------------------------------------ */
+
+function apiHatch(req, user) {
+  var sire = norm(req.sire);
+  var dam = norm(req.dam);
+  var borned = norm(req.borned);
+  if (!sire || !dam) throw new Error('부개체(수컷)와 모개체(어미)를 입력해 주세요.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(borned)) throw new Error('해칭일을 선택해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hatchSheet_();
+    var last = sh.getLastRow();
+    var names = [];
+    if (last >= 2) {
+      var col = sh.getRange(2, 1, last - 1, 2).getValues();
+      col.forEach(function (r) { names.push({ no: norm(r[0]), name: norm(r[1]) }); });
+    }
+    var maxNo = 0, maxSeq = 0, prefix = 'DAL' + borned.slice(2, 4);
+    names.forEach(function (n) {
+      var a = Number(String(n.no).replace(/[^0-9.]/g, ''));
+      if (!isNaN(a) && a > maxNo) maxNo = a;
+      var m = String(n.name).toUpperCase().match(/^([A-Z]+)(\d{2})-(\d+)$/);
+      if (m) {
+        if (('DAL' + m[2]) === prefix && Number(m[3]) > maxSeq) maxSeq = Number(m[3]);
+      }
+    });
+
+    var autoName = prefix + '-' + pad3(maxSeq + 1);
+    var name = norm(req.name) || autoName;
+    if (names.some(function (n) { return n.name.toLowerCase() === name.toLowerCase(); })) {
+      throw new Error('이미 같은 이름의 개체가 있습니다: ' + name + ' (이름을 바꿔 주세요)');
+    }
+
+    var rowNo = last + 1;
+    var number = maxNo + 1;
+    var values = [
+      number, name, borned.replace(/-/g, '.'), norm(req.group), sire, dam,
+      norm(req.origin) || '게코도니아', norm(req.morph), norm(req.color), norm(req.spot),
+      norm(req.status) || '', norm(req.grade), norm(req.sex), norm(req.size) || 'hatchling',
+      req.price === '' || req.price === undefined || req.price === null ? '' : Number(String(req.price).replace(/[^0-9.-]/g, '')),
+      norm(req.memo), user.name, nowText(),
+      weightValue_(req.weight) == null ? '' : weightValue_(req.weight)
+    ];
+    sh.getRange(rowNo, 1, 1, 19).setValues([values]);
+    sh.getRange(1, 17).setValue('최종수정자');
+    sh.getRange(1, 18).setValue('최종수정일시');
+    sh.getRange(1, 19).setValue('Weight(g)');
+
+    logLine(user.name, user.role, '해칭등록', CONFIG.SHEET_HATCH,
+      name + ' (' + sire + ' × ' + dam + ')', '행추가', '',
+      '해칭일 ' + borned + ' / 모프 ' + norm(req.morph), norm(req.memo));
+
+    // 산란 기록과 연결: 선택한 산란 행에 해칭일·알상태 채우기
+    var clutchRow = Number(req.clutchRow || 0);
+    if (clutchRow >= 2) {
+      var cs = clutchSheet_();
+      var before = cs.getRange(clutchRow, 7, 1, 2).getValues()[0];
+      cs.getRange(clutchRow, 7, 1, 2).setValues([[borned.replace(/-/g, '.'), norm(req.eggStatus) || '해칭']]);
+      logLine(user.name, user.role, '산란행 갱신', CONFIG.SHEET_CLUTCH, '행 ' + clutchRow,
+        '해칭일·알상태', norm(before[0]) + ' / ' + norm(before[1]),
+        borned.replace(/-/g, '.') + ' / ' + (norm(req.eggStatus) || '해칭'), '해칭 등록에서 연결');
+    }
+
+    return {
+      ok: true,
+      hatched: { row: rowNo, no: String(number), name: name, borned: borned.replace(/-/g, '.') }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pad3(n) {
+  var s = String(n);
+  while (s.length < 3) s = '0' + s;
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/* 수정로그                                                            */
+/* ------------------------------------------------------------------ */
+
+function logSheet_() {
+  var sh = sheet_().getSheetByName(CONFIG.SHEET_LOG);
+  if (!sh) {
+    sh = sheet_().insertSheet(CONFIG.SHEET_LOG);
+    sh.getRange(1, 1, 1, 10).setValues([['일시', '이름', '역할', '작업', '시트', '대상', '필드', '이전값', '새값', '비고']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function logLine(name, role, action, sheetName, target, field, before, after, memo) {
+  try {
+    var sh = logSheet_();
+    sh.appendRow([nowText(), name, role, action, sheetName, target, field, before, after, memo]);
+  } catch (err) {
+    // 로그 실패가 본 작업을 막지 않게
+  }
+}
+
+function apiLog(req, user) {
+  var sh = logSheet_();
+  var last = sh.getLastRow();
+  var limit = Math.min(Number(req.limit || 40), 200);
+  if (last < 2) return { ok: true, logs: [] };
+  var start = Math.max(2, last - limit + 1);
+  var vals = sh.getRange(start, 1, last - start + 1, 10).getValues();
+  var out = vals.map(function (r) {
+    return {
+      at: norm(r[0]), name: norm(r[1]), role: norm(r[2]), action: norm(r[3]),
+      sheet: norm(r[4]), target: norm(r[5]), field: norm(r[6]),
+      before: norm(r[7]), after: norm(r[8]), memo: norm(r[9])
+    };
+  });
+  out.reverse();
+  return { ok: true, logs: out };
+}
+
+/* ------------------------------------------------------------------ */
+/* 상담 · 위탁 (코칭 CRM)                                              */
+/* ------------------------------------------------------------------ */
+
+function crmSheet_() {
+  var sh = sheet_().getSheetByName(CONFIG.SHEET_CRM);
+  if (!sh) {
+    sh = sheet_().insertSheet(CONFIG.SHEET_CRM);
+    sh.getRange(1, 1, 1, 10).setValues([['접수일', '구분', '고객명', '연락처', '개체', '상담·위탁 내용', '담당', '상태', '다음연락일', '비고']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readCrm() {
+  var sh = crmSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, 10).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    if (!norm(r[2]) && !norm(r[5])) continue;
+    out.push({
+      row: i + 2, date: dateText(r[0]), kind: norm(r[1]), customer: norm(r[2]), phone: norm(r[3]),
+      subject: norm(r[4]), note: norm(r[5]), owner: norm(r[6]), state: norm(r[7]),
+      next: dateText(r[8]), memo: norm(r[9])
+    });
+  }
+  out.reverse();
+  return out;
+}
+
+function apiCrm(req, user) {
+  var all = readCrm();
+  var q = String(req.q || '').trim().toLowerCase();
+  var list = q ? all.filter(function (r) {
+    return [r.customer, r.phone, r.subject, r.note, r.memo, r.state].join(' ').toLowerCase().indexOf(q) >= 0;
+  }) : all;
+  var open = all.filter(function (r) { return r.state && r.state !== '완료'; }).length;
+  return { ok: true, total: list.length, open: open, items: list.slice(0, Number(req.limit || 60)) };
+}
+
+function apiCrmAdd(req, user) {
+  var customer = norm(req.customer);
+  var note = norm(req.note);
+  if (!customer) throw new Error('고객명을 입력해 주세요.');
+  if (!note) throw new Error('상담·위탁 내용을 입력해 주세요.');
+  var date = norm(req.date) || Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('접수일을 정확히 입력해 주세요.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = crmSheet_();
+    sh.appendRow([date, norm(req.kind) || '상담', customer, norm(req.phone), norm(req.subject), note,
+      norm(req.owner) || user.name, norm(req.state) || '진행', norm(req.next), norm(req.memo)]);
+    var row = sh.getLastRow();
+    logLine(user.name, user.role, 'CRM등록', CONFIG.SHEET_CRM, customer + ' / ' + (norm(req.kind) || '상담'), '행추가', '', note, norm(req.memo));
+    return { ok: true, entry: { row: row, date: date, kind: norm(req.kind) || '상담', customer: customer } };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 양도·양수 신고                                                      */
+/* ------------------------------------------------------------------ */
+
+function transferSheet_() {
+  var sh = sheet_().getSheetByName(CONFIG.SHEET_TRANSFER);
+  if (!sh) {
+    sh = sheet_().insertSheet(CONFIG.SHEET_TRANSFER);
+    sh.getRange(1, 1, 1, 8).setValues([['신고일', '개체명', '개체번호', '양수인', '담당', '신고유형', '상태', '비고']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readTransfer() {
+  var sh = transferSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, 8).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    if (!norm(r[1])) continue;
+    out.push({
+      row: i + 2, date: dateText(r[0]), name: norm(r[1]), no: norm(r[2]), buyer: norm(r[3]),
+      owner: norm(r[4]), kind: norm(r[5]), state: norm(r[6]), memo: norm(r[7])
+    });
+  }
+  out.reverse();
+  return out;
+}
+
+/** 판매완료(soldout) 개체 중 신고 기록이 없는 개체 = 신고 필요 목록 */
+function apiTransfer(req, user) {
+  var records = readTransfer();
+  var done = {};
+  records.forEach(function (r) { done[String(r.name).toLowerCase()] = r; });
+
+  var sold = readRows('own').concat(readRows('hatch')).filter(function (r) { return r.status === 'soldout'; });
+  var pending = sold.filter(function (r) { return !done[String(r.name).toLowerCase()]; })
+    .map(function (r) {
+      return { name: r.name, no: r.no, morph: r.morph, source: r.source, row: r.row, memo: r.memo };
+    });
+
+  return { ok: true, records: records, pending: pending, soldCount: sold.length };
+}
+
+function apiTransferAdd(req, user) {
+  var name = norm(req.name);
+  if (!name) throw new Error('개체명을 입력해 주세요.');
+  var date = norm(req.date) || Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = transferSheet_();
+    sh.appendRow([date, name, norm(req.no), norm(req.buyer), norm(req.owner) || user.name,
+      norm(req.kind) || '지정관리 야생동물(백색목록)', norm(req.state) || '신고완료', norm(req.memo)]);
+    logLine(user.name, user.role, '양도신고기록', CONFIG.SHEET_TRANSFER, name + (norm(req.no) ? ' (' + norm(req.no) + ')' : ''),
+      '행추가', '', norm(req.state) || '신고완료', norm(req.memo));
+    return { ok: true, records: readTransfer() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 파충류 호텔링 동기화 (구글 시트)                                     */
+/*   - 호텔링기록: 건별 1행(요약 열 + payloadJson)                       */
+/*   - 호텔링서명: 전자서명 dataURL 분리(셀 50,000자 한도 방어)          */
+/*   - 호텔링데이터: payloadJson이 45,000자를 넘으면 40,000자 청크 분리   */
+/*   - 수정로그: 작업 '호텔링등록/호텔링수정/호텔링삭제/호텔링영구삭제'   */
+/* ------------------------------------------------------------------ */
+
+var HOTEL = {
+  SHEET: '호텔링기록',
+  SHEET_SIG: '호텔링서명',
+  SHEET_DATA: '호텔링데이터',
+  HEAD: ['id', 'species', 'status', 'checkIn', 'checkOut', 'billingStart', 'billingDays', 'serviceType',
+    'totalAmount', 'petName', 'ownerName', 'ownerPhone', 'updatedAt', 'updatedBy', 'deleted', 'payloadJson', 'ownerEmail', 'shareToken'],
+  SHARE_URL_BASE: 'https://geckodonia-official.github.io/hoteling/view/?t=',
+  CUSTOMER_STATUS: { inquiry: '예약 문의 접수', reserved: '예약 확정', free: '무료 입실', 'in': '호텔링 진행 중', due: '퇴실 예정', done: '호텔링 완료' },
+  SIG_HEAD: ['id', 'key', 'dataUrl', 'updatedAt'],
+  DATA_HEAD: ['id', 'seq', 'chunk', 'updatedAt'],
+  SIG_KEYS: ['guardianSign', 'handlerSign', 'receiverSign'],
+  SPECIES_NAME: { bearded: '비어디드래곤', leopard: '레오파드게코', crested: '크레스티드게코' },
+  STATUS_NAME: { inquiry: '문의접수', reserved: '예약', free: '무료입실', 'in': '입실 중', due: '퇴실예정', done: '완료' },
+  INQUIRY_MAX: 30000,       // 고객 문의 원본(booking) 문자열 상한
+  INQUIRY_MAX_DAYS: 60,     // 문의 가능 최대 기간(일)
+  INQUIRY_RATE_MAX: 5,      // 같은 연락처 10분 내 접수 한도
+  INQUIRY_RATE_SEC: 600,
+  INQUIRY_DEDUPE_SEC: 60,   // 같은 연락처·같은 기간 중복 문의 묶음 시간
+  CENTER_PHONE: '010-8103-6240',
+  CENTER_HOURS: '10:00 – 21:00',
+  CENTER_ADDRESS: '서울특별시 강남구 언주로 627, 6층 (논현동)',
+  CELL_MAX: 45000,   // payloadJson 셀 상한(구글 시트 셀 50,000자 한도 아래)
+  CHUNK: 40000,      // 청크 크기
+  SIG_MAX: 45000,    // 전자서명 1건 상한
+  MAX_PAYLOAD: 600000,
+  RATE_GENERAL: 25000,
+  RATE_SPECIAL: 45000
+};
+
+function hotelTab_(name, head) {
+  var ss = sheet_();
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#F5F5F2');
+    return sh;
+  }
+  var first = sh.getRange(1, 1, 1, head.length).getValues()[0];
+  var empty = true;
+  for (var i = 0; i < head.length; i++) { if (norm(first[i])) { empty = false; break; } }
+  if (empty) {
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function hotelSheet_() {
+  var sh = hotelTab_(HOTEL.SHEET, HOTEL.HEAD);
+  // 기존 시트(16열 등)에 뒤에 추가된 헤더(ownerEmail·shareToken)를 채운다 — 기존 행·데이터는 그대로
+  try {
+    var curHead = sh.getRange(1, 1, 1, HOTEL.HEAD.length).getValues()[0];
+    for (var hi = 0; hi < HOTEL.HEAD.length; hi++) {
+      if (norm(curHead[hi]) !== HOTEL.HEAD[hi]) sh.getRange(1, hi + 1).setValue(HOTEL.HEAD[hi]);
+    }
+  } catch (e) {}
+  return sh;
+}
+
+/** 시트 날짜 셀(Date)을 'yyyy-MM-dd' 로 정규화 */
+function hotelDate_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  return norm(v);
+}
+
+function hotelDiffDays_(a, b) {
+  var ma = String(a || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), mb = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!ma || !mb) return 0;
+  var ua = Date.UTC(Number(ma[1]), Number(ma[2]) - 1, Number(ma[3]));
+  var ub = Date.UTC(Number(mb[1]), Number(mb[2]) - 1, Number(mb[3]));
+  return Math.round((ub - ua) / 86400000);
+}
+function hotelAddDays_(s, n) {
+  var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  var d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n));
+  return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+}
+
+/** 과금 일수 — 과금 시작일 ~ 퇴실일 양끝 포함(diffDays + 1). 날짜 누락·역전이면 0일 */
+function hotelBillDays_(start, end) {
+  var a = String(start || ''), b = String(end || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return 0;
+  var d = hotelDiffDays_(a, b) + 1;
+  return d < 0 ? 0 : d;
+}
+/** 선결제 종료일 — 퇴실일 전날(checkOut - 1일). 과금 시작일 = 퇴실일인 당일 건은 퇴실일 그대로 */
+function hotelPrepaidEnd_(billingStart, checkOut) {
+  var co = String(checkOut || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(co)) return '';
+  return (billingStart && co > String(billingStart)) ? hotelAddDays_(co, -1) : co;
+}
+
+/** 호텔링 booking 객체 → 시트 요약 열 */
+function hotelSummary_(b) {
+  var s = b.stay || {};
+  var checkIn = norm(s.checkinDate), checkOut = norm(s.checkoutDate), billingStart = norm(s.billingStartDate);
+  var checkMode = s.checkMode === 'same' ? 'same' : 'free';
+  if (!billingStart && checkIn) billingStart = hotelAddDays_(checkIn, checkMode === 'same' ? 0 : 1);
+  var days = hotelBillDays_(billingStart, checkOut);
+  var service = s.service === 'special' ? 'special' : 'general';
+  var rate = service === 'special' ? HOTEL.RATE_SPECIAL : HOTEL.RATE_GENERAL;
+  var sign = (b.contract && b.contract.sign) || {};
+  var outDate = norm(sign.actualOutDate) || checkOut;
+  var totalDays = hotelBillDays_(billingStart, outDate);
+  var ov = String(sign.totalOverride == null ? '' : sign.totalOverride).replace(/[^0-9]/g, '');
+  var total = ov !== '' ? Number(ov) : totalDays * rate;
+  var today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  var st;
+  if (b.closed) st = 'done';
+  else if (b.inquiry) st = 'inquiry';
+  else if (!checkIn || !checkOut) st = 'reserved';
+  else if (today < checkIn) st = 'reserved';
+  else if (today >= checkOut) st = 'due';
+  else if (billingStart && today < billingStart) st = 'free';
+  else st = 'in';
+  return {
+    species: norm(b.species), status: st, checkIn: checkIn, checkOut: checkOut, billingStart: billingStart,
+    billingDays: days, serviceType: service, totalAmount: total,
+    petName: norm(b.pet && b.pet.name), ownerName: norm(b.guardian && b.guardian.name), ownerPhone: norm(b.guardian && b.guardian.phone),
+    ownerEmail: (norm(b.guardian && b.guardian.email) || norm(b.owner && b.owner.email)).toLowerCase()
+  };
+}
+
+function hotelSummaryText_(o) {
+  var sp = HOTEL.SPECIES_NAME[o.species] || o.species || '';
+  var st = HOTEL.STATUS_NAME[o.status] || o.status || '';
+  var parts = [];
+  if (sp) parts.push(sp);
+  if (o.checkIn || o.checkOut) parts.push(String(o.checkIn || '?') + '~' + String(o.checkOut || '?'));
+  if (st) parts.push(st);
+  if (o.totalAmount !== '' && o.totalAmount != null) parts.push(Number(o.totalAmount).toLocaleString('en-US') + '원');
+  return parts.join(' · ');
+}
+
+function readHotelRows_() {
+  var sh = hotelSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, HOTEL.HEAD.length).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    var id = norm(r[0]);
+    if (!id) continue;
+    var d = r[14];
+    out.push({
+      row: i + 2, id: id, species: norm(r[1]), status: norm(r[2]), checkIn: hotelDate_(r[3]), checkOut: hotelDate_(r[4]),
+      billingStart: hotelDate_(r[5]), billingDays: Number(r[6]) || 0, serviceType: norm(r[7]),
+      totalAmount: Number(r[8]) || 0, petName: norm(r[9]), ownerName: norm(r[10]), ownerPhone: norm(r[11]),
+      updatedAt: norm(r[12]), updatedBy: norm(r[13]),
+      deleted: d === true || /^(true|y|yes|1|삭제)$/i.test(norm(d)),
+      payloadJson: r[15] == null ? '' : String(r[15]),
+      ownerEmail: norm(r[16]),
+      shareToken: norm(r[17])
+    });
+  }
+  return out;
+}
+
+function readHotelSigsAll_() {
+  var sh = hotelTab_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD);
+  var last = sh.getLastRow();
+  var map = {};
+  if (last < 2) return map;
+  var vals = sh.getRange(2, 1, last - 1, 4).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    var id = norm(vals[i][0]), k = norm(vals[i][1]), v = vals[i][2] == null ? '' : String(vals[i][2]);
+    if (!id || !k || !v) continue;
+    if (!map[id]) map[id] = {};
+    map[id][k] = v;
+  }
+  return map;
+}
+
+function readHotelDataAll_() {
+  var sh = hotelTab_(HOTEL.SHEET_DATA, HOTEL.DATA_HEAD);
+  var last = sh.getLastRow();
+  var map = {};
+  if (last < 2) return map;
+  var vals = sh.getRange(2, 1, last - 1, 4).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    var id = norm(vals[i][0]);
+    if (!id) continue;
+    var c = vals[i][2] == null ? '' : String(vals[i][2]);
+    if (c.charAt(0) === ' ') c = c.slice(1); // 수식 해석 방지용 앞 공백 제거
+    if (!map[id]) map[id] = [];
+    map[id].push({ seq: Number(vals[i][1]) || 0, chunk: c });
+  }
+  for (var k in map) {
+    map[k].sort(function (a, b) { return a.seq - b.seq; });
+    map[k] = map[k].map(function (x) { return x.chunk; });
+  }
+  return map;
+}
+
+function hotelPayloadText_(row, dataMap) {
+  var p = row.payloadJson || '';
+  if (p.indexOf('@CHUNK:') === 0) {
+    var parts = (dataMap && dataMap[row.id]) || [];
+    return parts.join('');
+  }
+  return p;
+}
+
+function hotelItemOut_(row, sigs, payloadText) {
+  var booking = null;
+  try { booking = JSON.parse(payloadText || '{}'); } catch (e) { booking = null; }
+  if (!booking || typeof booking !== 'object') booking = {};
+  if (!booking.contract || typeof booking.contract !== 'object') booking.contract = {};
+  if (!booking.contract.sign || typeof booking.contract.sign !== 'object') booking.contract.sign = {};
+  HOTEL.SIG_KEYS.forEach(function (k) {
+    if (sigs && sigs[k]) booking.contract.sign[k] = sigs[k]; else if (!booking.contract.sign[k]) booking.contract.sign[k] = '';
+  });
+  booking.id = row.id;
+  if (!booking.species) booking.species = row.species;
+  var ownerEmail = norm(row.ownerEmail) || norm(booking.guardian && booking.guardian.email) || norm(booking.owner && booking.owner.email);
+  var gmeta = (booking.signatures && booking.signatures.guardian) || {};
+  return {
+    id: row.id, species: row.species, status: row.status, checkIn: row.checkIn, checkOut: row.checkOut,
+    billingStart: row.billingStart, billingDays: row.billingDays, serviceType: row.serviceType,
+    totalAmount: row.totalAmount, petName: row.petName, ownerName: row.ownerName, ownerPhone: row.ownerPhone,
+    ownerEmail: ownerEmail,
+    guardianSigned: !!booking.contract.sign.guardianSign,
+    guardianSignedAt: hotelStr_(gmeta.signedAt, 40),
+    updatedAt: row.updatedAt, updatedBy: row.updatedBy, deleted: false, booking: booking
+  };
+}
+
+function hotelRewriteTab_(sh, head, rows) {
+  var last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, head.length).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, head.length).setValues(rows);
+}
+
+function hotelWriteSigs_(id, sigs, nowIso) {
+  var sh = hotelTab_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD);
+  var last = sh.getLastRow();
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
+  var keep = [];
+  for (var i = 0; i < rows.length; i++) {
+    var rid = norm(rows[i][0]);
+    if (rid && rid !== id) keep.push([rid, norm(rows[i][1]), rows[i][2], rows[i][3]]);
+  }
+  HOTEL.SIG_KEYS.forEach(function (k) {
+    if (sigs && sigs[k]) keep.push([id, k, sigs[k], nowIso]);
+  });
+  hotelRewriteTab_(sh, HOTEL.SIG_HEAD, keep);
+}
+
+/** 호텔링서명 탭에서 한 키만 갱신·추가한다 (다른 키·시각은 그대로 유지) */
+function hotelUpsertSig_(id, key, dataUrl, nowIso) {
+  var sh = hotelTab_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD);
+  var last = sh.getLastRow();
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
+  var found = false, out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var rid = norm(rows[i][0]), rk = norm(rows[i][1]);
+    if (!rid) continue;
+    if (rid === id && rk === key) { out.push([id, key, dataUrl, nowIso]); found = true; }
+    else out.push([rid, rk, rows[i][2], rows[i][3]]);
+  }
+  if (!found) out.push([id, key, dataUrl, nowIso]);
+  hotelRewriteTab_(sh, HOTEL.SIG_HEAD, out);
+}
+/** 호텔링서명 탭에서 한 키만 삭제한다 (다른 서명은 그대로) */
+function hotelDeleteSig_(id, key) {
+  var sh = hotelTab_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD);
+  var last = sh.getLastRow();
+  if (last < 2) return;
+  var rows = sh.getRange(2, 1, last - 1, 4).getValues();
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var rid = norm(rows[i][0]), rk = norm(rows[i][1]);
+    if (!rid) continue;
+    if (rid === id && rk === key) continue;
+    out.push([rid, rk, rows[i][2], rows[i][3]]);
+  }
+  hotelRewriteTab_(sh, HOTEL.SIG_HEAD, out);
+}
+
+function hotelWriteData_(id, text, nowIso) {
+  var sh = hotelTab_(HOTEL.SHEET_DATA, HOTEL.DATA_HEAD);
+  var last = sh.getLastRow();
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 4).getValues() : [];
+  var keep = [], n = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var rid = norm(rows[i][0]);
+    if (rid && rid !== id) keep.push([rid, rows[i][1], rows[i][2], rows[i][3]]);
+  }
+  if (text) {
+    for (var p = 0; p < text.length; p += HOTEL.CHUNK) {
+      n++;
+      keep.push([id, n, ' ' + text.slice(p, p + HOTEL.CHUNK), nowIso]);
+    }
+  }
+  hotelRewriteTab_(sh, HOTEL.DATA_HEAD, keep);
+  return n;
+}
+
+function hotelPurgeRows_(sheetName, head, id) {
+  var sh = hotelTab_(sheetName, head);
+  var last = sh.getLastRow();
+  if (last < 2) return;
+  var rows = sh.getRange(2, 1, last - 1, 4).getValues();
+  var keep = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (norm(rows[i][0]) && norm(rows[i][0]) === id) continue;
+    keep.push([rows[i][0], rows[i][1], rows[i][2], rows[i][3]]);
+  }
+  hotelRewriteTab_(sh, head, keep);
+}
+
+function apiHotelingList(req, user) {
+  var rows = readHotelRows_();
+  var sigs = readHotelSigsAll_();
+  var data = readHotelDataAll_();
+  var items = [], deletedIds = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (r.deleted) { deletedIds.push(r.id); continue; }
+    items.push(hotelItemOut_(r, sigs[r.id] || {}, hotelPayloadText_(r, data)));
+  }
+  items.sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+  return { ok: true, count: items.length, items: items, deletedIds: deletedIds, serverTime: nowText(), serverIso: new Date().toISOString() };
+}
+
+function apiHotelingSave(req, user) {
+  var b = req.booking;
+  if (b && typeof b === 'string') {
+    try { b = JSON.parse(b); } catch (e) { b = null; }
+  }
+  if (!b || typeof b !== 'object') throw new Error('저장할 호텔링 데이터가 없습니다.');
+  var id = norm(b.id);
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) throw new Error('호텔링 ID가 올바르지 않습니다.');
+  var species = norm(b.species);
+  if (!HOTEL.SPECIES_NAME[species]) throw new Error('종 정보가 올바르지 않습니다.');
+  b.id = id; b.species = species;
+
+  // 전자서명은 별도 탭으로 분리(셀 50,000자 한도 방어)
+  if (!b.contract || typeof b.contract !== 'object') b.contract = {};
+  if (!b.contract.sign || typeof b.contract.sign !== 'object') b.contract.sign = {};
+  var sigs = {};
+  for (var si = 0; si < HOTEL.SIG_KEYS.length; si++) {
+    var sk = HOTEL.SIG_KEYS[si];
+    var sv = b.contract.sign[sk];
+    if (typeof sv === 'string' && sv.indexOf('data:image/') === 0) {
+      if (sv.length > HOTEL.SIG_MAX) throw new Error('전자서명 이미지가 너무 큽니다. 서명을 다시 그려 주세요.');
+      sigs[sk] = sv;
+    } else sigs[sk] = '';
+    b.contract.sign[sk] = '';
+  }
+
+  var nowIso = new Date().toISOString();
+  b.updatedAt = nowIso;
+  b.updatedBy = user.name;
+  var payloadText = JSON.stringify(b);
+  if (payloadText.length > HOTEL.MAX_PAYLOAD) throw new Error('호텔링 기록 용량이 너무 큽니다. 입력 내용을 줄여 주세요.');
+  var sum = hotelSummary_(b);
+  var force = req.force === true || req.force === 'true';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var ex = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { ex = rows[i]; break; } }
+
+    // 낙관적 충돌 검사 (삭제된 행을 되살리는 저장은 충돌로 보지 않는다)
+    if (ex && !ex.deleted && !force) {
+      var base = norm(req.baseUpdatedAt);
+      if (!base || base !== ex.updatedAt) {
+        var allSigs = readHotelSigsAll_();
+        var curItem = hotelItemOut_(ex, allSigs[id] || {}, hotelPayloadText_(ex, readHotelDataAll_()));
+        return { ok: false, code: 'conflict', error: '다른 기기에서 먼저 수정한 기록이 있습니다.', server: curItem, serverTime: nowText() };
+      }
+    }
+
+    /* 원격 제출된 보호자 서명은 크루의 오래된 사본 저장으로 지워지거나 덮어써지지 않게 서버 값을 유지한다.
+       (재서명은 크루가 '보호자 서명 초기화(hoteling_sign_reset)' 로 비운 뒤에만 가능) */
+    if (ex && !ex.deleted) {
+      var exSigs = readHotelSigsAll_()[id] || {};
+      if (exSigs.guardianSign) {
+        var exPayload = hotelPayloadText_(ex, String(ex.payloadJson || '').indexOf('@CHUNK:') === 0 ? readHotelDataAll_() : null);
+        var exBk = {};
+        try { exBk = JSON.parse(exPayload || '{}') || {}; } catch (e2) { exBk = {}; }
+        var exGmeta = (exBk.signatures && exBk.signatures.guardian) || null;
+        if (exGmeta && exGmeta.method === 'remote') {
+          sigs.guardianSign = exSigs.guardianSign;
+          if (!b.signatures || typeof b.signatures !== 'object') b.signatures = {};
+          b.signatures.guardian = exGmeta;
+          payloadText = JSON.stringify(b);
+          if (payloadText.length > HOTEL.MAX_PAYLOAD) throw new Error('호텔링 기록 용량이 너무 큽니다. 입력 내용을 줄여 주세요.');
+        }
+      }
+    }
+
+    var stored = payloadText;
+    if (payloadText.length > HOTEL.CELL_MAX) {
+      var n = hotelWriteData_(id, payloadText, nowIso);
+      stored = '@CHUNK:' + n;
+    } else {
+      hotelWriteData_(id, '', nowIso);
+    }
+
+    // 기존 전용 링크 토큰(shareToken)은 저장할 때 절대 덮어쓰거나 날리지 않는다
+    var keepShare = ex ? (ex.shareToken || '') : '';
+    var rowVals = [id, species, sum.status, sum.checkIn, sum.checkOut, sum.billingStart, sum.billingDays,
+      sum.serviceType, sum.totalAmount, sum.petName, sum.ownerName, sum.ownerPhone, nowIso, user.name, false, stored, sum.ownerEmail, keepShare];
+    if (ex) sh.getRange(ex.row, 1, 1, HOTEL.HEAD.length).setValues([rowVals]);
+    else sh.appendRow(rowVals);
+    hotelWriteSigs_(id, sigs, nowIso);
+
+    var label = id + (sum.petName ? ' · ' + sum.petName : '');
+    if (ex && !ex.deleted) {
+      logLine(user.name, user.role, '호텔링수정', HOTEL.SHEET, label, '저장', hotelSummaryText_(ex), hotelSummaryText_(sum), '');
+    } else {
+      logLine(user.name, user.role, '호텔링등록', HOTEL.SHEET, label, '행추가', ex && ex.deleted ? '(삭제됨)' : '', hotelSummaryText_(sum), '');
+    }
+
+    var outRow = {
+      id: id, species: species, status: sum.status, checkIn: sum.checkIn, checkOut: sum.checkOut, billingStart: sum.billingStart,
+      billingDays: sum.billingDays, serviceType: sum.serviceType, totalAmount: sum.totalAmount, petName: sum.petName,
+      ownerName: sum.ownerName, ownerPhone: sum.ownerPhone, ownerEmail: sum.ownerEmail, updatedAt: nowIso, updatedBy: user.name
+    };
+    return { ok: true, item: hotelItemOut_(outRow, sigs, payloadText), serverTime: nowText(), serverIso: nowIso };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiHotelingDelete(req, user) {
+  var id = norm(req.id);
+  if (!id) throw new Error('삭제할 호텔링 ID가 없습니다.');
+  var hard = req.hard === true || req.hard === 'true';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var ex = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { ex = rows[i]; break; } }
+    if (!ex) return { ok: true, id: id, notFound: true, serverTime: nowText() };
+    var nowIso = new Date().toISOString();
+    var exText = hotelSummaryText_(ex);
+    var label = id + (ex.petName ? ' · ' + ex.petName : '');
+    if (hard) {
+      if (!isAdmin(user.role)) throw new Error('영구 삭제는 센터장만 할 수 있습니다.');
+      sh.deleteRow(ex.row);
+      hotelPurgeRows_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD, id);
+      hotelPurgeRows_(HOTEL.SHEET_DATA, HOTEL.DATA_HEAD, id);
+      logLine(user.name, user.role, '호텔링영구삭제', HOTEL.SHEET, label, '행삭제', exText, '', '');
+      return { ok: true, id: id, purged: true, serverTime: nowText() };
+    }
+    if (!ex.deleted) {
+      sh.getRange(ex.row, 13, 1, 2).setValues([[nowIso, user.name]]);
+      sh.getRange(ex.row, 15).setValue(true);
+      logLine(user.name, user.role, '호텔링삭제', HOTEL.SHEET, label, '삭제', exText, '', '');
+    }
+    return { ok: true, id: id, deleted: true, updatedAt: nowIso, serverTime: nowText() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 고객 전용 호텔링 링크 (추측 불가능한 개별 토큰 shareToken)            */
+/* ------------------------------------------------------------------ */
+
+function hotelShareTokenValid_(t) {
+  return /^[A-Za-z0-9_-]{16,128}$/.test(String(t || ''));
+}
+function hotelNewShareToken_() {
+  var a = String(Utilities.getUuid()).replace(/[^A-Za-z0-9]/g, '');
+  var b = String(Utilities.getUuid()).replace(/[^A-Za-z0-9]/g, '');
+  var c = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  var s = (a + b + c).slice(0, 48);
+  while (s.length < 32) s += Math.random().toString(36).slice(2, 12);
+  return s;
+}
+function hotelShareUrl_(t) {
+  return HOTEL.SHARE_URL_BASE + encodeURIComponent(String(t || ''));
+}
+
+/** 크루 전용: 해당 호텔링의 전용 링크 토큰 조회/발급(rotate=true 면 기존 링크 폐기 후 재발급) */
+function apiHotelingShareLink(req, user) {
+  var id = norm(req.id);
+  if (!id) throw new Error('호텔링 ID가 없습니다.');
+  var rotate = req.rotate === true || req.rotate === 'true';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var ex = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { ex = rows[i]; break; } }
+    if (!ex || ex.deleted) throw new Error('호텔링 기록을 찾을 수 없습니다.');
+    var curTok = hotelShareTokenValid_(ex.shareToken) ? ex.shareToken : '';
+    var tok = curTok;
+    if (!tok || rotate) {
+      tok = hotelNewShareToken_();
+      sh.getRange(ex.row, HOTEL.HEAD.length).setValue(tok);
+      var label = id + (ex.petName ? ' · ' + ex.petName : '');
+      logLine(user.name, user.role, rotate ? '호텔링링크재발급' : '호텔링링크발급', HOTEL.SHEET, label,
+        rotate ? '재발급' : '발급', curTok ? '(기존 링크 폐기)' : '', '전용 링크', '');
+    }
+    return { ok: true, id: id, shareToken: tok, url: hotelShareUrl_(tok), rotated: !!(curTok && rotate), serverTime: nowText() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 고객 전용 호텔링 현황 (공개 · 로그인 불필요 · 토큰 t 로 1건만)        */
+/* ------------------------------------------------------------------ */
+
+var HOTEL_PUBLIC_INTAKE = ['lastMealDate', 'lastMealTime', 'lastPoopDate', 'lastPoopTime', 'health', 'symptom', 'bring',
+  'food', 'tempBask', 'tempCool', 'lightHours',
+  'foodKind', 'per', 'perWeek', 'suppName', 'suppNote', 'warmTemp', 'coolTemp', 'humidHide',
+  'formulaName', 'formulaRatio', 'feedAmount', 'feedWeek', 'liveFood', 'dayTemp', 'nightTemp', 'humidity', 'mistNote'];
+var HOTEL_PUBLIC_FEED = ['time', 'status', 'reason', 'vegKind', 'vegOffered', 'vegEaten', 'vegUnknown',
+  'insectKind', 'insectMethod', 'insectGiven', 'insectEaten', 'insectReturned', 'insectReturnTime', 'insectNone',
+  'formulaName', 'formulaRatio', 'formulaOffered', 'formulaEaten', 'traceOnly', 'unknown', 'leftoverTime',
+  'supp', 'suppNone', 'waterTime', 'waterObs', 'waterUnknown', 'dishWash', 'leftoverRemove'];
+
+function hotelPick_(src, keys) {
+  var o = {};
+  keys.forEach(function (k) {
+    var v = src && src[k];
+    o[k] = (v === undefined || v === null) ? '' : v;
+  });
+  return o;
+}
+function hotelStr_(v, max) {
+  if (v === undefined || v === null) return '';
+  var s = String(v);
+  if (max && s.length > max) s = s.slice(0, max);
+  return s;
+}
+
+/** 고객용 읽기 전용 DTO — 화이트리스트로만 추려 내부 필드·다른 개체 정보를 절대 내보내지 않는다 */
+function hotelPublicCareDay_(d) {
+  d = d || {};
+  var e = d.env || {}, hd = d.health || {}, ho = d.handover || {};
+  var rows = [];
+  (Array.isArray(e.rows) ? e.rows : []).slice(0, 4).forEach(function (r) {
+    rows.push(hotelPick_(r, ['time', 'by', 'cool', 'solar', 'base', 'humid', 'warm', 'floor', 'act']));
+  });
+  return {
+    plan: hotelStr_(d.plan, 1000), room: hotelStr_(d.room, 60), staff: hotelStr_(d.staff, 60),
+    env: {
+      rows: rows, uvb: hotelStr_(e.uvb, 20), uvi: hotelStr_(e.uvi, 20),
+      hide: hotelStr_(e.hide, 20), light: hotelStr_(e.light, 20),
+      mistTime: hotelStr_(e.mistTime, 20), mistCount: hotelStr_(e.mistCount, 10),
+      mist: Array.isArray(e.mist) ? e.mist.slice(0, 10).map(function (x) { return hotelStr_(x, 60); }) : []
+    },
+    feed: hotelPick_(d.feed || {}, HOTEL_PUBLIC_FEED),
+    health: {
+      poopSeen: !!(hd.poopSeen), poopTime: hotelStr_(hd.poopTime, 20), poopMissed: !!(hd.poopMissed),
+      poopLastDate: hotelStr_(hd.poopLastDate, 20), poopNote: hotelStr_(hd.poopNote, 300),
+      vitality: hotelStr_(hd.vitality, 40), molt: hotelStr_(hd.molt, 40),
+      obsA: Array.isArray(hd.obsA) ? hd.obsA.slice(0, 10).map(function (x) { return hotelStr_(x, 60); }) : hotelStr_(hd.obsA, 200),
+      obsB: hotelStr_(hd.obsB, 200),
+      close: Array.isArray(hd.close) ? hd.close.slice(0, 10).map(function (x) { return hotelStr_(x, 60); }) : []
+    },
+    handover: {
+      finding: hotelStr_(ho.finding, 20), issueTime: hotelStr_(ho.issueTime, 20), issueNote: hotelStr_(ho.issueNote, 1000),
+      notifyTime: hotelStr_(ho.notifyTime, 20),
+      notifyVia: Array.isArray(ho.notifyVia) ? ho.notifyVia.slice(0, 10).map(function (x) { return hotelStr_(x, 60); }) : [],
+      notifyNote: hotelStr_(ho.notifyNote, 1000), nextFeed: hotelStr_(ho.nextFeed, 80), recheckTime: hotelStr_(ho.recheckTime, 20),
+      passNote: hotelStr_(ho.passNote, 500), recorder: hotelStr_(ho.recorder, 60), receiver: hotelStr_(ho.receiver, 60), passTime: hotelStr_(ho.passTime, 20)
+    }
+  };
+}
+
+function hotelPublicItem_(item, row) {
+  var b = item.booking || {};
+  var c = b.contract || {}, p = b.plan || {}, pay = c.payment || {}, host = c.host || {};
+  var sign = c.sign || {}, sg = b.stay || {}, g = b.guardian || {}, pet = b.pet || {};
+  var species = norm(item.species), status = norm(item.status);
+  var careIn = {}, careSrc = b.care || {};
+  var dateKeys = Object.keys(careSrc).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort().slice(0, 130);
+  dateKeys.forEach(function (k) { careIn[k] = hotelPublicCareDay_(careSrc[k]); });
+  var daysIn = {}, daysSrc = p.days || {};
+  Object.keys(daysSrc).forEach(function (k) {
+    if (!/^\d{1,3}$/.test(k)) return;
+    var d = daysSrc[k] || {};
+    daysIn[k] = { tag: hotelStr_(d.tag, 120), feed: hotelStr_(d.feed, 1200), check: hotelStr_(d.check, 1200) };
+  });
+  var sumIn = {}, sumSrc = p.summary || {};
+  Object.keys(sumSrc).forEach(function (k) {
+    if (!/^\d{1,3}$/.test(k)) return;
+    sumIn[k] = hotelPick_(sumSrc[k] || {}, ['meal', 'poop', 'act', 'env', 'contact']);
+  });
+  var extOut = [];
+  (Array.isArray(b.extensions) ? b.extensions : []).forEach(function (x) {
+    if (!x || typeof x !== 'object') return;
+    extOut.push({
+      prevCheckOut: hotelStr_(x.prevCheckOut, 20), newCheckOut: hotelStr_(x.newCheckOut, 20),
+      addedDays: Number(x.addedDays) || 0, addedFee: Number(x.addedFee) || 0
+    });
+  });
+  var chk = p.checkin || {}, envSet = p.envSet || {}, out = p.out || {};
+  var gmeta = (b.signatures && b.signatures.guardian) || {};
+  return {
+    species: species, speciesName: HOTEL.SPECIES_NAME[species] || species,
+    status: status, statusLabel: HOTEL.CUSTOMER_STATUS[status] || status,
+    checkIn: norm(item.checkIn), checkOut: norm(item.checkOut), billingStart: norm(item.billingStart),
+    billingDays: Number(item.billingDays) || 0, serviceType: norm(item.serviceType),
+    serviceLabel: norm(item.serviceType) === 'special' ? '특별 돌봄' : '일반 호텔링',
+    totalAmount: Number(item.totalAmount) || 0, updatedAt: hotelStr_(item.updatedAt, 40),
+    guardianSigned: !!sign.guardianSign, guardianSignedAt: hotelStr_(gmeta.signedAt, 40),
+    guardian: { name: hotelStr_(g.name, 60), phone: hotelStr_(g.phone, 40), email: hotelStr_(g.email, 120).toLowerCase() },
+    pet: {
+      name: hotelStr_(pet.name, 60), breed: hotelStr_(pet.breed, 80), age: hotelStr_(pet.age, 10), ageUnit: hotelStr_(pet.ageUnit, 10),
+      morph: hotelStr_(pet.morph, 120), sex: hotelStr_(pet.sex, 10), weight: hotelStr_(pet.weight, 10),
+      notes: hotelStr_(pet.notes, 1000), tail: hotelStr_(pet.tail, 40), grip: hotelStr_(pet.grip, 40)
+    },
+    stay: hotelPick_(sg, ['checkinDate', 'checkinTime', 'checkoutDate', 'checkoutTime', 'billingStartDate', 'billingStartTime', 'checkMode', 'service', 'room', 'staff']),
+    contract: {
+      host: {
+        brand: hotelStr_(host.brand || 'GECKODONIA IN 펫코도니아 파충류센터', 120), corp: hotelStr_(host.corp, 60),
+        address: hotelStr_(host.address || HOTEL.CENTER_ADDRESS, 200), phone: hotelStr_(host.phone, 40),
+        permitNo: hotelStr_(host.permitNo, 80), permitExempt: !!host.permitExempt
+      },
+      payment: { status: hotelStr_(pay.status || 'before', 20), paidDate: hotelStr_(pay.paidDate, 20), staff: hotelStr_(pay.staff, 60), prepaidAmount: Number(pay.prepaidAmount) || 0, prepaidDays: Number(pay.prepaidDays) || 0 },
+      overPolicy: hotelStr_(c.overPolicy, 1000), extraAgree: hotelStr_(c.extraAgree, 1000),
+      intake: hotelPick_(c.intake || {}, HOTEL_PUBLIC_INTAKE),
+      emergency: { hospital: hotelStr_((c.emergency || {}).hospital, 120), limit: hotelStr_((c.emergency || {}).limit, 20) },
+      sign: {
+        date: hotelStr_(sign.date, 20), guardianSign: hotelStr_(sign.guardianSign), handlerName: hotelStr_(sign.handlerName, 60),
+        guardianSigned: !!sign.guardianSign, guardianSignedAt: hotelStr_(gmeta.signedAt, 40),
+        guardianSignedBy: hotelStr_(gmeta.signedBy, 40), guardianAgreedAt: hotelStr_(gmeta.agreedAt, 40),
+        handlerSign: hotelStr_(sign.handlerSign), actualOutDate: hotelStr_(sign.actualOutDate, 20), actualOutTime: hotelStr_(sign.actualOutTime, 20),
+        receiverName: hotelStr_(sign.receiverName, 60), receiverSign: hotelStr_(sign.receiverSign), totalOverride: hotelStr_(sign.totalOverride, 20)
+      }
+    },
+    plan: {
+      stage: hotelStr_(p.stage, 20), dailyRules: hotelStr_(p.dailyRules || '', 1000),
+      checkin: hotelPick_(chk, ['lastMealDate', 'lastMealTime', 'lastPoopDate', 'lastPoopTime', 'diet', 'supplement', 'look', 'bring']),
+      days: daysIn, summary: sumIn,
+      envSet: hotelPick_(envSet, ['on', 'off', 'dayCond', 'nightCond', 'adjust']),
+      out: {
+        hospital: hotelStr_(out.hospital, 120), hospitalPhone: hotelStr_(out.hospitalPhone, 40),
+        lastMealDate: hotelStr_(out.lastMealDate, 20), lastMealTime: hotelStr_(out.lastMealTime, 20),
+        nextMealDate: hotelStr_(out.nextMealDate, 20), nextMealTime: hotelStr_(out.nextMealTime, 20),
+        checks: Array.isArray(out.checks) ? out.checks.slice(0, 10).map(function (x) { return hotelStr_(x, 80); }) : [],
+        note: hotelStr_(out.note, 1000), date: hotelStr_(out.date, 20), time: hotelStr_(out.time, 20),
+        receiver: hotelStr_(out.receiver, 60), staff: hotelStr_(out.staff, 60)
+      }
+    },
+    care: careIn,
+    extensions: extOut
+  };
+}
+
+function apiHotelingPublicView(req) {
+  var t = String((req && req.t) || '').replace(/\s+/g, '');
+  if (!hotelShareTokenValid_(t)) return { ok: false, code: 'not_found' };
+  var rows = readHotelRows_();
+  var row = null;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].deleted) continue;
+    if (rows[i].shareToken && rows[i].shareToken === t) { row = rows[i]; break; }
+  }
+  if (!row) return { ok: false, code: 'not_found' };
+
+  /* 보호자 성함 + 휴대폰 뒷자리 4자리 — 토큰(t)만으로는 개인정보를 절대 반환하지 않는다 */
+  var au = hotelCheckGuardianAuth_(row, t, req);
+  if (!au.ok) return au;
+  if (au.empty) {
+    return { ok: true, requiresAuth: true, species: norm(row.species), speciesName: HOTEL.SPECIES_NAME[norm(row.species)] || norm(row.species) };
+  }
+  var sigs = readHotelSigsAll_()[row.id] || {};
+  var item = hotelItemOut_(row, sigs, au.payloadText);
+  return { ok: true, item: hotelPublicItem_(item, row), serverTime: nowText() };
+}
+
+/** 보호자 본인 확인(성함 + 휴대폰 뒷자리 4자리) — 공개 조회와 원격 서명 제출이 함께 쓰는 검증.
+ *  실패 5회 → 10분 잠금(CacheService, 토큰별). 어느 쪽이 틀렸는지는 알려주지 않는다. */
+function hotelCheckGuardianAuth_(row, t, req) {
+  var cache = CacheService.getScriptCache();
+  var failKey = 'hshf_' + t;
+  var fails = Number(cache.get(failKey) || 0);
+  if (fails >= 5) {
+    return { ok: false, code: 'auth_locked', message: '입력 횟수를 초과했습니다. 10분 후 다시 시도해 주세요.' };
+  }
+  var payloadText = hotelPayloadText_(row, String(row.payloadJson || '').indexOf('@CHUNK:') === 0 ? readHotelDataAll_() : null);
+  var bk = {};
+  try { bk = JSON.parse(payloadText || '{}') || {}; } catch (e) { bk = {}; }
+  var g = bk.guardian || {};
+  var storedName = hotelClean_(row.ownerName || g.name, 60);
+  var storedPhone = hotelDigits_(row.ownerPhone || g.phone).slice(0, 20);
+  if (!storedName || storedPhone.length < 4) {
+    return { ok: false, code: 'auth_not_ready', message: '보호자 정보 등록 후 열람 가능합니다.' };
+  }
+  var nameIn = hotelClean_(req && req.name, 60).replace(/\s+/g, '').toLowerCase();
+  var last4Raw = String((req && req.last4) == null ? '' : req.last4).replace(/[^0-9]/g, '');
+  if (!nameIn && !last4Raw) return { ok: true, empty: true };
+  var nameOk = nameIn === storedName.replace(/\s+/g, '').toLowerCase();
+  var last4Ok = last4Raw.length === 4 && last4Raw === storedPhone.slice(-4);
+  if (!(nameOk && last4Ok)) {
+    cache.put(failKey, String(fails + 1), 600);
+    return { ok: false, code: 'auth_failed', message: '보호자 성함 또는 휴대폰 뒷자리가 일치하지 않습니다.' };
+  }
+  cache.remove(failKey);
+  return { ok: true, payloadText: payloadText, booking: bk };
+}
+
+/* ------------------------------------------------------------------ */
+/* 고객 원격 '보호자 서명' 제출 (공개 · POST · 본인 확인 필수)           */
+/*   - 서버에서 guardian 서명 하나만 받는다. staff·receiver 는 절대 불가   */
+/*   - 이미 보호자 서명이 있으면 already_signed (덮어쓰기 불가)            */
+/*   - 서명 이미지는 호텔링서명 탭(key: guardianSign)에, 시각·동의 메타는 */
+/*     payloadJson.signatures.guardian 에 기록                          */
+/* ------------------------------------------------------------------ */
+var HOTEL_GUARDIAN_SIG_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+var HOTEL_GUARDIAN_SIG_HARD_MAX = 200000;   // 절대 상한(요청 거부)
+var HOTEL_GUARDIAN_SIG_MAX = 45000;         // 호텔링서명 셀(50,000자) 한도 안 저장 상한
+var HOTEL_GUARDIAN_AGREE_TEXT = '계약 내용 및 요금 산정 기준(퇴실일 포함 과금) 동의';
+
+function apiHotelingSignGuardian(req) {
+  req = req || {};
+  var t = String(req.t || '').replace(/\s+/g, '');
+  if (!hotelShareTokenValid_(t)) return { ok: false, code: 'not_found' };
+  var rows = readHotelRows_();
+  var row = null;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].deleted) continue;
+    if (rows[i].shareToken && rows[i].shareToken === t) { row = rows[i]; break; }
+  }
+  if (!row) return { ok: false, code: 'not_found' };
+
+  /* 본인 확인 재검증 — 공개 조회와 같은 실패 카운터·잠금을 공유한다 */
+  var au = hotelCheckGuardianAuth_(row, t, req);
+  if (!au.ok) return au;
+  if (au.empty) return { ok: false, code: 'auth_failed', message: '보호자 성함 또는 휴대폰 뒷자리가 일치하지 않습니다.' };
+
+  var agreed = req.agreed === true || req.agreed === 'true' || req.agreed === 1 || req.agreed === '1';
+  if (!agreed) return { ok: false, code: 'not_agreed', message: '계약 내용 및 요금 산정 기준에 동의해 주세요.' };
+
+  var sig = String(req.signature || '');
+  if (!sig) return { ok: false, code: 'invalid_signature', message: '서명을 먼저 그려 주세요.' };
+  if (sig.length > HOTEL_GUARDIAN_SIG_HARD_MAX || sig.length > HOTEL_GUARDIAN_SIG_MAX) {
+    return { ok: false, code: 'signature_too_large', message: '서명 이미지가 너무 큽니다. 지우고 조금만 작게 다시 그려 주세요.' };
+  }
+  if (!HOTEL_GUARDIAN_SIG_RE.test(sig)) {
+    return { ok: false, code: 'invalid_signature', message: '서명 형식이 올바르지 않습니다.' };
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    /* 잠금 안에서 최신 행·서명을 다시 읽는다 */
+    var freshRows = readHotelRows_();
+    var cur = null;
+    for (var j = 0; j < freshRows.length; j++) {
+      if (!freshRows[j].deleted && freshRows[j].shareToken === t) { cur = freshRows[j]; break; }
+    }
+    if (!cur) return { ok: false, code: 'not_found' };
+    var allSigs = readHotelSigsAll_();
+    var sg = allSigs[cur.id] || {};
+    if (sg.guardianSign) {
+      return { ok: false, code: 'already_signed', message: '이미 보호자 서명이 완료되었습니다. 수정이 필요하면 센터로 문의해 주세요.' };
+    }
+
+    var payloadText = hotelPayloadText_(cur, String(cur.payloadJson || '').indexOf('@CHUNK:') === 0 ? readHotelDataAll_() : null);
+    var bk = {};
+    try { bk = JSON.parse(payloadText || '{}') || {}; } catch (e) { bk = {}; }
+    if (!bk.contract || typeof bk.contract !== 'object') bk.contract = {};
+    if (!bk.contract.sign || typeof bk.contract.sign !== 'object') bk.contract.sign = {};
+    var nowIso = new Date().toISOString();
+    var stamp = nowText();   /* 서버 시각 (yyyy-MM-dd HH:mm:ss, KST) */
+    bk.signatures = (bk.signatures && typeof bk.signatures === 'object') ? bk.signatures : {};
+    bk.signatures.guardian = {
+      signedAt: stamp, signedAtIso: nowIso, signedBy: '원격(보호자)', method: 'remote',
+      agreedAt: nowIso, agreedText: HOTEL_GUARDIAN_AGREE_TEXT
+    };
+    bk.contract.sign.guardianSign = '';   /* 서명 이미지는 호텔링서명 탭에만 저장 */
+    bk.updatedAt = nowIso; bk.updatedBy = '보호자(원격)';
+    var outText = JSON.stringify(bk);
+    if (outText.length > HOTEL.MAX_PAYLOAD) {
+      return { ok: false, code: 'payload_too_large', message: '저장할 기록 용량이 너무 큽니다. 센터로 문의해 주세요.' };
+    }
+
+    var sh = hotelSheet_();
+    var stored = outText;
+    if (outText.length > HOTEL.CELL_MAX) {
+      var n = hotelWriteData_(cur.id, outText, nowIso);
+      stored = '@CHUNK:' + n;
+    } else {
+      hotelWriteData_(cur.id, '', nowIso);
+    }
+    /* 요약 열은 그대로 두고 updatedAt · updatedBy · payloadJson 만 갱신 */
+    sh.getRange(cur.row, 13, 1, 2).setValues([[nowIso, '보호자(원격)']]);
+    sh.getRange(cur.row, 16).setValue(stored);
+    hotelUpsertSig_(cur.id, 'guardianSign', sig, nowIso);
+
+    var label = cur.id + (cur.petName ? ' · ' + cur.petName : '');
+    logLine('보호자(원격)', '고객', '호텔링원격서명', HOTEL.SHEET, label, '보호자 서명 제출', '', '원격 서명 · ' + stamp, '');
+
+    var newRow = {
+      id: cur.id, species: cur.species, status: cur.status, checkIn: cur.checkIn, checkOut: cur.checkOut,
+      billingStart: cur.billingStart, billingDays: cur.billingDays, serviceType: cur.serviceType,
+      totalAmount: cur.totalAmount, petName: cur.petName, ownerName: cur.ownerName, ownerPhone: cur.ownerPhone,
+      ownerEmail: cur.ownerEmail, updatedAt: nowIso, updatedBy: '보호자(원격)'
+    };
+    var newSigs = { guardianSign: sig, handlerSign: sg.handlerSign || '', receiverSign: sg.receiverSign || '' };
+    var item = hotelItemOut_(newRow, newSigs, outText);
+    return { ok: true, item: hotelPublicItem_(item, newRow), guardianSignedAt: stamp, serverTime: stamp };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 크루 전용: 보호자 서명 초기화(재요청) — guardianSign 만 비운다       */
+/* ------------------------------------------------------------------ */
+function apiHotelingSignReset(req, user) {
+  var id = norm(req.id);
+  if (!id) throw new Error('호텔링 ID가 없습니다.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var ex = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { ex = rows[i]; break; } }
+    if (!ex || ex.deleted) throw new Error('호텔링 기록을 찾을 수 없습니다.');
+    var allSigs = readHotelSigsAll_();
+    var sg = allSigs[id] || {};
+    if (!sg.guardianSign) return { ok: true, id: id, cleared: false, updatedAt: ex.updatedAt, serverTime: nowText() };
+
+    var nowIso = new Date().toISOString();
+    var payloadText = hotelPayloadText_(ex, String(ex.payloadJson || '').indexOf('@CHUNK:') === 0 ? readHotelDataAll_() : null);
+    var bk = {};
+    try { bk = JSON.parse(payloadText || '{}') || {}; } catch (e) { bk = {}; }
+    if (!bk.contract || typeof bk.contract !== 'object') bk.contract = {};
+    if (!bk.contract.sign || typeof bk.contract.sign !== 'object') bk.contract.sign = {};
+    bk.contract.sign.guardianSign = '';
+    if (bk.signatures && typeof bk.signatures === 'object') delete bk.signatures.guardian;
+    bk.updatedAt = nowIso; bk.updatedBy = user.name;
+    var outText = JSON.stringify(bk);
+    if (outText.length > HOTEL.MAX_PAYLOAD) throw new Error('호텔링 기록 용량이 너무 큽니다. 입력 내용을 줄여 주세요.');
+    var stored = outText;
+    if (outText.length > HOTEL.CELL_MAX) {
+      var n = hotelWriteData_(id, outText, nowIso);
+      stored = '@CHUNK:' + n;
+    } else {
+      hotelWriteData_(id, '', nowIso);
+    }
+    sh.getRange(ex.row, 13, 1, 2).setValues([[nowIso, user.name]]);
+    sh.getRange(ex.row, 16).setValue(stored);
+    hotelDeleteSig_(id, 'guardianSign');
+
+    var label = id + (ex.petName ? ' · ' + ex.petName : '');
+    logLine(user.name, user.role, '호텔링서명초기화', HOTEL.SHEET, label, '보호자 서명 초기화', '보호자 서명 삭제 · 재요청', '', '');
+    return { ok: true, id: id, cleared: true, updatedAt: nowIso, serverTime: nowText() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 고객 호텔링 문의 접수 (공개 · 로그인 불필요)                         */
+/* ------------------------------------------------------------------ */
+
+var HOTEL_INTAKE_COMMON = ['lastMealDate', 'lastMealTime', 'lastPoopDate', 'lastPoopTime', 'health', 'symptom', 'bring'];
+var HOTEL_INTAKE_SPECIES = {
+  bearded: ['food', 'tempBask', 'tempCool', 'lightHours'],
+  leopard: ['foodKind', 'per', 'perWeek', 'suppName', 'suppNote', 'warmTemp', 'coolTemp', 'humidHide'],
+  crested: ['formulaName', 'formulaRatio', 'feedAmount', 'feedWeek', 'liveFood', 'dayTemp', 'nightTemp', 'humidity', 'mistNote']
+};
+var HOTEL_HEALTH_NAME = { none: '특이사항 없음', treat: '질환 또는 치료 이력 있음', etc: '기타' };
+var HOTEL_SERVICE_NAME = { general: '일반 호텔링', special: '특별 돌봄' };
+var HOTEL_ENV_ROWS = { bearded: ['오전', '오후', '마감'], leopard: ['오전', '오후', '마감'], crested: ['오전', '분무 전', '분무 후'] };
+var HOTEL_ENV_COLS = {
+  bearded: [{ key: 'cool', label: '쿨존 공기', unit: '℃' }, { key: 'solar', label: '솔라핫 표면', unit: '℃' }, { key: 'base', label: '기본핫 공기', unit: '℃' }, { key: 'humid', label: '쿨존 습도', unit: '%' }],
+  leopard: [{ key: 'cool', label: '저온부', unit: '℃' }, { key: 'warm', label: '온열부', unit: '℃' }, { key: 'floor', label: '바닥 표면', unit: '℃' }, { key: 'humid', label: '저온부 습도', unit: '%' }],
+  crested: [{ key: 'cool', label: '서늘한 쪽', unit: '℃' }, { key: 'warm', label: '상부 온열부', unit: '℃' }, { key: 'act', label: '활동 높이', unit: '℃' }, { key: 'humid', label: '습도', unit: '%' }]
+};
+var HOTEL_OBSERVE = {
+  bearded: [{ key: 'obsA', label: '종별 관찰' }, { key: 'obsB', label: '입·코 분비물이나 호흡 변화' }],
+  leopard: [{ key: 'obsA', label: '눈과 발가락 잔여 탈피' }, { key: 'obsB', label: '꼬리 상태' }],
+  crested: [{ key: 'obsA', label: '꼬리' }, { key: 'obsB', label: '부착력' }]
+};
+
+function hotelClean_(v, max) {
+  var s = (v == null) ? '' : String(v);
+  s = s.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (max && s.length > max) s = s.slice(0, max);
+  return s;
+}
+function hotelMultiline_(v, max) {
+  var s = (v == null) ? '' : String(v);
+  s = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  if (max && s.length > max) s = s.slice(0, max);
+  return s;
+}
+function hotelDigits_(s) { return String(s == null ? '' : s).replace(/[^0-9]/g, ''); }
+function hotelNumText_(v, max) { return hotelClean_(v, 20).replace(/[^0-9.~\-]/g, '').slice(0, max || 10); }
+function hotelPhoneFmt_(d) {
+  if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+  return d;
+}
+function hotelEmailOk_(s) { return /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(String(s || '')); }
+function hotelValidDate_(s) {
+  var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  var dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+function hotelWon_(n) { return Number(n || 0).toLocaleString('en-US') + '원'; }
+
+function apiHotelingInquiry(req) {
+  // honeypot: 화면에 보이지 않는 칸(website / hp)이 채워져 있으면 봇으로 보고 거절
+  if (hotelClean_(req.website, 200) || hotelClean_(req.hp, 200)) throw new Error('접수할 수 없습니다.');
+  if (req.agree !== true && req.agree !== 'true') throw new Error('개인정보 수집·이용에 동의해 주세요.');
+  var raw = req.booking;
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { raw = null; } }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('문의 내용이 비어 있습니다.');
+  var rawLen = 0;
+  try { rawLen = JSON.stringify(raw).length; } catch (e) { rawLen = 999999; }
+  if (rawLen > HOTEL.INQUIRY_MAX) throw new Error('입력 내용이 너무 많습니다. 내용을 줄여 주세요.');
+
+  var species = hotelClean_(raw.species, 20);
+  if (!HOTEL.SPECIES_NAME[species]) throw new Error('종을 선택해 주세요.');
+  var g = raw.guardian || {}, p = raw.pet || {}, s = raw.stay || {}, c = raw.contract || {}, in4 = c.intake || {};
+
+  var ownerName = hotelClean_(g.name, 30);
+  if (!ownerName) throw new Error('보호자 성함을 입력해 주세요.');
+  var phoneDigits = hotelDigits_(g.phone).slice(0, 15);
+  if (!/^0\d{9,10}$/.test(phoneDigits)) throw new Error('연락처를 정확히 입력해 주세요. (예: 010-1234-5678)');
+  var ownerPhone = hotelPhoneFmt_(phoneDigits);
+  var email = hotelClean_(g.email, 100).toLowerCase();
+  if (!email) throw new Error('이메일 주소를 입력해 주세요.');
+  if (!hotelEmailOk_(email)) throw new Error('이메일 주소 형식을 확인해 주세요.');
+
+  var petName = hotelClean_(p.name, 30);
+  if (!petName) throw new Error('개체 이름을 입력해 주세요.');
+
+  var today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  var checkIn = hotelClean_(s.checkinDate, 10), checkOut = hotelClean_(s.checkoutDate, 10);
+  if (!hotelValidDate_(checkIn) || !hotelValidDate_(checkOut)) throw new Error('입실·퇴실 희망일을 정확히 입력해 주세요.');
+  if (checkIn < today) throw new Error('입실 희망일은 오늘 이후 날짜로 선택해 주세요.');
+  if (checkOut < checkIn) throw new Error('퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.');
+  var checkMode = s.checkMode === 'same' ? 'same' : 'free';
+  var service = s.service === 'special' ? 'special' : 'general';
+  var billingStart = hotelAddDays_(checkIn, checkMode === 'same' ? 0 : 1);
+  if (billingStart > checkOut) throw new Error(checkMode === 'free' ? '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 합니다.' : '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.');
+  var billingDays = hotelBillDays_(billingStart, checkOut);
+  if (billingDays > HOTEL.INQUIRY_MAX_DAYS) throw new Error('호텔링 기간은 최대 ' + HOTEL.INQUIRY_MAX_DAYS + '일까지 문의하실 수 있습니다.');
+
+  var health = in4.health === 'none' || in4.health === 'treat' || in4.health === 'etc' ? in4.health : '';
+  if (!health) throw new Error('건강 상태를 선택해 주세요.');
+
+  var ageRaw = hotelDigits_(p.age).slice(0, 3);
+  var age = ageRaw === '' ? '' : String(Number(ageRaw));
+  if (age === '0') age = '';
+  var ageUnit = p.ageUnit === '개월' ? '개월' : '세';
+  var sex = (p.sex === '수' || p.sex === '암' || p.sex === '미상') ? p.sex : '';
+  var weight = hotelDigits_(p.weight).slice(0, 6);
+
+  function dateOrBlank(v) { var d = hotelClean_(v, 10); return (hotelValidDate_(d) && d <= today) ? d : ''; }
+  var intake = {};
+  HOTEL_INTAKE_COMMON.forEach(function (k) { intake[k] = ''; });
+  HOTEL_INTAKE_SPECIES[species].forEach(function (k) { intake[k] = ''; });
+  intake.lastMealDate = dateOrBlank(in4.lastMealDate);
+  intake.lastPoopDate = dateOrBlank(in4.lastPoopDate);
+  intake.health = health;
+  intake.symptom = hotelMultiline_(in4.symptom, 500);
+  intake.bring = hotelMultiline_(in4.bring, 500);
+  if (species === 'bearded') {
+    intake.food = hotelMultiline_(in4.food, 300);
+    intake.tempBask = hotelNumText_(in4.tempBask, 10);
+    intake.tempCool = hotelNumText_(in4.tempCool, 10);
+    intake.lightHours = hotelClean_(in4.lightHours, 40);
+  } else if (species === 'leopard') {
+    intake.foodKind = hotelClean_(in4.foodKind, 80);
+    intake.per = hotelDigits_(in4.per).slice(0, 4);
+    intake.perWeek = hotelDigits_(in4.perWeek).slice(0, 3);
+    intake.suppName = hotelClean_(in4.suppName, 80);
+    intake.suppNote = hotelClean_(in4.suppNote, 80);
+    intake.warmTemp = hotelNumText_(in4.warmTemp, 10);
+    intake.coolTemp = hotelNumText_(in4.coolTemp, 10);
+    intake.humidHide = (in4.humidHide === '사용' || in4.humidHide === '미사용') ? in4.humidHide : '';
+  } else {
+    intake.formulaName = hotelClean_(in4.formulaName, 80);
+    intake.formulaRatio = hotelClean_(in4.formulaRatio, 20);
+    intake.feedAmount = hotelNumText_(in4.feedAmount, 10);
+    intake.feedWeek = hotelDigits_(in4.feedWeek).slice(0, 3);
+    intake.liveFood = (in4.liveFood === '안 줌' || in4.liveFood === '급여') ? in4.liveFood : '';
+    intake.dayTemp = hotelNumText_(in4.dayTemp, 10);
+    intake.nightTemp = hotelNumText_(in4.nightTemp, 10);
+    intake.humidity = hotelNumText_(in4.humidity, 10);
+    intake.mistNote = hotelClean_(in4.mistNote, 60);
+  }
+
+  var nowIso = new Date().toISOString();
+  var id = 'htq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var booking = {
+    id: id, species: species, closed: false, closedAt: '',
+    createdAt: nowIso, updatedAt: nowIso, updatedBy: '고객문의',
+    inquiry: true, inquiryAt: nowIso, inquirySource: 'web',
+    guardian: { name: ownerName, phone: ownerPhone, email: email },
+    pet: {
+      name: petName, breed: hotelClean_(p.breed, 60), age: age, ageUnit: ageUnit,
+      morph: hotelClean_(p.morph, 60), sex: sex, weight: weight,
+      notes: hotelMultiline_(p.notes, 500), tail: '', grip: ''
+    },
+    stay: {
+      checkinDate: checkIn, checkinTime: '', checkoutDate: checkOut, checkoutTime: '',
+      billingStartDate: billingStart, billingStartTime: '', checkMode: checkMode, service: service, room: '', staff: ''
+    },
+    contract: {
+      host: { brand: 'GECKODONIA IN 펫코도니아 파충류센터', corp: '(주)게코도니아', address: HOTEL.CENTER_ADDRESS, phone: '', permitNo: '', permitExempt: false },
+      payment: { status: 'before', paidDate: '', staff: '' },
+      overPolicy: '', extraAgree: '',
+      intake: intake,
+      emergency: { hospital: '', limit: '' },
+      sign: { date: today, guardianSign: '', handlerName: '', handlerSign: '', actualOutDate: '', actualOutTime: '', receiverName: '', receiverSign: '', totalOverride: '' }
+    },
+    plan: {}, care: {},
+    consent: { privacy: true, at: nowIso }
+  };
+
+  var cache = CacheService.getScriptCache();
+  var rlKey = 'hinq_rl_' + phoneDigits;
+  var rlCount = Number(cache.get(rlKey) || 0);
+  if (rlCount >= HOTEL.INQUIRY_RATE_MAX) throw new Error('같은 연락처로 문의가 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+
+  var payloadText = JSON.stringify(booking);
+  if (payloadText.length > HOTEL.MAX_PAYLOAD) throw new Error('호텔링 기록 용량이 너무 큽니다. 입력 내용을 줄여 주세요.');
+  var sum = hotelSummary_(booking);
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var nowMs = new Date(nowIso).getTime();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.deleted) continue;
+      if (r.updatedBy !== '고객문의') continue;
+      if (hotelDigits_(r.ownerPhone) !== phoneDigits) continue;
+      if (r.checkIn !== checkIn || r.checkOut !== checkOut) continue;
+      var t = new Date(r.updatedAt).getTime();
+      if (!isNaN(t) && nowMs - t >= 0 && nowMs - t <= HOTEL.INQUIRY_DEDUPE_SEC * 1000) {
+        return {
+          ok: true, id: r.id, duplicate: true,
+          item: hotelItemOut_(r, {}, hotelPayloadText_(r, readHotelDataAll_())),
+          serverTime: nowText(), serverIso: r.updatedAt
+        };
+      }
+    }
+
+    var stored = payloadText;
+    if (payloadText.length > HOTEL.CELL_MAX) {
+      var n = hotelWriteData_(id, payloadText, nowIso);
+      stored = '@CHUNK:' + n;
+    }
+    var rowVals = [id, species, 'inquiry', checkIn, checkOut, billingStart, billingDays, service, sum.totalAmount,
+      petName, ownerName, ownerPhone, nowIso, '고객문의', false, stored, email, ''];
+    sh.appendRow(rowVals);
+    logLine('고객문의', '고객', '호텔링고객문의', HOTEL.SHEET, id + ' · ' + petName, '행추가', '', hotelSummaryText_(sum), ownerPhone);
+    cache.put(rlKey, String(rlCount + 1), HOTEL.INQUIRY_RATE_SEC);
+
+    var outRow = {
+      id: id, species: species, status: 'inquiry', checkIn: checkIn, checkOut: checkOut, billingStart: billingStart,
+      billingDays: billingDays, serviceType: service, totalAmount: sum.totalAmount, petName: petName,
+      ownerName: ownerName, ownerPhone: ownerPhone, ownerEmail: email, updatedAt: nowIso, updatedBy: '고객문의'
+    };
+    return { ok: true, id: id, duplicate: false, item: hotelItemOut_(outRow, {}, payloadText), serverTime: nowText(), serverIso: nowIso };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 크루 → 보호자 메일 (계약서 요약 · 돌봄 피드백)                      */
+/* ------------------------------------------------------------------ */
+
+function hEsc_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function hotelMailTable_(sections) {
+  var h = '';
+  sections.forEach(function (sec) {
+    if (!sec.rows || !sec.rows.length) return;
+    if (sec.head) h += '<div style="margin:20px 0 6px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#3F8F2A">' + hEsc_(sec.head) + '</div>';
+    h += '<table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px">';
+    sec.rows.forEach(function (r) {
+      h += '<tr><td style="width:112px;padding:7px 9px;border:1px solid #E2E2DF;background:#F5F5F2;font-weight:700;vertical-align:top;white-space:nowrap">' + hEsc_(r[0]) + '</td>' +
+        '<td style="padding:7px 9px;border:1px solid #E2E2DF;white-space:pre-wrap">' + hEsc_(r[1]) + '</td></tr>';
+    });
+    h += '</table>';
+  });
+  return h;
+}
+
+function hotelMailButton_(link) {
+  if (!link || !link.url) return '';
+  return '<div style="margin:24px 0 6px;text-align:center">' +
+    '<a href="' + hEsc_(link.url) + '" target="_blank" rel="noopener" style="display:inline-block;background:#77F052;color:#0B0B0B;font-weight:800;font-size:15px;letter-spacing:-.01em;text-decoration:none;padding:15px 28px;border-radius:999px;border:1px solid #0B0B0B">' + hEsc_(link.label || '우리 아이 호텔링 현황 보기') + '</a>' +
+    (link.note ? '<div style="margin-top:10px;font-size:11.5px;color:#6B6B6B;line-height:1.6;white-space:pre-line">' + hEsc_(link.note) + '</div>' : '') +
+    '</div>';
+}
+
+function hotelMailBuild_(o) {
+  var intro = o.greeting ? '<p style="margin:0 0 6px;font-size:14px">' + hEsc_(o.greeting) + '</p>' : '';
+  var notice = o.notice ? '<p style="margin:18px 0 0;font-size:12px;color:#6B6B6B;line-height:1.7">' + hEsc_(o.notice) + '</p>' : '';
+  var btn = hotelMailButton_(o.link);
+  var html = '<div style="max-width:640px;margin:0 auto;padding:0;font-family:\'Apple SD Gothic Neo\',\'Malgun Gothic\',Arial,sans-serif;color:#111;line-height:1.65">' +
+    '<div style="background:#0B0B0B;color:#fff;padding:20px 22px;border-radius:10px 10px 0 0">' +
+    '<div style="font-size:10px;letter-spacing:.22em;color:#77F052;font-weight:700">GECKODONIA · HOTELING</div>' +
+    '<div style="margin-top:6px;font-size:20px;font-weight:800;letter-spacing:-.02em">' + hEsc_(o.title) + '</div></div>' +
+    '<div style="border:1px solid #E2E2DF;border-top:0;border-radius:0 0 10px 10px;padding:22px 22px 20px">' +
+    intro + hotelMailTable_(o.sections) + btn + notice + '</div></div>';
+  var L = [];
+  L.push('[' + o.title + ']');
+  if (o.greeting) L.push('', o.greeting);
+  o.sections.forEach(function (sec) {
+    if (!sec.rows || !sec.rows.length) return;
+    L.push('');
+    if (sec.head) L.push('■ ' + sec.head);
+    sec.rows.forEach(function (r) { L.push('- ' + r[0] + ': ' + r[1]); });
+  });
+  if (o.link && o.link.url) {
+    L.push('', '▶ ' + (o.link.label || '우리 아이 호텔링 현황 보기'), o.link.url);
+    if (o.link.note) L.push(o.link.note);
+  }
+  if (o.notice) L.push('', o.notice);
+  return { subject: o.subject, html: html, text: L.join('\n') };
+}
+
+function hotelMailFooter_() {
+  return '게코도니아 파충류센터 · ' + HOTEL.CENTER_ADDRESS + ' · ' + HOTEL.CENTER_HOURS + ' · ' + HOTEL.CENTER_PHONE;
+}
+
+function hotelContractMail_(b, row, link) {
+  var species = norm(b.species), spName = HOTEL.SPECIES_NAME[species] || species;
+  var s = b.stay || {}, g = b.guardian || {}, p = b.pet || {}, in4 = (b.contract && b.contract.intake) || {};
+  var checkIn = norm(s.checkinDate), checkOut = norm(s.checkoutDate);
+  if (!checkIn || !checkOut) return null;
+  var checkMode = s.checkMode === 'same' ? 'same' : 'free';
+  var billingStart = norm(s.billingStartDate) || hotelAddDays_(checkIn, checkMode === 'same' ? 0 : 1);
+  var days = hotelBillDays_(billingStart, checkOut);
+  var service = s.service === 'special' ? 'special' : 'general';
+  var rate = service === 'special' ? HOTEL.RATE_SPECIAL : HOTEL.RATE_GENERAL;
+  var total = days * rate;
+
+  var petRows = [];
+  function add(arr, k, v) { var t = hotelClean_(v, 500); if (t) arr.push([k, t]); }
+  add(petRows, '종', spName);
+  add(petRows, '개체 이름', p.name);
+  add(petRows, '품종', p.breed);
+  add(petRows, '색상 · 모프', p.morph);
+  add(petRows, '나이', p.age ? (p.age + ' ' + (p.ageUnit || '세')) : '');
+  add(petRows, '성별', p.sex);
+  add(petRows, '체중', p.weight ? (p.weight + ' g') : '');
+  add(petRows, '외관 특이사항', p.notes);
+
+  var stayRows = [];
+  add(stayRows, '입실 희망일', checkIn + (checkMode === 'free' && billingStart > checkIn ? ' (이 날은 무료 입실)' : ''));
+  add(stayRows, '퇴실 희망일', checkOut);
+  add(stayRows, '예약 시작 (과금 첫날)', billingStart);
+  add(stayRows, '선결제 종료 (퇴실일 전날)', hotelPrepaidEnd_(billingStart, checkOut));
+  add(stayRows, '돌봄 유형', HOTEL_SERVICE_NAME[service] + ' · 1일 ' + hotelWon_(rate));
+  add(stayRows, '이용 일수', days + '일 (퇴실일 포함)');
+  add(stayRows, '예상 이용료', hotelWon_(total) + ' (1일 ' + hotelWon_(rate) + ' × ' + days + '일 · 퇴실일 포함)');
+  add(stayRows, '접수번호', row.id);
+
+  var careRows = [];
+  add(careRows, '마지막 식사일', in4.lastMealDate);
+  add(careRows, '마지막 배변일', in4.lastPoopDate);
+  add(careRows, '건강 상태', HOTEL_HEALTH_NAME[in4.health] || '');
+  add(careRows, '증상 · 복약 이력', in4.symptom);
+  if (species === 'bearded') {
+    add(careRows, '먹이 · 급여량', in4.food);
+    add(careRows, '일광욕 지점 온도', in4.tempBask ? in4.tempBask + ' ℃' : '');
+    add(careRows, '서늘한 쪽 온도', in4.tempCool ? in4.tempCool + ' ℃' : '');
+    add(careRows, '평소 점등 시간', in4.lightHours);
+  } else if (species === 'leopard') {
+    add(careRows, '생먹이 종류 · 크기', in4.foodKind);
+    add(careRows, '1회 급여량', in4.per ? in4.per + ' 마리' : '');
+    add(careRows, '주간 급여 횟수', in4.perWeek ? '주 ' + in4.perWeek + '회' : '');
+    add(careRows, '보충제', [in4.suppName, in4.suppNote].filter(function (x) { return norm(x); }).join(' · '));
+    add(careRows, '따뜻한 쪽 온도', in4.warmTemp ? in4.warmTemp + ' ℃' : '');
+    add(careRows, '서늘한 쪽 온도', in4.coolTemp ? in4.coolTemp + ' ℃' : '');
+    add(careRows, '습식 은신처', in4.humidHide);
+  } else if (species === 'crested') {
+    add(careRows, '전용 사료', [in4.formulaName, in4.formulaRatio ? ('분말:물 ' + in4.formulaRatio) : ''].filter(function (x) { return norm(x); }).join(' · '));
+    add(careRows, '1회 급여량', in4.feedAmount ? in4.feedAmount + ' g' : '');
+    add(careRows, '주간 급여 횟수', in4.feedWeek ? '주 ' + in4.feedWeek + '회' : '');
+    add(careRows, '생먹이', in4.liveFood);
+    add(careRows, '낮 · 밤 온도', [in4.dayTemp ? '낮 ' + in4.dayTemp + ' ℃' : '', in4.nightTemp ? '밤 ' + in4.nightTemp + ' ℃' : ''].filter(function (x) { return norm(x); }).join(' · '));
+    add(careRows, '습도', in4.humidity ? in4.humidity + ' %' : '');
+    add(careRows, '분무 시각과 횟수', in4.mistNote);
+  }
+  add(careRows, '지참품 · 요청사항', in4.bring);
+
+  var guideRows = [];
+  add(guideRows, '주소', HOTEL.CENTER_ADDRESS);
+  add(guideRows, '운영 시간', HOTEL.CENTER_HOURS);
+  add(guideRows, '문의 전화', HOTEL.CENTER_PHONE);
+  add(guideRows, '입실 안내', '개체가 평소 먹는 먹이·전용 사료, 보충제, 사육 용품(이동용 케리어 등)을 함께 챙겨 주세요. 입실 시각은 담당자와 협의한 뒤 확정됩니다.');
+
+  var subject = '[게코도니아] 파충류 호텔링 위탁계약서 요약 · ' + spName + ' ' + (p.name || '') + ' (' + checkIn + ' ~ ' + checkOut + ')';
+  var greeting = (g.name ? g.name + ' 님, ' : '') + '안녕하세요. 게코도니아 파충류센터 호텔링 담당자입니다. 문의하신 호텔링 내용을 아래와 같이 정리해 드립니다.';
+  var notice = '이용료는 과금 시작일부터 퇴실일까지(퇴실일 포함) 일수로 계산합니다. 입실 당일 현장에서 계약서 최종 확인과 서명을 진행합니다. 예상 이용료는 입실·퇴실 일정에 따라 달라질 수 있으며, 확정 전 다시 안내드립니다. 문의 사항이 있으면 언제든 편하게 연락 주세요.\n' + hotelMailFooter_();
+  var mail = hotelMailBuild_({
+    subject: subject, title: '파충류 호텔링 위탁계약서 요약', greeting: greeting,
+    sections: [
+      { head: '01 · 위탁 개체', rows: petRows },
+      { head: '02 · 입실 일정과 요금', rows: stayRows },
+      { head: '04 · 건강 상태와 관리 요청', rows: careRows },
+      { head: '입실 안내', rows: guideRows }
+    ],
+    link: link || null,
+    notice: notice
+  });
+  return mail;
+}
+
+function hotelFeedbackMail_(b, row, date, link) {
+  var species = norm(b.species), spName = HOTEL.SPECIES_NAME[species] || species;
+  var care = b.care || {};
+  var dates = Object.keys(care).sort();
+  var today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  if (!date) {
+    if (care[today]) date = today; else if (dates.length) date = dates[dates.length - 1];
+  }
+  if (!date || !care[date]) return null;
+  var d = care[date] || {};
+  var g = b.guardian || {}, p = b.pet || {};
+
+  var rows = [];
+  function add(k, v) { var t = hotelClean_(v, 600); if (t) rows.push([k, t]); }
+  function joinArr(a) { return Array.isArray(a) ? a.filter(function (x) { return norm(x); }).join(', ') : ''; }
+
+  add('오늘의 계획', d.plan);
+  add('객실 · 담당', [norm(d.room || b.stay.room), norm(d.staff || b.stay.staff) || norm((d.handover || {}).recorder)].filter(function (x) { return x; }).join(' · '));
+
+  /* 01 사육환경 */
+  var envRows = HOTEL_ENV_ROWS[species] || HOTEL_ENV_ROWS.bearded;
+  var cols = HOTEL_ENV_COLS[species] || HOTEL_ENV_COLS.bearded;
+  var e = d.env || {}, er = e.rows || [];
+  envRows.forEach(function (label, ri) {
+    var rd = er[ri] || {}, vals = [];
+    cols.forEach(function (c) { if (norm(rd[c.key])) vals.push(c.label + ' ' + norm(rd[c.key]) + c.unit); });
+    var t = norm(rd.time), by = norm(rd.by);
+    if (vals.length || t || by) {
+      add(label + (t ? ' (' + t + ')' : ''), (vals.join(' · ') || '측정값 없음') + (by ? ' · 확인 ' + by : ''));
+    }
+  });
+  if (species === 'bearded') {
+    add('UVB · UVI', [norm(e.uvb), norm(e.uvi) ? 'UVI ' + norm(e.uvi) : ''].filter(function (x) { return x; }).join(' · '));
+  } else if (species === 'leopard') {
+    add('습식 은신처 · 조명', [norm(e.hide), norm(e.light)].filter(function (x) { return x; }).join(' · '));
+  } else if (species === 'crested') {
+    add('분무', [norm(e.mistTime), norm(e.mistCount) ? norm(e.mistCount) + '회' : '', joinArr(e.mist)].filter(function (x) { return x; }).join(' · '));
+  }
+
+  /* 02 급여와 음수 */
+  var f = d.feed || {};
+  var fst = f.status === 'done' ? '급여함' : f.status === 'none' ? '급여 예정 없음' : f.status === 'hold' ? '보류' : '';
+  add('급여', [norm(f.time), fst, norm(f.reason)].filter(function (x) { return x; }).join(' · '));
+  if (species === 'bearded') {
+    var veg = [norm(f.vegKind), (norm(f.vegOffered) ? '제공 ' + norm(f.vegOffered) + ' g' : ''), (norm(f.vegEaten) ? '섭취 ' + norm(f.vegEaten) + ' g' : ''), f.vegUnknown ? '섭취량 미확인' : ''].filter(function (x) { return x; });
+    if (veg.length) add('채소', veg.join(' · '));
+  } else if (species === 'leopard') {
+    if (norm(f.insectKind) || norm(f.insectMethod)) add('먹이 곤충', [norm(f.insectKind), norm(f.insectMethod)].filter(function (x) { return x; }).join(' · '));
+  } else {
+    var fm = [norm(f.formulaName), norm(f.formulaRatio) ? '분말:물 ' + norm(f.formulaRatio) : '', norm(f.formulaOffered) ? '제공 ' + norm(f.formulaOffered) + ' g' : ''].filter(function (x) { return x; });
+    if (fm.length) add('전용 사료', fm.join(' · '));
+    var fe = [norm(f.formulaEaten) ? '섭취 ' + norm(f.formulaEaten) + ' g' : '', f.traceOnly ? '흔적만 확인' : '', f.unknown ? '먹은 양 미확인' : '', norm(f.leftoverTime) ? '잔식 회수 ' + norm(f.leftoverTime) : ''].filter(function (x) { return x; });
+    if (fe.length) add('사료 섭취 · 잔식', fe.join(' · '));
+  }
+  var ins = [norm(f.insectGiven) ? '제공 ' + norm(f.insectGiven) + '마리' : '', norm(f.insectEaten) ? '섭취 ' + norm(f.insectEaten) + '마리' : '', norm(f.insectReturned) ? '회수 ' + norm(f.insectReturned) + '마리' : '', norm(f.insectReturnTime) ? '회수 ' + norm(f.insectReturnTime) : '', f.insectNone ? '곤충 해당 없음' : ''].filter(function (x) { return x; });
+  if (ins.length) add('곤충', ins.join(' · '));
+  add('보충제', f.suppNone ? '사용 안 함' : norm(f.supp));
+  var wt = [norm(f.waterTime) ? '물 교체 ' + norm(f.waterTime) : '', f.waterObs ? '음수 관찰' : '', f.waterUnknown ? '음수 미확인' : '', f.dishWash ? '식기 세척' : '', f.leftoverRemove ? '잔식 제거' : ''].filter(function (x) { return x; });
+  if (wt.length) add('식수 · 위생', wt.join(' · '));
+
+  /* 03 건강 상태와 행동 */
+  var hd = d.health || {};
+  var po = [hd.poopSeen ? '배변 확인' + (norm(hd.poopTime) ? ' ' + norm(hd.poopTime) : '') : '', hd.poopMissed ? '미관찰' : '', norm(hd.poopLastDate) ? '마지막 확인 ' + norm(hd.poopLastDate) : '', norm(hd.poopNote)].filter(function (x) { return x; });
+  if (po.length) add('배변 · 요산', po.join(' · '));
+  add('활력 · 탈피', [norm(hd.vitality), norm(hd.molt) ? '탈피 ' + norm(hd.molt) : ''].filter(function (x) { return x; }).join(' · '));
+  (HOTEL_OBSERVE[species] || []).forEach(function (o) {
+    var v = hd[o.key];
+    if (Array.isArray(v)) v = v.filter(function (x) { return norm(x); }).join(', ');
+    add(o.label, v);
+  });
+  add('마감 점검', joinArr(hd.close));
+
+  /* 04 특이사항과 인계 */
+  var ho = d.handover || {};
+  var finding = ho.finding === 'none' ? '특이사항 없음' : ho.finding === 'issue' ? '이상 발견' : '';
+  var fi = [finding, norm(ho.issueTime) ? norm(ho.issueTime) : '', norm(ho.issueNote)].filter(function (x) { return x; });
+  if (fi.length) add('발견 · 조치', fi.join(' · '));
+  var nt = [norm(ho.notifyTime) ? '안내 ' + norm(ho.notifyTime) : '', joinArr(ho.notifyVia), norm(ho.notifyNote)].filter(function (x) { return x; });
+  if (nt.length) add('보호자 안내', nt.join(' · '));
+  var nx = [norm(ho.nextFeed) ? '다음 급여 ' + norm(ho.nextFeed) : '', norm(ho.recheckTime) ? '재확인 ' + norm(ho.recheckTime) : '', norm(ho.passNote)].filter(function (x) { return x; });
+  if (nx.length) add('다음 확인 · 인계', nx.join(' · '));
+  add('기록 · 인수', [norm(ho.recorder), norm(ho.receiver), norm(ho.passTime) ? '인계 ' + norm(ho.passTime) : ''].filter(function (x) { return x; }).join(' · '));
+
+  if (!rows.length) return null;
+
+  var metaRows = [];
+  if (norm(p.name)) metaRows.push(['개체', spName + ' · ' + norm(p.name)]);
+  metaRows.push(['기록일', date]);
+  var allRows = metaRows.concat(rows);
+  var subject = '[게코도니아] ' + spName + ' ' + (p.name || '') + ' 돌봄 피드백 · ' + date;
+  var greeting = (g.name ? g.name + ' 님, ' : '') + '안녕하세요. 게코도니아 파충류센터 호텔링 담당자입니다. ' + date + ' 돌봄 기록을 정리해 보내드립니다.';
+  var notice = '기록된 내용은 게코도니아 일일 케어시트를 옮긴 것입니다. 궁금한 점이 있으면 언제든 편하게 연락 주세요.\n' + hotelMailFooter_();
+  var mail = hotelMailBuild_({
+    subject: subject, title: '돌봄 피드백 · ' + date, greeting: greeting,
+    sections: [{ head: date + ' 돌봄 기록', rows: allRows }],
+    link: link || null,
+    notice: notice
+  });
+  mail.date = date;
+  return mail;
+}
+
+function hotelPortalMail_(b, row, link) {
+  var species = norm(b.species), spName = HOTEL.SPECIES_NAME[species] || species;
+  var s = b.stay || {}, g = b.guardian || {}, p = b.pet || {};
+  var checkIn = norm(s.checkinDate), checkOut = norm(s.checkoutDate);
+  var checkMode = s.checkMode === 'same' ? 'same' : 'free';
+  var billingStart = norm(s.billingStartDate) || (checkIn ? hotelAddDays_(checkIn, checkMode === 'same' ? 0 : 1) : '');
+  var days = (billingStart && checkOut) ? hotelBillDays_(billingStart, checkOut) : 0;
+  var service = s.service === 'special' ? 'special' : 'general';
+  var total = Number(row && row.totalAmount !== undefined ? row.totalAmount : days * (service === 'special' ? HOTEL.RATE_SPECIAL : HOTEL.RATE_GENERAL)) || 0;
+  var st = norm(row && row.status), stLabel = HOTEL.CUSTOMER_STATUS[st] || HOTEL.STATUS_NAME[st] || st;
+
+  var petRows = [];
+  function add(arr, k, v) { var t = hotelClean_(v, 500); if (t) arr.push([k, t]); }
+  add(petRows, '종', spName);
+  add(petRows, '개체 이름', p.name);
+  add(petRows, '품종', p.breed);
+  add(petRows, '색상 · 모프', p.morph);
+  add(petRows, '보호자', g.name);
+
+  var stayRows = [];
+  add(stayRows, '입실 예정', checkIn ? hotelClean_(checkIn + (s.checkinTime ? ' ' + s.checkinTime : ''), 40) : '');
+  add(stayRows, '퇴실 예정', checkOut ? hotelClean_(checkOut + (s.checkoutTime ? ' ' + s.checkoutTime : ''), 40) : '');
+  add(stayRows, '선결제 종료 (퇴실일 전날)', (billingStart && checkOut) ? hotelPrepaidEnd_(billingStart, checkOut) : '');
+  add(stayRows, '돌봄 유형', HOTEL_SERVICE_NAME[service]);
+  add(stayRows, '이용 일수', days > 0 ? days + '일 (퇴실일 포함)' : '');
+  add(stayRows, '이용료', total > 0 ? hotelWon_(total) : '');
+  add(stayRows, '현재 상태', stLabel);
+
+  var subject = '[게코도니아] ' + spName + ' ' + (p.name || '') + ' 호텔링 현황 안내 (계약서·계획서·케어시트)';
+  var greeting = (g.name ? g.name + ' 님, ' : '') + '안녕하세요. 게코도니아 파충류센터 호텔링 담당자입니다. ' + (p.name ? p.name + '의 ' : '') + '호텔링 현황을 전용 링크로 안내드립니다. 계약서와 호텔링 계획서, 일일 케어시트를 언제든 최신 내용으로 확인하실 수 있습니다.';
+  var notice = '이 링크는 보호자님께 보내드린 전용 주소로, 링크를 아는 분만 열람할 수 있습니다. 다른 분께 공유하지 말아 주세요. 링크가 외부에 노출되었다고 생각되면 센터로 연락해 주시면 새 링크로 바꿔 드립니다.\n' + hotelMailFooter_();
+  return hotelMailBuild_({
+    subject: subject, title: '호텔링 현황 안내', greeting: greeting,
+    sections: [
+      { head: '01 · 호텔링 개체', rows: petRows },
+      { head: '02 · 일정과 상태', rows: stayRows }
+    ],
+    link: link, notice: notice
+  });
+}
+
+function hotelEnsureShareToken_(id) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = hotelSheet_();
+    var rows = readHotelRows_();
+    var ex = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { ex = rows[i]; break; } }
+    if (!ex || ex.deleted) return '';
+    if (hotelShareTokenValid_(ex.shareToken)) return ex.shareToken;
+    var tok = hotelNewShareToken_();
+    sh.getRange(ex.row, HOTEL.HEAD.length).setValue(tok);
+    return tok;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiHotelingSendMail(req, user) {
+  var id = norm(req.id);
+  if (!id) throw new Error('호텔링 ID가 없습니다.');
+  var type = req.type === 'feedback' ? 'feedback' : (req.type === 'contract' ? 'contract' : (req.type === 'portal' ? 'portal' : ''));
+  if (!type) throw new Error('메일 종류가 올바르지 않습니다.');
+  var rows = readHotelRows_();
+  var row = null;
+  for (var i = 0; i < rows.length; i++) if (rows[i].id === id && !rows[i].deleted) { row = rows[i]; break; }
+  if (!row) throw new Error('호텔링 기록을 찾을 수 없습니다.');
+  var sigs = readHotelSigsAll_()[id] || {};
+  var item = hotelItemOut_(row, sigs, hotelPayloadText_(row, readHotelDataAll_()));
+  var b = item.booking || {};
+  var to = hotelClean_(req.to, 100).toLowerCase() || norm(row.ownerEmail) || norm(b.guardian && b.guardian.email);
+  if (!to) throw new Error('보호자 이메일이 없습니다. 계약서 01의 보호자 이메일을 먼저 입력해 주세요.');
+  if (!hotelEmailOk_(to)) throw new Error('보호자 이메일 형식이 올바르지 않습니다.');
+
+  // 고객 전용 현황 링크 — portal 은 없으면 발급, 계약서/피드백은 이미 있는 링크가 있을 때만 버튼을 붙인다
+  var shareTok = hotelShareTokenValid_(row.shareToken) ? row.shareToken : '';
+  if (type === 'portal' && !shareTok) shareTok = hotelEnsureShareToken_(id);
+  var link = shareTok ? {
+    url: hotelShareUrl_(shareTok), label: '우리 아이 호텔링 현황 보기',
+    note: type === 'portal'
+      ? '계약서 · 호텔링 계획서 · 일일 케어시트\n보안을 위해 접속 시 보호자 성함과 휴대폰 뒷자리 4자리를 입력해 주세요.'
+      : '계약서 · 호텔링 계획서 · 일일 케어시트를 전용 링크에서 최신 내용으로 확인 (접속 시 보호자 성함 + 휴대폰 뒷자리 4자리 입력)'
+  } : null;
+
+  var mail = type === 'portal' ? hotelPortalMail_(b, row, link)
+    : (type === 'contract' ? hotelContractMail_(b, row, link) : hotelFeedbackMail_(b, row, norm(req.date), link));
+  if (!mail) throw new Error(type === 'feedback' ? '선택한 날짜의 돌봄 기록이 없습니다.' : '메일 내용을 만들지 못했습니다.');
+  MailApp.sendEmail({ to: to, name: 'GECKODONIA 파충류센터', subject: mail.subject, body: mail.text, htmlBody: mail.html });
+  var label = id + (row.petName ? ' · ' + row.petName : '');
+  var logAct = type === 'portal' ? '호텔링전용링크메일' : (type === 'contract' ? '호텔링계약서메일' : '호텔링피드백메일');
+  logLine(user.name, user.role, logAct, HOTEL.SHEET, label, '메일발송', '', to, mail.subject + (mail.date ? ' · ' + mail.date : ''));
+  return { ok: true, sent: true, to: to, type: type, subject: mail.subject, date: mail.date || '', shareUrl: link ? link.url : '' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 홈 요약                                                             */
+/* ------------------------------------------------------------------ */
+
+function apiSummary(req, user) {
+  var own = readRows('own');
+  var hatch = readRows('hatch');
+  var all = own.concat(hatch);
+  var c = { available: 0, pending: 0, soldout: 0, heaven: 0, nfs: 0, 'hold back': 0, undecided: 0, none: 0 };
+  all.forEach(function (r) { var k = r.status || 'none'; c[k] = (c[k] || 0) + 1; });
+
+  // 계류 알: 해칭일이 비어 있는 산란 기록
+  var clutches = apiClutches(user).clutches;
+  var today = new Date();
+  var incubating = clutches.filter(function (x) {
+    return !x.hatchDate && !/실패|중지/.test(x.eggStatus || '');
+  }).map(function (x) {
+    var d = parseSheetDate(x.layDate);
+    var days = d ? Math.floor((today - d) / 86400000) : null;
+    return { dam: x.dam, sire: x.sire, layDate: x.layDate, days: days, eggStatus: x.eggStatus, clutchNo: x.clutchNo };
+  }).sort(function (a, b) { return (b.days || 0) - (a.days || 0); });
+
+  var transfer = apiTransfer(req, user);
+  var crm = readCrm();
+  var openCrm = crm.filter(function (r) { return r.state && r.state !== '완료'; }).length;
+
+  return {
+    ok: true,
+    counts: c,
+    total: all.length,
+    own: own.length,
+    hatch: hatch.length,
+    incubating: incubating,
+    incubatingCount: incubating.length,
+    transferPending: transfer.pending.length,
+    crmOpen: openCrm,
+    serverTime: nowText()
+  };
+}
+
+function parseSheetDate(s) {
+  var m = String(s || '').match(/(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+  if (!m) return null;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d) ? null : d;
+}
+
+/* ------------------------------------------------------------------ */
+/* 유틸                                                                */
+/* ------------------------------------------------------------------ */
+
+function nowText() {
+  return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+}
+
+/** 시트에 직원권한·수정로그 탭을 만들고 센터장 계정을 넣는다. (에디터에서 1회 실행) */
+function setupSheets() {
+  var staff = staffSheet_();
+  if (staff.getLastRow() < 2) {
+    staff.appendRow(['지은석', CONFIG.COMMON_PIN, '센터장', '승인', '초기 등록 계정']);
+  }
+  logSheet_(); crmSheet_(); transferSheet_();
+  hotelSheet_(); hotelTab_(HOTEL.SHEET_SIG, HOTEL.SIG_HEAD); hotelTab_(HOTEL.SHEET_DATA, HOTEL.DATA_HEAD);
+  var own = ownSheet_();
+  own.getRange(2, 17, 1, 3).setValues([['최종수정자', '최종수정일시', 'Weight(g)']]);
+  var hatch = hatchSheet_();
+  hatch.getRange(1, 17, 1, 3).setValues([['최종수정자', '최종수정일시', 'Weight(g)']]);
+  return 'setupSheets 완료 · 직원 ' + (staff.getLastRow() - 1) + '명';
+}
+
+/** 배포 확인용: 웹앱 URL에서 ?ping=1 로 호출. */
+function pingTest() {
+  var res = doGet({ parameter: { ping: '1' } });
+  return res.getContent();
+}
+
+/* ------------------------------------------------------------------ */
+/* 공개 개체 프로필 (QR 라벨 · 손님용) — 로그인 없이 조회               */
+/* ------------------------------------------------------------------ */
+var PUBLIC_STATUS = {
+  'available': ['분양가능', '분양 문의 가능'],
+  'pending': ['상담중', '상담이 진행 중인 개체입니다'],
+  'soldout': ['분양완료', '새 가족을 만났습니다'],
+  'heaven': ['운영종료', '분양 목록에 없습니다'],
+  'nfs': ['비분양', '센터 보유 개체입니다'],
+  'hold back': ['보류', '브리딩 보류 개체입니다'],
+  'undecided': ['미정', '분양 여부를 검토 중입니다']
+};
+
+function apiPublicGecko(req) {
+  var id = String((req && (req.id || req.code)) || '').replace(/ +/g, '');
+  if (!id) throw new Error('개체 코드가 없습니다.');
+  var rows = readRows('own').concat(readRows('hatch'));
+  var t = null, i;
+  for (i = 0; i < rows.length && !t; i++) {
+    var nm = String(rows[i].name || '').replace(/ +/g, '').toUpperCase();
+    if ((nm && nm === id.toUpperCase()) || (!t && String(rows[i].no || '') === id)) t = rows[i];
+  }
+  if (!t) return { ok: false, error: '등록된 개체를 찾을 수 없습니다.', code: id };
+  var st = PUBLIC_STATUS[t.status] || ['문의', '분양 여부는 상담으로 문의해 주세요'];
+  var price = Number(String(t.price == null ? '' : t.price).replace(/[^0-9]/g, ''));
+  var avail = t.status === 'available';
+  return {
+    ok: true, code: t.name || String(t.no || ''), number: String(t.no || ''),
+    morph: t.morph, color: t.color, spots: t.spot, sex: t.sex, size: t.size, borned: t.borned,
+    weight: t.weight,
+    sire: t.sire, dam: t.dam, origins: t.origin,
+    selling: t.status, sellingLabel: st[0], sellingNote: st[1],
+    available: avail, price: avail && price > 0 ? price : null,
+    photo: publicPhoto_(t.name),
+    parents: { sire: publicParent_(rows, t.sire), dam: publicParent_(rows, t.dam) }
+  };
+}
+
+/* 분양가능 개체 공개 목록 (/available/) — 로그인 없이 호출. 분양가능 상태만 내보낸다. */
+function publicIsAvailable_(s) {
+  var t = String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '');
+  return t === 'available' || t === '분양가능' || t === '분양중' || t === '분양' || t === '판매가능' || t === '판매중';
+}
+
+function apiPublicAvailable() {
+  var rows = readRows('own').concat(readRows('hatch'));
+  var seen = {}, out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var t = rows[i];
+    if (!publicIsAvailable_(t.status)) continue;
+    var code = t.name || String(t.no || '');
+    var key = String(code).replace(/\s+/g, '').toUpperCase();
+    if (key && seen[key]) continue;
+    seen[key] = true;
+    var price = Number(String(t.price == null ? '' : t.price).replace(/[^0-9]/g, ''));
+    out.push({
+      code: code, number: String(t.no || ''),
+      morph: t.morph, color: t.color, spots: t.spot,
+      sex: t.sex, size: t.size, borned: t.borned,
+      sire: t.sire, dam: t.dam, origins: t.origin, grade: t.grade,
+      price: price > 0 ? price : null,
+      weight: t.weight,
+      photo: publicPhoto_(code),
+      parents: { sire: publicParent_(rows, t.sire), dam: publicParent_(rows, t.dam) }
+    });
+  }
+  return { ok: true, count: out.length, updated: nowText(), items: out };
+}
+
+function publicParent_(rows, name) {
+  var key = String(name || '').replace(/ +/g, '').toUpperCase();
+  if (!key) return null;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i].name || '').replace(/ +/g, '').toUpperCase() === key) {
+      return { code: rows[i].name, morph: rows[i].morph, color: rows[i].color, sex: rows[i].sex, borned: rows[i].borned, size: rows[i].size };
+    }
+  }
+  return null;
+}
+
+function publicPhoto_(code) {
+  try {
+    var sh = sheet_().getSheetByName('개체사진');
+    if (!sh || sh.getLastRow() < 2) return null;
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    var key = String(code || '').replace(/ +/g, '').toUpperCase();
+    for (var i = 0; i < vals.length; i++) {
+      if (String(vals[i][0] || '').replace(/ +/g, '').toUpperCase() === key) {
+        var u = String(vals[i][1] || '').trim();
+        return u.indexOf('https://') === 0 && u.indexOf(' ') < 0 ? u : null;
+      }
+    }
+  } catch (err) {}
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* 손님 응답 접수 (추천 응답 · 수령 예약) — 로그인 없이 저장 + 즉시 메일 */
+/* ------------------------------------------------------------------ */
+var RESPONSE_SHEET = '추천응답';
+var RESPONSE_HEAD = ['일시', '구분', '고객명', '연락처', '이메일', '개체코드', '결과', '결제방식', '희망조건/메모', '추천번호'];
+
+function responseSheet_() {
+  var sh = sheet_().getSheetByName(RESPONSE_SHEET);
+  if (!sh) {
+    sh = sheet_().insertSheet(RESPONSE_SHEET);
+    sh.getRange(1, 1, 1, RESPONSE_HEAD.length).setValues([RESPONSE_HEAD]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function apiClientResponse(req) {
+  var kind = String(req.kind || req.type || '추천응답').slice(0, 20);
+  var name = String(req.name || '').slice(0, 40).trim();
+  if (!name) throw new Error('고객명이 없습니다.');
+  var row = [
+    nowText(), kind, name,
+    String(req.phone || '').slice(0, 30), String(req.email || '').slice(0, 80),
+    String(req.code || '').slice(0, 60), String(req.result || '').slice(0, 40),
+    String(req.pay || '').slice(0, 40), String(req.memo || '').slice(0, 2000),
+    String(req.ref || '').slice(0, 60)
+  ];
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = responseSheet_();
+    sh.appendRow(row);
+    var n = sh.getLastRow();
+    var warn = '';
+    try { sendResponseMail_(row); } catch (err) { warn = String(err && err.message || err); }
+    return { ok: true, row: n, mailed: !warn, warn: warn };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sendResponseMail_(row) {
+  var LF = String.fromCharCode(10);
+  var body = ['[게코도니아 실시간 응답]', '', '구분: ' + row[1], '고객명: ' + row[2], '연락처: ' + row[3],
+    '이메일: ' + row[4], '개체코드: ' + row[5], '결과: ' + row[6], '결제방식: ' + row[7], '추천번호: ' + row[9],
+    '', '내용:', row[8], '', '접수시각: ' + row[0]].join(LF);
+  MailApp.sendEmail({
+    to: 'eunseok.ji@petkodonia.com',
+    subject: '[게코도니아 실시간 응답] ' + row[2] + ' · ' + (row[6] || row[1]),
+    body: body
+  });
+}
+
+/* ===== VESTIGE care block ===== */
+/* 고객 사육 수첩 · 고객 자체 등록 개체 (2026-12-07 추가, 로그인 불필요) */
+
+var CARE_SHEET = '고객사육수첩';
+var CARE_HEAD = ['일시', '기록일', '개체구분', '개체코드', '급여', '급여량', '급여반응', '체중(g)', '탈피', '탈피상태', '메모', '고객명', '연락처', '기록ID'];
+var CUSTOM_SHEET = '고객등록개체';
+var CUSTOM_HEAD = ['등록일시', '고객개체ID', '개체명', '모프', '컬러', '해칭일', '성별', '크기', '부개체', '모개체', '사진URL', '고객명', '연락처', '메모', '최종수정일시'];
+var CUSTOM_SITE = 'https://geckodonia-official.github.io';
+var CUSTOM_PHOTO_DIR = '게코도니아 고객개체 사진';
+
+function listTab_(name, head) {
+  var sh = sheet_().getSheetByName(name);
+  if (!sh) {
+    sh = sheet_().insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function careSheet_() { return listTab_(CARE_SHEET, CARE_HEAD); }
+function customSheet_() { return listTab_(CUSTOM_SHEET, CUSTOM_HEAD); }
+
+function todayText_() {
+  return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+}
+
+function cleanKey_(v) {
+  return String(v == null ? '' : v).replace(/ +/g, '').toUpperCase().slice(0, 40);
+}
+
+function careType_(v) {
+  return String(v || 'g').toLowerCase() === 'c' ? 'c' : 'g';
+}
+
+function clipText_(v, n) {
+  return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n);
+}
+
+function careText_(v, n) {
+  return String(v == null ? '' : v).trim().slice(0, n);
+}
+
+/* ---------------- 고객 사육 수첩 ---------------- */
+
+function careRow_(v) {
+  return {
+    id: norm(v[13]), at: norm(v[0]), date: dateText(v[1]), type: careType_(v[2]),
+    code: norm(v[3]), food: norm(v[4]), amount: norm(v[5]), reaction: norm(v[6]),
+    weight: norm(v[7]), shed: norm(v[8]), shedState: norm(v[9]), memo: norm(v[10]),
+    customer: norm(v[11])
+  };
+}
+
+function readCare_(type, code) {
+  var sh = careSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var want = cleanKey_(code);
+  var vals = sh.getRange(2, 1, last - 1, CARE_HEAD.length).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var v = vals[i];
+    if (careType_(v[2]) !== type) continue;
+    if (cleanKey_(v[3]) !== want) continue;
+    out.push(careRow_(v));
+  }
+  out.sort(function (a, b) {
+    var ka = a.date + ' ' + a.at, kb = b.date + ' ' + b.at;
+    return ka < kb ? 1 : (ka > kb ? -1 : 0);
+  });
+  return out;
+}
+
+function apiGetCareLogs(req) {
+  var type = careType_(req.type);
+  var code = careText_(req.code, 40);
+  if (!code) throw new Error('개체를 확인할 수 없습니다.');
+  var all = readCare_(type, code);
+  var limit = Math.min(Number(req.limit || 200) || 200, 500);
+  return {
+    ok: true, type: type, code: code, count: all.length,
+    items: all.slice(0, limit)
+  };
+}
+
+/** 새 기록에서 이상 신호를 뽑는다: 연속 거식·무반응 / 체중 급감 / 탈피 부전 */
+function careSignals_(prev, next) {
+  var sig = [];
+  if (next.reaction && /거식|무반응/.test(next.reaction)) {
+    var bad = prev.filter(function (r) { return /거식|무반응/.test(r.reaction || ''); }).length;
+    if (bad >= 1) sig.push('급여 거식·무반응 ' + (bad + 1) + '회 연속');
+  }
+  if (next.weight) {
+    var w = prev.filter(function (r) { return r.weight && Number(r.weight) > 0; })[0];
+    if (w) {
+      var before = Number(w.weight), now = Number(next.weight);
+      if (before > 0 && now > 0 && now < before * 0.9) {
+        sig.push('체중 급감 ' + before + 'g → ' + now + 'g');
+      }
+    }
+  }
+  if (next.shedState && /부전|미완|불완/.test(next.shedState)) sig.push('탈피 부전 신호');
+  return sig;
+}
+
+function apiSaveCareLog(req) {
+  var type = careType_(req.type);
+  var code = careText_(req.code, 40);
+  if (!code) throw new Error('개체를 확인할 수 없습니다.');
+
+  if (type === 'g') {
+    var g = null, key = cleanKey_(code);
+    var rows = readRows('own').concat(readRows('hatch'));
+    for (var i = 0; i < rows.length && !g; i++) {
+      if (String(rows[i].name || '').replace(/ +/g, '').toUpperCase() === key) g = rows[i];
+      else if (String(rows[i].no || '') === key) g = rows[i];
+    }
+    if (!g) throw new Error('등록된 개체를 찾을 수 없습니다: ' + code);
+    code = String(g.name || code);
+  } else {
+    var hit = readCustom_(code);
+    if (!hit) throw new Error('등록된 개체를 찾을 수 없습니다: ' + code);
+    code = norm(hit.v[1]);
+  }
+
+  var rlKey = 'care_' + type + '_' + cleanKey_(code);
+  var hits = Number(CacheService.getScriptCache().get(rlKey) || 0);
+  if (hits >= 40) throw new Error('기록이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+  CacheService.getScriptCache().put(rlKey, String(hits + 1), 900);
+
+  var date = clipText_(req.date, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayText_();
+  var weight = clipText_(req.weight, 8);
+  if (weight !== '') {
+    var w = Number(String(weight).replace(/[^0-9.]/g, ''));
+    if (!w || w <= 0 || w > 3000) throw new Error('체중은 g 단위 숫자로 입력해 주세요.');
+    weight = String(w);
+  }
+  var row = {
+    type: type, code: code, date: date,
+    food: clipText_(req.food, 30), amount: clipText_(req.amount, 20),
+    reaction: clipText_(req.reaction, 20), weight: weight,
+    shed: clipText_(req.shed, 10), shedState: clipText_(req.shedState, 20),
+    memo: clipText_(req.memo, 500),
+    customer: clipText_(req.customer, 30), phone: clipText_(req.phone, 20)
+  };
+  if (!row.food && !row.amount && !row.reaction && row.weight === '' &&
+      !row.shed && !row.shedState && !row.memo) {
+    throw new Error('기록할 내용을 하나 이상 입력해 주세요.');
+  }
+
+  var prev = readCare_(type, code);
+  var signals = careSignals_(prev, row);
+  var stamp = nowText();
+  var id = 'C' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = careSheet_();
+    sh.appendRow([stamp, row.date, row.type, row.code, row.food, row.amount, row.reaction,
+      row.weight, row.shed, row.shedState, row.memo, row.customer, row.phone, id]);
+    logLine(row.customer || '고객', '고객', '사육수첩기록', CARE_SHEET,
+      row.code + ' (' + row.date + ')', '행추가', '',
+      [row.food, row.amount, row.reaction, row.weight ? row.weight + 'g' : '',
+        row.shed, row.shedState].filter(Boolean).join(' / '), row.memo);
+  } finally {
+    lock.releaseLock();
+  }
+
+  if (signals.length) {
+    try { sendCareAlert_(row, signals); } catch (err) {}
+  }
+
+  return {
+    ok: true,
+    item: {
+      id: id, at: stamp, date: row.date, type: row.type, code: row.code,
+      food: row.food, amount: row.amount, reaction: row.reaction, weight: row.weight,
+      shed: row.shed, shedState: row.shedState, memo: row.memo, customer: row.customer
+    },
+    signals: signals
+  };
+}
+
+function sendCareAlert_(row, signals) {
+  var lines = [
+    '[게코도니아 사육 수첩] 이상 신호가 기록되었습니다.',
+    '',
+    '개체: ' + row.code,
+    '기록일: ' + row.date,
+    '신호: ' + signals.join(' / '),
+    '급여: ' + [row.food, row.amount, row.reaction].filter(Boolean).join(' · '),
+    '체중: ' + (row.weight ? row.weight + 'g' : '-'),
+    '탈피: ' + [row.shed, row.shedState].filter(Boolean).join(' · '),
+    '메모: ' + (row.memo || '-'),
+    '보호자: ' + (row.customer || '-') + (row.phone ? ' / ' + row.phone : ''),
+    '',
+    '기록시각: ' + nowText()
+  ];
+  MailApp.sendEmail({
+    to: 'eunseok.ji@petkodonia.com',
+    subject: '[게코도니아 사육수첩] 이상 신호 · ' + row.code + ' · ' + signals[0],
+    body: lines.join(String.fromCharCode(10))
+  });
+}
+
+/* ---------------- 고객 자체 등록 개체 ---------------- */
+
+function readCustom_(cid) {
+  var sh = customSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return null;
+  var key = cleanKey_(cid);
+  var vals = sh.getRange(2, 1, last - 1, CUSTOM_HEAD.length).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (cleanKey_(vals[i][1]) === key) return { row: i + 2, v: vals[i] };
+  }
+  return null;
+}
+
+function customOut_(v) {
+  return {
+    cid: norm(v[1]), name: norm(v[2]), morph: norm(v[3]), color: norm(v[4]),
+    borned: dateText(v[5]), sex: norm(v[6]), size: norm(v[7]),
+    sire: norm(v[8]), dam: norm(v[9]), photo: norm(v[10]), created: norm(v[0])
+  };
+}
+
+function newCid_() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (var t = 0; t < 30; t++) {
+    var hex = Utilities.getUuid().replace(/[^0-9a-f]/g, '');
+    var s = '';
+    for (var i = 0; i < 6; i++) s += chars.charAt(parseInt(hex.substr(i * 2, 2), 16) % chars.length);
+    var cid = 'MY' + s;
+    if (!readCustom_(cid)) return cid;
+  }
+  throw new Error('개체 ID를 만들지 못했습니다. 다시 시도해 주세요.');
+}
+
+function uploadCustomPhoto_(dataUrl, name) {
+  var m = String(dataUrl || '').match(/^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return '';
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 3000000) throw new Error('사진이 너무 큽니다. 3MB 이하로 줄려 주세요.');
+  var folder;
+  var it = DriveApp.getFoldersByName(CUSTOM_PHOTO_DIR);
+  folder = it.hasNext() ? it.next() : DriveApp.createFolder(CUSTOM_PHOTO_DIR);
+  var ext = m[1] === 'png' ? 'png' : (m[1] === 'webp' ? 'webp' : 'jpg');
+  var blob = Utilities.newBlob(bytes, 'image/' + (ext === 'jpg' ? 'jpeg' : ext),
+    String(name || 'gecko').replace(/[\\/:*?"<>|]/g, '') + '_' + Date.now() + '.' + ext);
+  var file = folder.createFile(blob);
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
+  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+}
+
+function apiRegisterCustomGecko(req) {
+  var name = clipText_(req.name, 40);
+  if (!name) throw new Error('개체 이름을 입력해 주세요.');
+  var borned = clipText_(req.borned, 12);
+  if (borned && !/^\d{4}-\d{2}-\d{2}$/.test(borned)) borned = '';
+  var photo = '';
+  if (req.photoData) {
+    try { photo = uploadCustomPhoto_(req.photoData, name); } catch (err) { photo = ''; }
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = customSheet_();
+    var cid = newCid_();
+    var stamp = nowText();
+    sh.appendRow([stamp, cid, name, clipText_(req.morph, 60), clipText_(req.color, 40),
+      borned ? borned.replace(/-/g, '.') : '', clipText_(req.sex, 10), clipText_(req.size, 16),
+      clipText_(req.sire, 40), clipText_(req.dam, 40), photo,
+      clipText_(req.customer, 30), clipText_(req.phone, 20), clipText_(req.memo, 300), stamp]);
+    logLine(clipText_(req.customer, 30) || '고객', '고객', '고객개체등록', CUSTOM_SHEET,
+      name + ' (' + cid + ')', '행추가', '',
+      [clipText_(req.morph, 60), borned].join(' / '), clipText_(req.memo, 300));
+    return {
+      ok: true, cid: cid, name: name, photo: photo,
+      url: CUSTOM_SITE + '/g/?cid=' + cid,
+      item: {
+        cid: cid, name: name, morph: clipText_(req.morph, 60), color: clipText_(req.color, 40),
+        borned: borned ? borned.replace(/-/g, '.') : '', sex: clipText_(req.sex, 10),
+        size: clipText_(req.size, 16), sire: clipText_(req.sire, 40), dam: clipText_(req.dam, 40),
+        photo: photo
+      }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiGetCustomGecko(req) {
+  var cid = careText_(req.cid || req.code, 40);
+  if (!cid) throw new Error('개체 ID가 없습니다.');
+  var hit = readCustom_(cid);
+  if (!hit) return { ok: false, error: '등록된 개체를 찾을 수 없습니다.', cid: cid };
+  var out = customOut_(hit.v);
+  out.ok = true;
+  return out;
+}
+
+/* ---------------- 라우터 연결 (handle 래핑) ---------------- */
+
+var __careBaseHandle = handle;
+handle = function (req) {
+  var a = String((req && req.action) || '').toLowerCase();
+  try {
+    if (a === 'save_care_log') return apiSaveCareLog(req);
+    if (a === 'get_care_logs') return apiGetCareLogs(req);
+    if (a === 'register_custom_gecko') return apiRegisterCustomGecko(req);
+    if (a === 'get_custom_gecko') return apiGetCustomGecko(req);
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err) };
+  }
+  return __careBaseHandle(req);
+};
+
+/* 날짜 셀 표기 통일: 시트가 날짜 값으로 바꾼 셀도 'yyyy-MM-dd HH:mm:ss' 로 돌려준다 */
+function stampText_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+  return norm(v);
+}
+
+var __careRowBase = careRow_;
+careRow_ = function (v) {
+  var r = __careRowBase(v);
+  r.at = stampText_(v[0]);
+  return r;
+};
+
+var __customOutBase = customOut_;
+customOut_ = function (v) {
+  var o = __customOutBase(v);
+  o.created = stampText_(v[0]);
+  return o;
+};
+
+/* 2026-12-07 사용자 확정: 사육수첩 기록만으로는 메일을 보내지 않는다.
+   고객이 /consult/에서 상담을 실제로 신청했을 때(client_response)만 센터장 알림이 간다. */
+sendCareAlert_ = function () { return false; };
+
+/* 고객 개체 사진 폴더 준비(1회 실행) — 드라이브 권한 승인용으로도 쓴다. */
+function setupPhotoFolder() {
+  var it = DriveApp.getFoldersByName(CUSTOM_PHOTO_DIR);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(CUSTOM_PHOTO_DIR);
+  return folder.getId();
+}
+
+/* ================================================================== */
+/* AI 비서 (크루용) — 2026-12-11 추가                                  */
+/* ------------------------------------------------------------------ */
+/* - Gemini API(generativelanguage.googleapis.com) 직접 호출           */
+/* - 키는 ScriptProperties.GEMINI_API_KEY 한 곳에만 저장(시트·응답·로그 */
+/*   어디에도 원문을 남기지 않는다. 응답에는 마스킹값만)               */
+/* - 모델: gemini-3.5-flash-lite → gemini-3.5-flash → gemini-flash-latest
+/*   (503/429/네트워크 오류는 1초 대기 후 같은 모델 1회 재시도,        */
+/*    404·빈 응답은 다음 모델로)                                       */
+/* - 근거 데이터: 시트(개체 보유 현황·2027해칭·2026시즌 산란표·상담위탁·
+/*   양도신고)만. 없는 값은 "데이터에 없습니다"로 답하게 한다.          */
+/* - 부르는 방식: 직책·호칭이 아니라 이름 + 님                          */
+/* ================================================================== */
+
+var AI = {
+  KEY_PROP: 'GEMINI_API_KEY',
+  BASE: 'https://generativelanguage.googleapis.com/v1beta/models/',
+  MODELS: [
+    { name: 'gemini-3.5-flash-lite', thinking: false },
+    { name: 'gemini-3.5-flash', thinking: true },
+    { name: 'gemini-flash-latest', thinking: true }
+  ],
+  TZ: 'Asia/Seoul',
+  MAX_Q: 600,
+  HISTORY: 6,
+  PER_MIN: 8,
+  PER_DAY: 150,
+  CTX_TTL: 120,
+  VERSION: '1.0'
+};
+
+var AI_MSG = {
+  nokey: 'AI 키가 아직 등록되지 않았습니다. 센터장 계정에서 AI 비서 화면의 키 등록을 마치면 켜집니다.',
+  limit: 'AI 사용 한도에 닿았습니다. 잠시 뒤에 다시 물어봐 주세요.',
+  busy: 'AI가 잠시 응답하지 못했습니다(일시적 혼잡). 1분 뒤에 다시 시도해 주세요.',
+  quota: 'AI 호출 한도를 넘었습니다. 잠시 뒤에 다시 시도해 주세요.',
+  key: 'AI 키가 올바르지 않거나 권한이 없습니다. 센터장이 키를 다시 등록해야 합니다.',
+  perm: 'AI 외부 요청 권한이 아직 승인되지 않았습니다. 센터장 계정에서 한 번 승인해 주세요.',
+  empty: 'AI가 빈 답을 보냈습니다. 질문을 조금 바꿔 다시 시도해 주세요.',
+  net: 'AI 서버에 연결하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.',
+  model: '지금 쓸 수 있는 AI 모델이 없습니다. 잠시 뒤에 다시 시도해 주세요.',
+  bad: 'AI 요청이 거부되었습니다. 질문을 짧게 바꿔 다시 시도해 주세요.',
+  error: 'AI 응답을 받지 못했습니다. 잠시 뒤에 다시 시도해 주세요.'
+};
+
+function aiProps_() { return PropertiesService.getScriptProperties(); }
+function aiKey_() { return String(aiProps_().getProperty(AI.KEY_PROP) || '').trim(); }
+function aiKeyMask_(k) {
+  var s = String(k || '');
+  if (!s) return '';
+  if (s.length <= 10) return '••••';
+  return s.slice(0, 3) + '••••' + s.slice(-3);
+}
+
+/* ---------------- Gemini 호출 ---------------- */
+
+function aiErrKind_(code, body) {
+  var b = String(body || '').toLowerCase();
+  if (code === 429) return 'quota';
+  if (code === 503 || code === 500 || code === 502 || code === 504) return 'busy';
+  if (b.indexOf('high demand') >= 0 || b.indexOf('overloaded') >= 0 || b.indexOf('unavailable') >= 0) return 'busy';
+  if (b.indexOf('resource_exhausted') >= 0 || b.indexOf('quota') >= 0) return 'quota';
+  if (b.indexOf('permission') >= 0 && b.indexOf('urlfetchapp') >= 0) return 'perm';
+  if (code === 403 || code === 401) return 'key';
+  if (code === 404) return 'model';
+  if (code === 400) {
+    if (b.indexOf('api key') >= 0 || b.indexOf('api_key') >= 0) return 'key';
+    return 'bad';
+  }
+  return 'error';
+}
+
+function aiText_(bodyText) {
+  var d;
+  try { d = JSON.parse(bodyText); } catch (err) { return ''; }
+  var cands = (d && d.candidates) || [];
+  for (var i = 0; i < cands.length; i++) {
+    var parts = (cands[i].content && cands[i].content.parts) || [];
+    var buf = '';
+    for (var j = 0; j < parts.length; j++) {
+      if (parts[j] && parts[j].text && parts[j].thought !== true) buf += parts[j].text;
+    }
+    if (buf.trim()) return buf.trim();
+  }
+  return '';
+}
+
+/**
+ * Gemini 호출. sys = 시스템 지시문, contents = [{role, parts:[{text}]}]
+ * 반환 { ok, text, model, ms }. 실패는 code 를 붙인 Error.
+ */
+function aiGemini_(sys, contents, opt) {
+  var key = aiKey_();
+  if (!key) { var e0 = new Error(AI_MSG.nokey); e0.code = 'nokey'; throw e0; }
+
+  var last = null, tried = [];
+  for (var mi = 0; mi < AI.MODELS.length; mi++) {
+    var m = AI.MODELS[mi];
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var t0 = Date.now();
+      var gen = { temperature: (opt && opt.temperature != null) ? opt.temperature : 0.35, topP: 0.9, maxOutputTokens: (opt && opt.maxOutputTokens) || 900 };
+      if (m.thinking) gen.thinkingConfig = { thinkingBudget: 0 };
+      var payload = {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: contents,
+        generationConfig: gen
+      };
+      var res;
+      try {
+        res = UrlFetchApp.fetch(AI.BASE + m.name + ':generateContent?key=' + encodeURIComponent(key), {
+          method: 'post',
+          contentType: 'application/json',
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true
+        });
+      } catch (err) {
+        var txt = String((err && err.message) || err);
+        last = { kind: txt.indexOf('UrlFetchApp') >= 0 || txt.indexOf('permission') >= 0 ? 'perm' : 'net', msg: txt };
+        tried.push(m.name + ':net');
+        Utilities.sleep(800);
+        continue;
+      }
+      var code = res.getResponseCode();
+      var body = res.getContentText();
+      if (code === 200) {
+        var text = aiText_(body);
+        if (text) return { ok: true, text: text, model: m.name, ms: Date.now() - t0 };
+        last = { kind: 'empty', msg: '빈 응답' };
+        tried.push(m.name + ':empty');
+        break;                       /* 다음 모델 */
+      }
+      var kind = aiErrKind_(code, body);
+      last = { kind: kind, code: code, msg: 'HTTP ' + code };
+      tried.push(m.name + ':' + code);
+      if (kind === 'busy' || kind === 'quota' || kind === 'net') { Utilities.sleep(1000); continue; }  /* 같은 모델 1회 재시도 */
+      break;                         /* model·key·perm·bad → 다음 모델 */
+    }
+  }
+  var er = new Error(AI_MSG[last && last.kind] || AI_MSG.error || 'AI 응답을 받지 못했습니다. 잠시 뒤에 다시 시도해 주세요.');
+  er.code = (last && last.kind) || 'error';
+  er.tried = tried;
+  throw er;
+}
+
+/* ---------------- 사용량 제한 ---------------- */
+
+function aiRate_(who) {
+  var cache = CacheService.getScriptCache();
+  var mk = 'aim_' + who + '_' + Math.floor(Date.now() / 60000);
+  var mi = Number(cache.get(mk) || 0);
+  if (mi >= AI.PER_MIN) { var e = new Error(AI_MSG.limit); e.code = 'limit'; throw e; }
+  cache.put(mk, String(mi + 1), 120);
+
+  var day = Utilities.formatDate(new Date(), AI.TZ, 'yyyyMMdd');
+  var dk = 'AI_USE_' + who + '_' + day;
+  var props = aiProps_();
+  var used = Number(props.getProperty(dk) || 0);
+  if (used >= AI.PER_DAY) { var e2 = new Error(AI_MSG.limit); e2.code = 'limit'; throw e2; }
+  props.setProperty(dk, String(used + 1));
+}
+
+/* ---------------- 센터 데이터 (크루용 컨텍스트) ---------------- */
+
+function aiKrw_(v) {
+  var n = Number(String(v == null ? '' : v).replace(/[^0-9.-]/g, ''));
+  return n ? n.toLocaleString('ko-KR') + '원' : '';
+}
+
+function aiCrewCtx_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('ai_ctx_crew_v1');
+  if (hit) return hit;
+
+  var own = readRows('own'), hatch = readRows('hatch');
+  var all = own.concat(hatch);
+  var c = {};
+  all.forEach(function (r) { var k = r.status || 'none'; c[k] = (c[k] || 0) + 1; });
+
+  var L = [];
+  L.push('[기준] ' + nowText() + ' (KST)');
+
+  L.push('[개체] 전체 ' + all.length + '마리 = 보유 ' + own.length + ' + 2027해칭 ' + hatch.length +
+    ' / 분양가능 ' + (c.available || 0) + ' · 예약 ' + (c.pending || 0) + ' · 판매완료 ' + (c.soldout || 0) +
+    ' · 폐사 ' + (c.heaven || 0) + ' · 비분양 ' + (c.nfs || 0) + ' · 보류 ' + (c['hold back'] || 0) +
+    ' · 미정 ' + (c.undecided || 0) + ' · 미지정 ' + (c.none || 0));
+
+  var morph = {};
+  all.forEach(function (r) { var m = String(r.morph || '미기재').toUpperCase() || '미기재'; morph[m] = (morph[m] || 0) + 1; });
+  var top = Object.keys(morph).sort(function (a, b) { return morph[b] - morph[a]; }).slice(0, 8)
+    .map(function (m) { return m + ' ' + morph[m]; }).join(' · ');
+  L.push('[모프 상위] ' + (top || '없음'));
+
+  var avail = all.filter(function (r) { return r.status === 'available'; }).slice(0, 25);
+  L.push('[분양가능 개체] ' + (avail.length ? avail.map(function (r) {
+    return r.name + '(' + [r.morph, r.sex, r.size].filter(Boolean).join('/') + (r.price ? ' ' + aiKrw_(r.price) : '') + ')';
+  }).join(', ') : '없음'));
+
+  var pending = all.filter(function (r) { return r.status === 'pending'; }).slice(0, 10);
+  if (pending.length) L.push('[예약 개체] ' + pending.map(function (r) { return r.name + '(' + (r.morph || '-') + ')'; }).join(', '));
+
+  var clutches = [];
+  try { clutches = apiClutches({}).clutches || []; } catch (e) { clutches = []; }
+  var incu = clutches.filter(function (x) { return !x.hatchDate && !/실패|중지/.test(x.eggStatus || ''); })
+    .map(function (x) {
+      var d = parseSheetDate(x.layDate);
+      var days = d ? Math.floor((new Date() - d) / 86400000) : null;
+      return { x: x, days: days };
+    })
+    .sort(function (a, b) { return (b.days || 0) - (a.days || 0); });
+  L.push('[인큐 ' + incu.length + '건] ' + (incu.length ? incu.slice(0, 12).map(function (o) {
+    return o.x.dam + '×' + o.x.sire + ' ' + o.x.layDate + (o.days === null ? '' : ' D+' + o.days) +
+      (o.x.eggs ? ' ' + o.x.eggs + '알' : '') + (o.x.eggStatus ? ' · 알상태 ' + o.x.eggStatus : '');
+  }).join(' · ') : '없음'));
+
+  var recent = hatch.filter(function (r) { return r.borned; })
+    .sort(function (a, b) { return String(b.borned) < String(a.borned) ? -1 : 1; }).slice(0, 8);
+  L.push('[2027해칭 최근] ' + (recent.length ? recent.map(function (r) {
+    return r.name + '(' + [r.morph, r.sex, r.borned].filter(Boolean).join('/') + ')';
+  }).join(', ') : '없음'));
+
+  var crm = [], tr = [];
+  try { crm = readCrm(); } catch (e) {}
+  var openCrm = crm.filter(function (r) { return r.state && r.state !== '완료'; });
+  L.push('[CRM] 전체 ' + crm.length + '건 · 진행 ' + openCrm.length + '건' +
+    (openCrm.length ? ' — ' + openCrm.slice(0, 8).map(function (r) {
+      return r.customer + '(' + [r.kind, r.state, r.next ? '다음 ' + r.next : ''].filter(Boolean).join('/') + ')';
+    }).join(', ') : ''));
+
+  try { tr = apiTransfer({}).pending || []; } catch (e) {}
+  L.push('[양도·양수 신고 대기] ' + tr.length + '건' + (tr.length ? ' — ' + tr.slice(0, 8).map(function (r) { return r.name; }).join(', ') : ''));
+
+  L.push('[사육 기준] 온도 22~24.5℃ · 습도 40~45% · 산란 예정 메이팅 후 21~45일 · 인큐 25℃ 60일(55~70일) · 70일 경과 경고, 90일 경과 계류');
+  L.push('[5대 서비스] 케어·호텔링 / 렙타일 아카데미·클래스 / 비바리움 / 개체 건강 상담 / 크레스티드 게코 분양 문의');
+  L.push('[센터] 게코도니아 IN 펫코도니아 파충류센터 · 6F · 10:00–21:00 · 010-8103-6240');
+
+  var out = L.join('\n');
+  if (out.length > 7000) out = out.slice(0, 7000);
+  cache.put('ai_ctx_crew_v1', out, AI.CTX_TTL);
+  return out;
+}
+
+function aiCrewPrompt_(user) {
+  return [
+    '너는 게코도니아 IN 펫코도니아 파충류센터의 크루 업무 비서다.',
+    '지금 묻는 사람: ' + user.name + ' (' + (user.role || '크루') + ').',
+    '이 사람을 부를 때는 반드시 "' + user.name + '님"처럼 이름 + 님으로만 부른다. "센터장님", "팀장님", "선생님" 같은 직책·호칭으로 부르지 않는다.',
+    '답은 한국어로, 짧고 실무적으로. 인사말·서론 없이 결론부터. 목록은 3~5개, 각 한 줄.',
+    '아래 [센터 데이터]와 질문에 사용자가 직접 적어 준 사실만 근거로 한다. 데이터에 없는 개체·수치·연락처·일정은 지어내지 말고 "데이터에 없습니다"라고 답한다.',
+    '분양가·계약·환불 같은 조건은 데이터에 있는 값만 말하고, 최종 안내는 센터장 확인이 필요하다고 덧붙인다.',
+    '개체 건강 이상은 진단하지 않는다. 짧게 확인할 항목을 제안하고 수의사·센터 확인을 권한다.',
+    '내부 데이터를 길게 붙여넣지 말고 필요한 부분만 요약한다. 표 대신 짧은 줄글이나 불릿을 쓴다.',
+    '알 개수·알 상태·나이(D+) 같은 수치는 데이터에 적힌 값만 그대로 쓴다. 데이터에 없는 수치를 만들어내지 않는다.'
+  ].join('\n');
+}
+
+function aiHistory_(raw) {
+  var out = [];
+  if (!raw || !raw.length) return out;
+  var list = raw.slice(-AI.HISTORY * 2);
+  for (var i = 0; i < list.length; i++) {
+    var h = list[i] || {};
+    var text = String(h.text || '').slice(0, 600);
+    if (!text) continue;
+    out.push({ role: h.role === 'assistant' ? 'model' : 'user', parts: [{ text: text }] });
+  }
+  return out;
+}
+
+/* ---------------- API ---------------- */
+
+function apiAiAsk(req, user) {
+  var q = String(req.q || '').trim();
+  if (!q) throw new Error('질문을 입력해 주세요.');
+  if (q.length > AI.MAX_Q) q = q.slice(0, AI.MAX_Q);
+  aiRate_('crew_' + user.name);
+
+  var sys = aiCrewPrompt_(user) + '\n\n[센터 데이터]\n' + aiCrewCtx_();
+  var contents = aiHistory_(req.history);
+  contents.push({ role: 'user', parts: [{ text: q }] });
+
+  var r = aiGemini_(sys, contents);
+  return {
+    ok: true, engine: 'gemini', answer: r.text, model: r.model, ms: r.ms,
+    at: nowText(), askedBy: user.name
+  };
+}
+
+function aiProbe_() {
+  var key = aiKey_();
+  if (!key) return { ok: false, kind: 'nokey', text: '키가 아직 없습니다.', at: nowText() };
+  try {
+    var r = aiGemini_('한 단어로만 답한다.', [{ role: 'user', parts: [{ text: '연결 확인. "정상"이라고만 답해.' }] }]);
+    return { ok: true, kind: 'ok', text: (r.text || '').slice(0, 40), model: r.model, ms: r.ms, at: nowText() };
+  } catch (err) {
+    return { ok: false, kind: (err && err.code) || 'error', text: String((err && err.message) || err), at: nowText() };
+  }
+}
+
+function apiAiConfigGet(req, user) {
+  var key = aiKey_();
+  var saved = String(aiProps_().getProperty('GEMINI_API_KEY_SAVED_AT') || '');
+  var probe = null;
+  try { probe = JSON.parse(String(aiProps_().getProperty('AI_PROBE_JSON') || 'null')); } catch (e) { probe = null; }
+  return {
+    ok: true, version: AI.VERSION,
+    connected: !!key,
+    masked: aiKeyMask_(key),
+    keyName: AI.KEY_PROP,
+    model: AI.MODELS[0].name,
+    models: AI.MODELS.map(function (m) { return m.name; }),
+    engine: key ? 'gemini' : 'builtin',
+    savedAt: saved,
+    probe: probe,
+    canManage: isAdmin(user.role),
+    perMin: AI.PER_MIN, perDay: AI.PER_DAY
+  };
+}
+
+function apiAiConfigSet(req, user) {
+  if (!isAdmin(user.role)) throw new Error('센터장만 AI 키를 등록할 수 있습니다.');
+  var key = String(req.key || '').trim();
+  if (!key) throw new Error('AI 키를 입력해 주세요.');
+  if (key.length < 20 || key.length > 300 || /\s/.test(key)) throw new Error('AI 키 형식이 올바르지 않습니다.');
+  var props = aiProps_();
+  var before = aiKeyMask_(aiKey_());
+  props.setProperty(AI.KEY_PROP, key);
+  props.setProperty('GEMINI_API_KEY_SAVED_AT', nowText());
+  props.deleteProperty('AI_PROBE_JSON');
+  logLine(user.name, user.role, 'AI키등록', 'ScriptProperties', AI.KEY_PROP, '키', before || '(없음)', aiKeyMask_(key), '');
+  var probe = aiProbe_();
+  props.setProperty('AI_PROBE_JSON', JSON.stringify(probe));
+  return { ok: true, connected: true, masked: aiKeyMask_(key), savedAt: nowText(), probe: probe };
+}
+
+function apiAiProbe(req, user) {
+  if (!isAdmin(user.role)) throw new Error('센터장만 확인할 수 있습니다.');
+  var probe = aiProbe_();
+  aiProps_().setProperty('AI_PROBE_JSON', JSON.stringify(probe));
+  return { ok: true, probe: probe };
+}
+
+/* 에디터에서 한 번 실행: 외부 요청 권한·키 상태 확인 (권한 승인 창을 띄우는 용도) */
+function aiSelfTest() {
+  var out = { at: nowText(), key: aiKeyMask_(aiKey_()) || '(미등록)' };
+  try {
+    var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(aiKey_() || 'x'), { muteHttpExceptions: true });
+    out.http = res.getResponseCode();
+    out.perm = 'ok';
+  } catch (err) {
+    out.perm = 'error';
+    out.message = String((err && err.message) || err);
+  }
+  out.probe = aiProbe_();
+  var text = JSON.stringify(out, null, 1);
+  Logger.log(text);
+  return text;
+}
+
+/* ---------------- 라우터 연결 ---------------- */
+
+var __aiBaseHandle = handle;
+handle = function (req) {
+  var a = String((req && req.action) || '').toLowerCase();
+  if (a === 'ai_ask' || a === 'ai_config_get' || a === 'ai_config_set' || a === 'ai_probe') {
+    try {
+      var user = requireUser(req.token);
+      if (req.requestId) {
+        var cached = CacheService.getScriptCache().get('req_' + req.requestId);
+        if (cached) return JSON.parse(cached);
+      }
+      var res;
+      if (a === 'ai_ask') res = apiAiAsk(req, user);
+      else if (a === 'ai_config_get') res = apiAiConfigGet(req, user);
+      else if (a === 'ai_config_set') res = apiAiConfigSet(req, user);
+      else res = apiAiProbe(req, user);
+      if (req.requestId && res && res.ok) CacheService.getScriptCache().put('req_' + req.requestId, JSON.stringify(res), 600);
+      return res;
+    } catch (err) {
+      var e = { ok: false, error: String((err && err.message) || err), ai: true };
+      if (err && err.code) e.code = String(err.code);
+      return e;
+    }
+  }
+  return __aiBaseHandle(req);
+};
+
+/* ================================================================== */
+/* 회의록 (크루) — 2026-12-26 v1.5.0                                    */
+/* ------------------------------------------------------------------ */
+/* - 시트 탭: 회의록 (없으면 자동 생성, 기존 탭·데이터는 건드리지 않음)   */
+/* - 액션(모두 로그인 token 필요)                                       */
+/*     meeting_list · meeting_get · meeting_save                       */
+/*     meeting_action_toggle · meeting_delete · meeting_ai_summarize   */
+/* - 공개 범위(visibility): 전체 크루 / 센터장·관리자 / 참석자만         */
+/*     서버에서 검증 — 볼 수 없는 회의록은 응답에 내려가지 않는다.        */
+/* - 일시는 'YYYY-MM-DD HH:mm'(KST). 시트가 날짜 셀로 바꿔도 읽을 때     */
+/*   CONFIG.TIMEZONE 기준 벽시계로 되돌려 UTC+9 밀림을 막는다.            */
+/* - 수정로그: 회의록등록 / 회의록수정 / 회의록할일 / 회의록삭제          */
+/* ================================================================== */
+
+var MEETING = {
+  SHEET: '회의록',
+  HEAD: ['id', 'title', 'meetingDate', 'type', 'visibility', 'location', 'authorName', 'authorRole',
+    'attendeesJson', 'rawText', 'summary', 'decisionsJson', 'actionsJson', 'nextAgendaJson',
+    'status', 'updatedAt', 'updatedBy', 'deleted'],
+  TYPES: ['게코도니아 운영', '브리딩·사육', '분양·마케팅', '경영·전략', '호텔링·위탁', '기타'],
+  VIS: ['전체 크루', '센터장·관리자', '참석자만'],
+  STATUS: ['초안', '공유됨', '보관'],
+  CELL_MAX: 45000,           // 구글시트 셀 50,000자 한도 대비
+  AI_RAW_MAX: 50000
+};
+
+function meetingErr_(code, msg) {
+  var e = new Error(msg);
+  e.code = code;
+  return e;
+}
+
+function meetingPad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+function meetingSheet_() { return listTab_(MEETING.SHEET, MEETING.HEAD); }
+
+/** 셀 값 → 'YYYY-MM-DD HH:mm' (KST 벽시계) — Date·숫자·문자 모두 대응 */
+function meetingCellWhen_(v, withSec) {
+  var fmt = withSec ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd HH:mm';
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) return Utilities.formatDate(v, CONFIG.TIMEZONE, fmt);
+  if (typeof v === 'number') {
+    if (v > 20000 && v < 80000) {
+      var t = new Date(Math.round((v - 25569) * 86400000));
+      return Utilities.formatDate(t, 'UTC', fmt);
+    }
+    return String(v);
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) {
+    return m[1] + '-' + meetingPad2_(+m[2]) + '-' + meetingPad2_(+m[3]) + ' ' +
+      meetingPad2_(+m[4]) + ':' + m[5] + (withSec ? ':' + (m[6] || '00') : '');
+  }
+  var d = s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})$/);
+  if (d) return d[1] + '-' + meetingPad2_(+d[2]) + '-' + meetingPad2_(+d[3]);
+  return s;
+}
+
+function meetingTruthy_(v) {
+  if (v === true) return true;
+  var s = String(v === null || v === undefined ? '' : v).trim().toUpperCase();
+  return s === 'TRUE' || s === '1' || s === 'Y' || s === 'YES';
+}
+
+function meetingRows_() {
+  var sh = meetingSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var vals = sh.getRange(2, 1, last - 1, MEETING.HEAD.length).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    var id = norm(r[0]);
+    if (!id) continue;
+    var o = { _row: i + 2 };
+    for (var c = 0; c < MEETING.HEAD.length; c++) o[MEETING.HEAD[c]] = r[c];
+    o.id = id;
+    o.meetingDate = meetingCellWhen_(r[2], false);
+    o.updatedAt = meetingCellWhen_(r[15], true);
+    out.push(o);
+  }
+  return out;
+}
+
+/** JSON 문자열/배열 → 배열 */
+function meetingArr_(raw) {
+  if (raw && typeof raw === 'object' && raw.length !== undefined) return raw;
+  var s = norm(raw).trim();
+  if (!s) return [];
+  try {
+    var j = JSON.parse(s);
+    return (j && j.length !== undefined) ? j : [];
+  } catch (e) { return []; }
+}
+
+/** 문자열 목록(결정사항·다음 안건) 정규화 */
+function meetingStrList_(raw, maxN, maxLen) {
+  var arr = meetingArr_(raw), out = [], seen = {};
+  for (var i = 0; i < arr.length && out.length < (maxN || 40); i++) {
+    var it = arr[i];
+    if (it && typeof it === 'object') it = it.text || it.내용 || it.title || it.제목 || '';
+    var s = String(it === null || it === undefined ? '' : it).replace(/\s+/g, ' ').trim();
+    if (!s || seen[s]) continue;
+    seen[s] = 1;
+    out.push(s.substring(0, maxLen || 400));
+  }
+  return out;
+}
+
+/** 참석자 목록 정규화 — [{name}] (센터장 명단에 있는 이름이면 role 도 붙인다) */
+function meetingAttendees_(raw) {
+  var arr = meetingArr_(raw), out = [], seen = {};
+  for (var i = 0; i < arr.length && out.length < 60; i++) {
+    var it = arr[i], nm = '';
+    if (it && typeof it === 'object') nm = norm(it.name || it.이름 || it.이름명);
+    else nm = norm(it);
+    nm = nm.replace(/\s+/g, ' ').replace(/님$/, '').trim().substring(0, 40);
+    if (!nm || seen[nm]) continue;
+    seen[nm] = 1;
+    out.push({ name: nm });
+  }
+  return out;
+}
+
+/** 기한 정규화 — 날짜면 YYYY-MM-DD, 아니면 짧은 텍스트 */
+function meetingNormDue_(v, refDate) {
+  var s = norm(v).replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  var m = s.match(/(\d{4})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  if (m) return m[1] + '-' + meetingPad2_(+m[2]) + '-' + meetingPad2_(+m[3]);
+  var md = s.match(/(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*일?/);
+  if (md) {
+    var mm = +md[1], dd = +md[2];
+    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+      var ref = norm(refDate).substring(0, 10) || todayText_();
+      var y = ref.substring(0, 4) || todayText_().substring(0, 4);
+      var out = y + '-' + meetingPad2_(mm) + '-' + meetingPad2_(dd);
+      if (ref && out < ref && ((+ref.substring(5, 7)) - mm) > 6) out = ((+y) + 1) + '-' + meetingPad2_(mm) + '-' + meetingPad2_(dd);
+      return out;
+    }
+  }
+  return s.substring(0, 30);
+}
+
+/** 액션 아이템(할 일) 정규화 */
+function meetingActions_(raw, refDate) {
+  var arr = meetingArr_(raw), out = [], seen = {};
+  for (var i = 0; i < arr.length && out.length < 100; i++) {
+    var it = arr[i];
+    if (!it) continue;
+    if (typeof it === 'string') it = { text: it };
+    var text = norm(it.text || it.내용 || it.제목 || it.title).replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    var id = norm(it.id).trim().substring(0, 12) || ('A' + (out.length + 1));
+    while (seen[id]) id = id + 'x';
+    seen[id] = 1;
+    var done = meetingTruthy_(it.done);
+    out.push({
+      id: id, text: text.substring(0, 500),
+      assignee: norm(it.assignee || it.담당자).replace(/\s+/g, ' ').replace(/님$/, '').trim().substring(0, 40),
+      due: meetingNormDue_(it.due || it.기한, refDate),
+      done: done,
+      doneAt: done ? (norm(it.doneAt).substring(0, 30) || nowText()) : ''
+    });
+  }
+  return out;
+}
+
+/** 'YYYY-MM-DD' + 'HH:mm' → 'YYYY-MM-DD HH:mm' (KST 그대로, 시간대 변환 없음) */
+function meetingNormWhen_(d, t) {
+  var s = norm(d).trim();
+  if (!s) return '';
+  var m = s.match(/(\d{4})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  if (!m) return '';
+  var date = m[1] + '-' + meetingPad2_(+m[2]) + '-' + meetingPad2_(+m[3]);
+  var tm = norm(t).trim();
+  if (!tm) { var mt0 = s.match(/(\d{1,2}):(\d{2})/); if (mt0) tm = mt0[0]; }
+  var mt = tm.match(/(\d{1,2}):(\d{2})/);
+  var hh = mt ? +mt[1] : 0;
+  var mi = mt ? +mt[2] : 0;
+  if (!(hh >= 0 && hh <= 23)) hh = 0;
+  if (!(mi >= 0 && mi <= 59)) mi = 0;
+  return date + ' ' + meetingPad2_(hh) + ':' + meetingPad2_(mi);
+}
+
+/* ---------------- 권한 ---------------- */
+
+/** 센터장·관리자 — 회의록 전체 열람·관리. */
+function meetingIsAdmin_(u) { return isAdmin(u && u.role); }
+
+function meetingIsAttendee_(u, row) {
+  var nm = norm(u && u.name);
+  if (!nm) return false;
+  var list = meetingAttendees_(row.attendeesJson);
+  for (var i = 0; i < list.length; i++) if (list[i].name === nm) return true;
+  return false;
+}
+
+/** 공개 범위 서버 검증 — API 수준에서 못 보는 회의록은 내려가지 않는다. */
+function meetingVisible_(u, row) {
+  if (!row) return false;
+  if (meetingTruthy_(row.deleted)) return false;
+  if (meetingIsAdmin_(u)) return true;
+  if (norm(row.authorName) && norm(row.authorName) === norm(u && u.name)) return true;
+  var vis = norm(row.visibility) || '전체 크루';
+  if (vis === '전체 크루') return true;
+  if (vis === '센터장·관리자') return false;
+  if (vis === '참석자만') return meetingIsAttendee_(u, row);
+  return false;
+}
+
+/** 작성자 또는 센터장·관리자만 수정·삭제 */
+function meetingCanEdit_(u, row) {
+  if (meetingIsAdmin_(u)) return true;
+  return !!row && !!norm(u && u.name) && norm(row.authorName) === norm(u.name);
+}
+
+/** 내 할 일 — 미완료 + 담당자가 나 */
+function meetingIsMine_(u, a) {
+  if (!a || a.done) return false;
+  var nm = norm(u && u.name);
+  return !!nm && norm(a.assignee) === nm;
+}
+
+function meetingRowOut_(row, full, u) {
+  var dec = meetingStrList_(row.decisionsJson, 40, 400);
+  var act = meetingActions_(row.actionsJson, norm(row.meetingDate));
+  var next = meetingStrList_(row.nextAgendaJson, 30, 300);
+  var att = meetingAttendees_(row.attendeesJson);
+  var done = 0, mine = 0;
+  for (var i = 0; i < act.length; i++) {
+    if (act[i].done) done++;
+    else if (u && meetingIsMine_(u, act[i])) mine++;
+  }
+  var out = {
+    id: norm(row.id), title: norm(row.title), meetingDate: norm(row.meetingDate),
+    type: norm(row.type) || '기타', visibility: norm(row.visibility) || '전체 크루',
+    location: norm(row.location),
+    authorName: norm(row.authorName), authorRole: norm(row.authorRole),
+    attendees: att, status: norm(row.status) || '초안',
+    updatedAt: norm(row.updatedAt), updatedBy: norm(row.updatedBy),
+    summary: norm(row.summary),
+    decisions: dec,
+    decisionsCount: dec.length, actionsTotal: act.length, actionsDone: done, nextCount: next.length,
+    myTodo: mine
+  };
+  if (full) {
+    out.rawText = norm(row.rawText);
+    out.actions = act; out.nextAgenda = next;
+  }
+  return out;
+}
+
+function meetingFind_(id) {
+  if (!id) return null;
+  var rows = meetingRows_();
+  for (var i = 0; i < rows.length; i++) if (norm(rows[i].id) === id) return rows[i];
+  return null;
+}
+
+function meetingStaffList_() {
+  var out = [];
+  var list = readStaff();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].status !== '승인') continue;
+    out.push({ name: list[i].name, role: list[i].role });
+  }
+  return out;
+}
+
+/* ------------------------------ meeting_list ------------------------------ */
+
+function apiMeetingList(req, user) {
+  var rows = meetingRows_();
+  var items = [], myTodo = 0, thisMonth = 0, monthNow = todayText_().substring(0, 7);
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!meetingVisible_(user, r)) continue;
+    var it = meetingRowOut_(r, false, user);
+    if (it.status !== '보관') myTodo += (it.myTodo || 0);
+    if (String(it.meetingDate).substring(0, 7) === monthNow) thisMonth++;
+    items.push(it);
+  }
+  items.sort(function (a, b) {
+    var ka = norm(a.meetingDate) + '|' + norm(a.updatedAt), kb = norm(b.meetingDate) + '|' + norm(b.updatedAt);
+    return ka < kb ? 1 : (ka > kb ? -1 : 0);
+  });
+  return {
+    ok: true, items: items, total: items.length,
+    kpi: { total: items.length, myTodo: myTodo, thisMonth: thisMonth },
+    month: monthNow, today: todayText_(),
+    types: MEETING.TYPES, visList: MEETING.VIS, statuses: MEETING.STATUS,
+    perm: { admin: meetingIsAdmin_(user) },
+    me: { name: user.name, role: user.role },
+    staff: meetingStaffList_(),
+    serverTime: nowText()
+  };
+}
+
+/* ------------------------------ meeting_get ------------------------------ */
+
+function apiMeetingGet(req, user) {
+  var id = norm(req.id).trim();
+  if (!id) throw meetingErr_('invalid_input', '회의록 id가 필요합니다.');
+  var row = meetingFind_(id);
+  if (!row || !meetingVisible_(user, row)) throw meetingErr_('forbidden', '이 회의록을 볼 수 없습니다.');
+  var out = meetingRowOut_(row, true, user);
+  out.canEdit = meetingCanEdit_(user, row);
+  out.canDelete = out.canEdit;
+  return { ok: true, meeting: out, serverTime: nowText() };
+}
+
+/* ------------------------------ meeting_save ------------------------------ */
+
+function apiMeetingSave(req, user) {
+  var sid = norm(user.name), role = norm(user.role);
+  var id = norm(req.id).trim();
+  var title = norm(req.title).replace(/\s+/g, ' ').trim();
+  if (!title) throw meetingErr_('invalid_input', '회의 제목을 입력해 주세요.');
+  if (title.length > 120) throw meetingErr_('invalid_input', '제목은 120자까지 입력할 수 있습니다.');
+  var mdate = meetingNormWhen_(req.meetingDate, req.meetingTime);
+  if (!mdate) throw meetingErr_('invalid_input', '회의 날짜를 입력해 주세요.');
+  var type = norm(req.type).trim();
+  if (MEETING.TYPES.indexOf(type) < 0) type = '기타';
+  var vis = norm(req.visibility).trim();
+  if (MEETING.VIS.indexOf(vis) < 0) vis = '전체 크루';
+  var status = norm(req.status).trim();
+  if (MEETING.STATUS.indexOf(status) < 0) status = '초안';
+  var location = norm(req.location).replace(/\s+/g, ' ').trim().substring(0, 80);
+  var rawText = norm(req.rawText).replace(/\r\n/g, '\n');
+  if (rawText.length > MEETING.CELL_MAX) {
+    throw meetingErr_('too_long', '원문이 너무 깁니다(' + rawText.length + '자). ' + MEETING.CELL_MAX + '자 이하로 나눠 주세요.');
+  }
+  var summary = norm(req.summary).trim();
+  if (summary.length > 4000) summary = summary.substring(0, 4000);
+  var attendees = meetingAttendees_(req.attendees);
+  var decisions = meetingStrList_(req.decisions, 40, 400);
+  var actions = meetingActions_(req.actions, mdate);
+  var nextAgenda = meetingStrList_(req.nextAgenda, 30, 300);
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var row = id ? meetingFind_(id) : null;
+    if (id && (!row || meetingTruthy_(row.deleted))) throw meetingErr_('not_found', '회의록을 찾을 수 없습니다.');
+    if (row && !meetingVisible_(user, row)) throw meetingErr_('forbidden', '이 회의록을 수정할 수 없습니다.');
+    if (row && !meetingCanEdit_(user, row)) throw meetingErr_('forbidden', '작성자 또는 센터장·관리자만 수정할 수 있습니다.');
+
+    /* 공개 범위 권한 검증 — 센터장·관리자 공개는 센터장·관리자만 선택 */
+    var prevVis = row ? (norm(row.visibility) || '전체 크루') : '';
+    if (vis !== prevVis && vis === '센터장·관리자' && !meetingIsAdmin_(user)) {
+      throw meetingErr_('forbidden', '센터장·관리자 공개는 센터장·관리자만 선택할 수 있습니다.');
+    }
+
+    var now = nowText();
+    var payload = {
+      title: title, meetingDate: mdate, type: type, visibility: vis, location: location,
+      attendeesJson: JSON.stringify(attendees), rawText: rawText, summary: summary,
+      decisionsJson: JSON.stringify(decisions), actionsJson: JSON.stringify(actions),
+      nextAgendaJson: JSON.stringify(nextAgenda), status: status,
+      updatedAt: now, updatedBy: sid
+    };
+
+    var sh = meetingSheet_();
+    if (!row) {
+      var rows = meetingRows_(), maxN = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var mm = norm(rows[i].id).match(/^M(\d+)$/);
+        if (mm) { var n = parseInt(mm[1], 10); if (n > maxN) maxN = n; }
+      }
+      var newId = 'M' + ('000' + (maxN + 1)).slice(-3);
+      payload.id = newId;
+      payload.authorName = sid;
+      payload.authorRole = role;
+      payload.deleted = false;
+      var line = MEETING.HEAD.map(function (h) { return payload.hasOwnProperty(h) ? payload[h] : ''; });
+      sh.getRange(sh.getLastRow() + 1, 1, 1, MEETING.HEAD.length).setValues([line]);
+      logLine(sid, role, '회의록등록', MEETING.SHEET, newId + ' · ' + title, '행추가', '', title + ' / ' + status, '회의록 작성');
+      return { ok: true, created: true, meeting: meetingRowOut_(meetingFind_(newId), true, user), serverTime: now };
+    }
+
+    var before = norm(row.title) + ' / ' + norm(row.status);
+    for (var ci = 0; ci < MEETING.HEAD.length; ci++) {
+      var col = MEETING.HEAD[ci];
+      if (payload.hasOwnProperty(col)) sh.getRange(row._row, ci + 1).setValue(payload[col]);
+    }
+    logLine(sid, role, '회의록수정', MEETING.SHEET, id + ' · ' + title, '저장', before, title + ' / ' + status, '회의록 수정');
+    return { ok: true, created: false, meeting: meetingRowOut_(meetingFind_(id), true, user), serverTime: now };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------ meeting_action_toggle ------------------------------ */
+
+function apiMeetingActionToggle(req, user) {
+  var id = norm(req.id).trim(), aid = norm(req.actionId).trim();
+  if (!id || !aid) throw meetingErr_('invalid_input', '회의록과 할 일을 지정해 주세요.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var row = meetingFind_(id);
+    if (!row || !meetingVisible_(user, row)) throw meetingErr_('forbidden', '이 회의록을 볼 수 없습니다.');
+    var acts = meetingActions_(row.actionsJson, norm(row.meetingDate));
+    var hit = null;
+    for (var i = 0; i < acts.length; i++) if (acts[i].id === aid) { hit = acts[i]; break; }
+    if (!hit) throw meetingErr_('not_found', '할 일을 찾을 수 없습니다.');
+    var want = (req.done === undefined || req.done === null || req.done === '') ? !hit.done : meetingTruthy_(req.done);
+    hit.done = want;
+    hit.doneAt = want ? nowText() : '';
+    var sh = meetingSheet_();
+    var cAct = MEETING.HEAD.indexOf('actionsJson') + 1;
+    var cUpd = MEETING.HEAD.indexOf('updatedAt') + 1;
+    var cBy = MEETING.HEAD.indexOf('updatedBy') + 1;
+    var now = nowText();
+    sh.getRange(row._row, cAct).setValue(JSON.stringify(acts));
+    sh.getRange(row._row, cUpd).setValue(now);
+    sh.getRange(row._row, cBy).setValue(norm(user.name));
+    logLine(user.name, user.role, '회의록할일', MEETING.SHEET, id + ' · ' + aid, '완료체크',
+      want ? '미완료' : '완료', want ? '완료' : '미완료', String(hit.text).substring(0, 60));
+    return { ok: true, meeting: meetingRowOut_(meetingFind_(id), true, user), actionId: aid, done: want, serverTime: now };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------ meeting_delete (소프트 삭제) ------------------------------ */
+
+function apiMeetingDelete(req, user) {
+  var id = norm(req.id).trim();
+  if (!id) throw meetingErr_('invalid_input', '회의록 id가 필요합니다.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var row = meetingFind_(id);
+    if (!row || meetingTruthy_(row.deleted)) throw meetingErr_('not_found', '회의록을 찾을 수 없습니다.');
+    if (!meetingVisible_(user, row)) throw meetingErr_('forbidden', '이 회의록을 삭제할 수 없습니다.');
+    if (!meetingCanEdit_(user, row)) throw meetingErr_('forbidden', '작성자 또는 센터장·관리자만 삭제할 수 있습니다.');
+    var sh = meetingSheet_();
+    var now = nowText();
+    sh.getRange(row._row, MEETING.HEAD.indexOf('deleted') + 1).setValue(true);
+    sh.getRange(row._row, MEETING.HEAD.indexOf('updatedAt') + 1).setValue(now);
+    sh.getRange(row._row, MEETING.HEAD.indexOf('updatedBy') + 1).setValue(norm(user.name));
+    logLine(user.name, user.role, '회의록삭제', MEETING.SHEET, id + ' · ' + norm(row.title), '삭제', norm(row.title), 'deleted=TRUE', '회의록 소프트 삭제');
+    return { ok: true, id: id, deleted: true, serverTime: now };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ------------------------------ meeting_ai_summarize ------------------------------ */
+
+/** AI 응답 JSON 파싱 — 코드펜스·앞뒤 설명이 섞여도 객체를 뽑는다. */
+function meetingParseAiJson_(text) {
+  var s = norm(text).trim();
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  var a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  var sub = s.substring(a, b + 1);
+  try { return JSON.parse(sub); } catch (e) { }
+  try { return JSON.parse(sub.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { }
+  return null;
+}
+
+function apiMeetingAiSummarize(req, user) {
+  var raw = norm(req.rawText).replace(/\r\n/g, '\n').trim();
+  if (!raw) throw meetingErr_('invalid_input', '원문을 먼저 붙여넣거나 음성 받아쓰기로 입력해 주세요.');
+  if (raw.length < 10) throw meetingErr_('invalid_input', '원문이 너무 짧습니다. 회의 내용을 조금 더 입력해 주세요.');
+  var truncated = false;
+  if (raw.length > MEETING.AI_RAW_MAX) { raw = raw.substring(0, MEETING.AI_RAW_MAX); truncated = true; }
+
+  var key = aiKey_();
+  if (!key) throw meetingErr_('no_key', 'AI 키가 아직 등록되지 않았습니다. 센터장 계정에서 AI 비서 화면의 키 등록을 마치면 켜집니다.');
+
+  try { aiRate_('meeting_' + norm(user.name)); } catch (eRate) {
+    throw meetingErr_('ai_busy', 'AI 사용 한도에 닿았습니다. 잠시 후 다시 시도해 주세요. (입력한 원문은 그대로 유지됩니다)');
+  }
+
+  var title = norm(req.title).trim().substring(0, 120);
+  var mdate = meetingNormWhen_(req.meetingDate, req.meetingTime) || todayText_();
+  var type = norm(req.type).trim();
+  var attendees = meetingAttendees_(req.attendees).map(function (a) { return a.name; });
+  var staff = meetingStaffList_();
+  var names = staff.map(function (s) { return s.name + (s.role ? '(' + s.role + ')' : ''); });
+
+  var sys = '당신은 게코도니아 IN 펫코도니아 파충류센터(크레스티드 게코 브리딩·분양·케어·파충류 호텔링·렙타일 아카데미·비바리움)의 사내 회의록 정리 비서입니다.\n' +
+    '사용자가 붙여넣은 회의 원문(자유 텍스트 · 카톡 대화 · 녹취록)을 분석해 회의록 4가지를 구조화합니다.\n' +
+    '반드시 아래 형식의 JSON 객체 하나만 출력하세요. 설명·인사·코드펜스 금지.\n' +
+    '{"summary":"...","decisions":["..."],"actions":[{"text":"...","assignee":"이름 또는 빈 문자열","due":"YYYY-MM-DD 또는 빈 문자열"}],"nextAgenda":["..."]}\n' +
+    '규칙:\n' +
+    '1) summary — 회의 핵심 요약 3~5문장. 무엇을 왜 정했는지. 원문에 없는 내용을 지어내지 마세요.\n' +
+    '2) decisions — 회의에서 확정·합의된 결정사항만. 확정되지 않은 논의는 decisions 가 아니라 nextAgenda 로. 없으면 [].\n' +
+    '3) actions — 실제로 실행해야 할 일(누가 무엇을 언제까지). assignee 는 원문에 담당자가 명시되거나 참석자·직원 명단에 있는 이름만 쓰고 불분명하면 빈 문자열. due 는 원문에 기한이 있을 때만 회의 일시를 기준일로 YYYY-MM-DD 로 계산하고, 없으면 빈 문자열.\n' +
+    '4) nextAgenda — 다음 회의 안건·미결 사항·추가 확인이 필요한 것. 없으면 [].\n' +
+    '5) 카톡 대화·녹취록처럼 말이 오간 원문이면 결정·할 일을 정리하되 잡담과 인사는 빼세요.\n' +
+    '6) 각 항목은 짧고 분명한 한국어 문장으로. 이모지 금지. 중복 항목 금지.\n' +
+    '7) 원문에 없는 담당자·날짜·수치를 만들어내지 마세요.\n' +
+    '8) [직원 명단]은 담당자 이름 표기에만 참고하세요. 명단에 없는 이름이라도 원문에 있으면 그대로 쓰세요.';
+
+  var userPrompt = '[회의 정보]\n제목: ' + (title || '(없음)') + '\n일시: ' + mdate + '\n유형: ' + (type || '(없음)') +
+    '\n참석자: ' + (attendees.length ? attendees.join(', ') : '(미입력)') +
+    '\n오늘 날짜: ' + todayText_() + ' (기한 due 계산 기준일: ' + mdate + ')' +
+    '\n\n[직원 명단]\n' + (names.length ? names.join(', ') : '(없음)') +
+    '\n\n[회의 원문]\n' + raw + (truncated ? '\n[원문이 길어 이하 생략]' : '');
+
+  var r;
+  try {
+    r = aiGemini_(sys, [{ role: 'user', parts: [{ text: userPrompt }] }], { temperature: 0.2, maxOutputTokens: 4096 });
+  } catch (err) {
+    var kind = (err && err.code) || 'error';
+    if (kind === 'nokey') throw meetingErr_('no_key', (err && err.message) || 'AI 키가 아직 등록되지 않았습니다.');
+    if (kind === 'busy' || kind === 'quota' || kind === 'limit') {
+      throw meetingErr_('ai_busy', 'AI가 지금 붐비거나 한도에 닿았습니다. 잠시 후 다시 시도해 주세요. (입력한 원문은 그대로 유지됩니다)');
+    }
+    throw meetingErr_('ai_error', 'AI 자동 정리 실패 — ' + String((err && err.message) || err) + ' (원문은 그대로 유지됩니다)');
+  }
+  var text = (r && r.text) || '';
+  var parsed = meetingParseAiJson_(text);
+  if (!parsed) throw meetingErr_('ai_parse', 'AI 응답을 정리하지 못했습니다. 잠시 후 다시 시도해 주세요. (원문은 그대로 유지됩니다)');
+
+  var staffNames = staff.map(function (s) { return s.name; });
+  var outSummary = norm(parsed.summary || parsed.요약).trim();
+  var decs = meetingStrList_(parsed.decisions || parsed.결정사항, 40, 400);
+  var nexts = meetingStrList_(parsed.nextAgenda || parsed.nextAgendas || parsed.다음회의안건 || parsed.다음안건, 30, 300);
+  var actsRaw = meetingArr_(parsed.actions || parsed.actionItems || parsed.할일);
+  var acts = [], used = {};
+  for (var ai = 0; ai < actsRaw.length && acts.length < 60; ai++) {
+    var it = actsRaw[ai];
+    if (!it) continue;
+    if (typeof it === 'string') it = { text: it };
+    var t2 = norm(it.text || it.내용 || it.task || it.제목).replace(/\s+/g, ' ').trim();
+    if (!t2) continue;
+    var ass = norm(it.assignee || it.담당자 || it.owner || it.담당).replace(/\s+/g, ' ').replace(/님$/, '').trim();
+    if (ass && staffNames.length && staffNames.indexOf(ass) < 0) {
+      var star = ass.match(/^\*+\s*(.+)$/); if (star) ass = star[1].trim();
+    }
+    var aid = 'A' + (acts.length + 1);
+    while (used[aid]) aid = aid + 'x';
+    used[aid] = 1;
+    acts.push({
+      id: aid, text: t2.substring(0, 500), assignee: ass.substring(0, 40),
+      due: meetingNormDue_(it.due || it.기한 || it.deadline || it.마감일, mdate),
+      done: false, doneAt: ''
+    });
+  }
+  return {
+    ok: true, summary: outSummary.substring(0, 4000), decisions: decs, actions: acts, nextAgenda: nexts,
+    model: (r && r.model) || '', truncated: truncated, chars: raw.length, engine: 'gemini', at: nowText()
+  };
+}
+
+/* ---------------- 라우터 연결 (handle 래핑) ---------------- */
+
+var __mtgBaseHandle = handle;
+handle = function (req) {
+  var a = String((req && req.action) || '').toLowerCase();
+  if (a.indexOf('meeting_') === 0) {
+    try {
+      var user = requireUser(req && req.token);
+      if (req.requestId) {
+        var cached = CacheService.getScriptCache().get('req_' + req.requestId);
+        if (cached) return JSON.parse(cached);
+      }
+      var res;
+      if (a === 'meeting_list') res = apiMeetingList(req, user);
+      else if (a === 'meeting_get') res = apiMeetingGet(req, user);
+      else if (a === 'meeting_save') res = apiMeetingSave(req, user);
+      else if (a === 'meeting_action_toggle') res = apiMeetingActionToggle(req, user);
+      else if (a === 'meeting_delete') res = apiMeetingDelete(req, user);
+      else if (a === 'meeting_ai_summarize') res = apiMeetingAiSummarize(req, user);
+      else throw meetingErr_('invalid_input', '알 수 없는 요청입니다: ' + a);
+      if (req.requestId && res && res.ok) CacheService.getScriptCache().put('req_' + req.requestId, JSON.stringify(res), 600);
+      return res;
+    } catch (err) {
+      var e = { ok: false, error: String((err && err.message) || err), meeting: true };
+      if (err && err.code) e.code = String(err.code);
+      return e;
+    }
+  }
+  return __mtgBaseHandle(req);
+};
