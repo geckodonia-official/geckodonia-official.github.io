@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>결제 인증 결과 (테스트) | GECKODONIA 호텔링</title>
+<meta name="theme-color" content="#0B0B0B">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --black:#0B0B0B; --ink:#111111; --gray-900:#222222; --gray-600:#6B6B6B; --gray-400:#9A9A9A;
+    --line:#E2E2DF; --paper:#FFFFFF; --paper-soft:#F5F5F2; --lime:#77F052; --lime-deep:#5EDB38; --error:#D6402F;
+    --font-sans:"Noto Sans KR","Apple SD Gothic Neo","Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",system-ui,sans-serif;
+    --font-display:"Archivo","Noto Sans KR",sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper-soft);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.7;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{width:100%;max-width:720px;margin:0 auto;padding:0 18px}
+  [hidden]{display:none !important}
+
+  .site-head{background:#fff;border-bottom:1px solid var(--line)}
+  .head-inner{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:66px}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand .gk{width:52px;height:auto}
+  .brand .divider{width:1px;height:26px;background:var(--line)}
+  .brand .pk{width:62px;height:25px;object-fit:contain}
+  .head-back{font-size:12px;font-weight:600;color:var(--gray-600);border:1px solid var(--line);border-radius:999px;padding:8px 12px;white-space:nowrap}
+
+  main{padding:26px 0 40px}
+  .card{background:#fff;border:1.5px solid var(--black);border-radius:8px;box-shadow:6px 6px 0 var(--black);padding:26px 20px 24px}
+  .status{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;border:1.5px solid var(--black)}
+  .status svg{width:26px;height:26px;fill:none;stroke:var(--black);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .status.ok{background:var(--lime)}
+  .status.fail{background:#FFE3DE}
+  .badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .badge-test{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.1em;background:var(--black);color:var(--lime);border-radius:999px;padding:5px 11px;line-height:1.2}
+  .badge-test::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  h1{margin:0 0 8px;text-align:center;font-size:clamp(20px,5vw,25px);font-weight:900;line-height:1.3;letter-spacing:-.03em}
+  .lead{margin:0 auto;text-align:center;font-size:13.5px;font-weight:300;color:var(--gray-900);max-width:480px;word-break:keep-all}
+
+  .receipt{margin-top:22px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .rrow{display:flex;gap:10px;padding:11px 13px;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+  .rrow:first-child{border-top:0}
+  .rrow .k{flex:0 0 92px;color:var(--gray-600);font-weight:600}
+  .rrow .v{flex:1;min-width:0;font-weight:600;color:var(--ink);word-break:break-all}
+  .rrow .v.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.01em}
+  .rrow .v.amount{font-family:var(--font-display);font-size:16px;font-weight:800}
+  .rrow .v small{display:block;font-weight:400;color:var(--gray-600);font-size:11.5px;margin-top:2px;word-break:keep-all}
+  .chk{margin-top:10px;font-size:12px;font-weight:600;padding:9px 12px;border-radius:5px;line-height:1.5}
+  .chk.ok{background:#F1FCEB;border:1px solid #B9E9A6;color:#1F6B14}
+  .chk.warn{background:#FFF7F6;border:1px solid #F0B9B1;color:var(--error)}
+
+  .notice{margin-top:18px;border:1px dashed #C8C8C4;border-radius:6px;background:var(--paper-soft);padding:13px 14px;font-size:12.5px;line-height:1.75;color:var(--gray-900);word-break:keep-all}
+  .notice > b:first-child{display:block;font-size:13px;font-weight:800;margin-bottom:3px}
+  .notice b{font-weight:800;color:#111}
+  .notice code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:3px;padding:1px 5px}
+
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:13px 24px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--lime);border:1.5px solid var(--black);color:var(--black);box-shadow:3px 3px 0 var(--black)}
+  .btn.ghost{background:#fff;border:1.5px solid var(--black);color:var(--black)}
+  .btn:hover{filter:brightness(.98)}
+
+  .site-foot{background:var(--black);color:rgba(255,255,255,.62);padding:26px 0 26px}
+  .fbrand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fbrand img{width:92px;height:auto}
+  .slogan{font-family:var(--font-display);font-size:9.5px;font-weight:700;letter-spacing:.18em;color:var(--lime);text-transform:uppercase}
+  .biz-info{margin-top:12px;padding-top:12px;border-top:1px solid #232323;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58)}
+  .biz-info b{color:rgba(255,255,255,.85)}
+  .biz-info .sep{margin:0 5px;color:rgba(255,255,255,.25)}
+  .biz-links{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px 15px;font-size:11.5px}
+  .biz-links a{color:rgba(255,255,255,.78);border-bottom:1px solid transparent}
+  .biz-links a:hover{color:#fff;border-color:var(--lime)}
+  .foot-bottom{margin-top:12px;padding-top:10px;border-top:1px solid #232323;font-size:10.5px;color:rgba(255,255,255,.38);display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+
+  @media (max-width:420px){
+    .card{padding:22px 15px 20px;box-shadow:4px 4px 0 var(--black)}
+    .rrow .k{flex-basis:78px}
+    .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="../" aria-label="게코도니아 호텔링">
+      <img class="gk" src="../../assets/gk_black_t.png" alt="GECKODONIA 게코도니아">
+      <span class="divider"></span>
+      <img class="pk" src="../../assets/petko_symbol_red.png" alt="PETKODONIA 펫코도니아">
+    </a>
+    <a class="head-back" href="../">호텔링 안내</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="status ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="badges"><span class="badge-test" id="testBadge">TEST · 실결제 아님</span></div>
+      <h1>결제 인증이 완료되었습니다 <small style="display:block;font-size:12px;font-weight:600;color:var(--gray-600);letter-spacing:0;margin-top:6px">토스페이먼츠 테스트 결제창 응답</small></h1>
+      <p class="lead">아래 값은 토스페이먼츠 결제창이 이 페이지로 넘겨준 테스트 응답입니다.</p>
+
+      <div class="receipt" id="receipt" aria-label="결제 응답 값">
+        <div class="rrow"><span class="k">주문번호</span><span class="v mono" id="vOrderId">—</span></div>
+        <div class="rrow"><span class="k">결제 금액</span><span class="v amount" id="vAmount">—</span></div>
+        <div class="rrow"><span class="k">paymentKey</span><span class="v mono" id="vPaymentKey">—</span></div>
+      </div>
+      <div class="chk" id="amtCheck" hidden></div>
+
+      <div class="notice">
+        <b>테스트 모드 안내</b>
+        지금은 토스페이먼츠 <b>테스트 키</b>로 결제창 UI와 흐름만 확인하는 단계입니다. <b>실제 승인·청구(카드 대금)는 되지 않았고</b>, 호텔링 시트에도 아무 내용이 기록되지 않았습니다.<br>
+        라이브 계약이 완료되면 서버가 이 값을 받아 <code>POST /v1/payments/confirm</code> 으로 결제를 승인하고, 시트의 결제 상태가 <b>결제 완료</b>로 자동 반영됩니다.
+      </div>
+
+      <div class="actions">
+        <a class="btn primary" id="backBtn" href="../">돌아가기</a>
+        <a class="btn ghost" href="../terms/#refund">취소·환불 규정</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fbrand">
+      <img src="../../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
+      <div class="slogan">Geckodonia · Create New Pet</div>
+    </div>
+    <div class="biz-info">
+      <div><b>(주)게코도니아</b><span class="sep">·</span>대표 이석진<span class="sep">·</span>사업자등록번호 894-81-02891<span class="sep">·</span><span data-mail-order-no hidden></span></div>
+      <div>서울특별시 강남구 언주로 627, 6층(논현동)<span class="sep">·</span>대표전화 010-8103-6240<span class="sep">·</span>이메일 eunseok.ji@petkodonia.com</div>
+    </div>
+    <div class="biz-links">
+      <a href="../terms/#terms">이용약관</a>
+      <a href="../terms/#privacy">개인정보처리방침</a>
+      <a href="../terms/#refund">취소·환불 규정</a>
+      <a href="../">호텔링 안내</a>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> GECKODONIA</span>
+      <span>운영 (주)게코도니아</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../config.js"></script>
+<script>
+(function () {
+  'use strict';
+  function qs(name) {
+    var m = String(location.search || '').match(new RegExp('[?&]' + name + '=([^&#]*)'));
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; }
+  }
+  function won(n) { var v = Number(n); return isFinite(v) && n !== '' && n != null ? v.toLocaleString('ko-KR') + '원' : '—'; }
+  var y = document.getElementById('year'); if (y) y.textContent = String(new Date().getFullYear());
+
+  var cfg = window.HOTEL_CONFIG || {};
+  var test = cfg.isTestPayment ? cfg.isTestPayment() : true;
+  var badge = document.getElementById('testBadge');
+  if (badge) badge.textContent = test ? 'TEST · 실결제 아님' : '결제 완료';
+
+  var orderId = qs('orderId') || '(없음)';
+  var amount = qs('amount');
+  var paymentKey = qs('paymentKey') || '(없음)';
+  document.getElementById('vOrderId').textContent = orderId;
+  document.getElementById('vAmount').textContent = won(amount);
+  document.getElementById('vPaymentKey').textContent = paymentKey;
+
+  /* 요청 금액과 응답 금액 대조 — 결제 전 세션에 저장해 둔 주문 정보와 비교 */
+  var saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('gd_hotel_pay_return') || 'null'); } catch (e) {}
+  var chk = document.getElementById('amtCheck');
+  if (saved && saved.orderId === qs('orderId') && amount !== '') {
+    var same = Number(saved.amount) === Number(amount);
+    chk.hidden = false;
+    chk.className = 'chk ' + (same ? 'ok' : 'warn');
+    chk.textContent = same
+      ? '✓ 요청 금액과 응답 금액이 일치합니다 (' + won(amount) + '). 실제 결제에서는 서버가 이 금액을 한 번 더 검증합니다.'
+      : '⚠ 요청 금액(' + won(saved.amount) + ')과 응답 금액(' + won(amount) + ')이 다릅니다. 실제 결제에서는 승인하지 않고 중단합니다.';
+  }
+
+  /* 돌아가기 — 결제를 시작했던 고객 전용 뷰(토큰 보존)로 복귀 */
+  var back = document.getElementById('backBtn');
+  if (saved && saved.t) {
+    back.href = '../view/?t=' + encodeURIComponent(saved.t);
+  }
+})();
+</script>
+</body>
+</html>

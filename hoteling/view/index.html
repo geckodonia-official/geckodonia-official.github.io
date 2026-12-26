@@ -133,6 +133,23 @@
   .calc .row.total b{font-family:var(--font-display);font-weight:900;font-size:15px;color:var(--ink)}
   .calc .lines{font-size:11px;color:var(--gray-600);line-height:1.65;padding-top:4px}
 
+  /* ---------- 토스페이먼츠 테스트 결제 (PAYMENT_CONFIG) ---------- */
+  .paytest{margin-top:10px;border:1.5px solid var(--black);border-radius:8px;background:#fff;padding:12px 13px 12px;box-shadow:3px 3px 0 var(--black)}
+  .paytest-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .paytest-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.1em;line-height:1.2;background:var(--black);color:var(--lime);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .paytest-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  .paytest-hd .paytest-title{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+  .paytest-desc{margin-top:7px;font-size:11.5px;line-height:1.7;color:var(--gray-600);word-break:keep-all}
+  .paytest-desc b{color:var(--ink);font-weight:800}
+  .paytest-cta{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:9px}
+  .paytest-btn{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:11px 18px;border-radius:999px;border:1.5px solid var(--black);background:var(--lime);color:var(--black);font-size:13px;font-weight:800;letter-spacing:-.01em;cursor:pointer;box-shadow:2px 2px 0 var(--black);-webkit-tap-highlight-color:transparent}
+  .paytest-btn:hover{filter:brightness(.97)}
+  .paytest-btn:disabled{opacity:.55;cursor:default;filter:none}
+  .paytest-amt{font-size:12px;color:var(--gray-600);font-weight:500}
+  .paytest-amt b{font-family:var(--font-display);font-weight:800;font-size:13.5px;color:var(--ink)}
+  .paytest-err{margin-top:8px;font-size:12px;font-weight:600;color:var(--error);line-height:1.55;word-break:keep-all}
+  @media print{ .paytest{display:none !important} }
+
   .sigrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media (max-width:560px){ .sigrow{grid-template-columns:1fr} }
   .sigbox{border:1px solid var(--line);border-radius:8px;padding:10px 11px;background:#fff}
@@ -240,6 +257,12 @@
   .site-foot .desc{font-size:11px;margin-top:4px}
   .site-foot a{color:rgba(255,255,255,.74)}
   .site-foot .links{display:flex;gap:14px;flex-wrap:wrap}
+  .biz-info{margin-top:14px;padding-top:12px;border-top:1px solid #232323;font-size:11px;line-height:1.85;color:rgba(255,255,255,.58);letter-spacing:.01em}
+  .biz-info b{color:rgba(255,255,255,.85);font-weight:700}
+  .biz-info .sep{margin:0 5px;color:rgba(255,255,255,.25)}
+  .biz-links{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px 15px;font-size:11.5px}
+  .biz-links a{color:rgba(255,255,255,.78);border-bottom:1px solid transparent;padding-bottom:1px}
+  .biz-links a:hover{color:#fff;border-color:var(--lime)}
 
   /* ---------- 사진 (프로필 · 케어시트) ---------- */
   .hero-main{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -411,6 +434,16 @@
     <img src="../../assets/gk_white_t.png" alt="GECKODONIA 게코도니아">
     <div class="slogan">Geckodonia · Create New Pet</div>
     <div class="desc">GECKODONIA IN 펫코도니아 파충류센터 · 6F · 서울 강남구 언주로 627 · 10:00 – 21:00 · 010-8103-6240</div>
+    <div class="biz-info">
+      <div><b>(주)게코도니아</b><span class="sep">·</span>대표 이석진<span class="sep">·</span>사업자등록번호 894-81-02891<span class="sep">·</span><span data-mail-order-no hidden></span></div>
+      <div>서울특별시 강남구 언주로 627, 6층(논현동)<span class="sep">·</span>대표전화 010-8103-6240<span class="sep">·</span>이메일 eunseok.ji@petkodonia.com</div>
+    </div>
+    <div class="biz-links">
+      <a href="../terms/#terms">이용약관</a>
+      <a href="../terms/#privacy">개인정보처리방침</a>
+      <a href="../terms/#refund">취소·환불 규정</a>
+      <a href="../">호텔링 안내</a>
+    </div>
     <div class="fb" style="margin-top:12px">
       <span>© <span id="year">2026</span> GECKODONIA</span>
       <span class="links">
@@ -431,6 +464,7 @@
 <!-- A5 카드 인쇄 전용 (화면에는 보이지 않음) -->
 <div id="printRoot" aria-hidden="true"></div>
 
+<script src="../config.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1252,6 +1286,7 @@
       '<div class="row"><span>선결제 금액</span><b>' + (preFixed > 0 ? '기존 선결제 ' + fmtN(pre) + '원 유지' + (exts.length ? ' · 연장 +' + exts.reduce(function (a, x) { return a + (Number(x.addedDays) || 0); }, 0) + '일' : '') : n + '일분 (퇴실일 포함) × ' + fmtN(rate) + '원 = ' + fmtN(pre) + '원') + '</b></div>' +
       '<div class="row"><span>결제 확인</span><b>' + (pay.status === 'paid' ? '수납 완료' : '결제 전') + (pay.paidDate ? ' · ' + esc(fmtKo(pay.paidDate)) : '') + '</b></div>' +
       '<div class="row total"><span>선결제 합계 · ' + (it.serviceLabel || '') + '</span><b>' + fmtWon(pre) + '</b></div></div>';
+    h += testPayBoxHTML(pre, '선결제');
     h += kvRow('결제 담당자', pay.staff);
     h += kvRow('초과분 후정산', c.overPolicy || '초과 1일당 위에서 선택한 요금을 적용합니다.');
     h += '<div class="terms" style="margin-top:8px">' +
@@ -1339,9 +1374,133 @@
       '<div class="row"><span>선결제 금액</span><b>' + fmtWon(pre) + '</b></div>' +
       '<div class="row total"><span>' + (diff > 0 ? '차액 정산 · 추가' : diff < 0 ? '차액 정산 · 환불' : '차액 정산 · 없음') + '</span><b>' + fmtWon(Math.abs(diff)) + '</b></div>' +
       '<div class="lines">결제 확인 · ' + (pay.status === 'paid' ? '수납 완료' : '결제 전') + (pay.paidDate ? ' · 결제일 ' + esc(fmtKo(pay.paidDate)) : '') + (pay.staff ? ' · 담당 ' + esc(pay.staff) : '') + '</div></div>';
+    if (diff > 0) h += testPayBoxHTML(diff, '추가 정산');
     h += '</section>';
     return h;
   }
+
+  /* ------------------------------------------------------------------ */
+  /* 토스페이먼츠 테스트 결제 — PAYMENT_CONFIG(../config.js) 연동 포인트     */
+  /* ------------------------------------------------------------------ */
+  function payCfg() { return (window.HOTEL_CONFIG && window.HOTEL_CONFIG.PAYMENT) || {}; }
+  function hotelBaseUrl() {
+    if (window.HOTEL_CONFIG && window.HOTEL_CONFIG.hotelBase) return window.HOTEL_CONFIG.hotelBase();
+    var p = location.pathname || '', i = p.indexOf('/hoteling/');
+    return location.origin + (i >= 0 ? p.slice(0, i) : '') + '/hoteling/';
+  }
+  function testPayBoxHTML(amount, label) {
+    var amt = Math.round(Number(amount) || 0);
+    var live = payCfg().mode === 'live';
+    var ok = amt >= 100;
+    return '<div class="paytest no-print" data-paytest="1">' +
+      '<div class="paytest-hd"><span class="paytest-badge">' + (live ? '카드 결제 · 토스페이먼츠' : 'TEST · 실결제 안 됨') + '</span><span class="paytest-title">' + esc(label || '호텔링 결제') + ' 결제</span></div>' +
+      '<p class="paytest-desc">' + (live ? '토스페이먼츠 결제창으로 신용·체크카드를 결제합니다.' : '토스페이먼츠 <b>테스트 키</b>로 결제창 UI·흐름만 확인하는 단계입니다. 카드를 입력해도 <b>실제 승인·청구는 되지 않습니다.</b>') + '</p>' +
+      '<div class="paytest-cta">' +
+        '<button type="button" class="paytest-btn" data-testpay="' + amt + '" data-paylabel="' + esc(label || '') + '"' + (ok ? '' : ' disabled') + '>' + (live ? '카드로 결제하기' : '테스트 결제하기 (실제 청구 없음)') + '</button>' +
+        '<span class="paytest-amt">금액 <b>' + fmtWon(amt) + '</b></span>' +
+      '</div>' +
+      '<p class="paytest-err" role="alert" hidden></p>' +
+    '</div>';
+  }
+  var tossSdkPromise = null;
+  function loadTossSdk() {
+    if (window.TossPayments) return Promise.resolve(window.TossPayments);
+    if (tossSdkPromise) return tossSdkPromise;
+    var url = payCfg().sdkUrl || 'https://js.tosspayments.com/v2/standard';
+    tossSdkPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = url; s.async = true;
+      s.onload = function () { if (window.TossPayments) resolve(window.TossPayments); else { tossSdkPromise = null; reject(new Error('sdk_missing')); } };
+      s.onerror = function () { tossSdkPromise = null; reject(new Error('sdk_load_failed')); };
+      document.head.appendChild(s);
+    });
+    return tossSdkPromise;
+  }
+  function payCustomerKey() {
+    var k = '';
+    try { k = localStorage.getItem('gd_hotel_pay_customer') || ''; } catch (e) {}
+    if (!k || k.length < 22) {
+      var rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      k = 'gc-' + rnd;
+      try { localStorage.setItem('gd_hotel_pay_customer', k); } catch (e2) {}
+    }
+    return k;
+  }
+  function payOrderId() {
+    var cfg = payCfg();
+    var pre = cfg.orderPrefix || (cfg.mode === 'live' ? 'HT' : 'HT-TEST');
+    var rnd = Math.random().toString(36).slice(2, 8);
+    return (pre + '-' + Date.now().toString(36) + '-' + rnd).toUpperCase();
+  }
+  var payWindow = null;      /* renderPaymentWindow() 인스턴스 — 한 번에 하나만 렌더된다 */
+  function destroyPayWindow() {
+    if (payWindow) { try { payWindow.destroy(); } catch (e) {} payWindow = null; }
+  }
+  /* 결제창형(구 결제위젯) 테스트 흐름:
+     TossPayments(clientKey).widgets({customerKey}) → setAmount → renderPaymentWindow
+     → (구매자 '결제하기') paymentRequest 이벤트 → widgets.requestPayment({orderId, orderName, successUrl, failUrl …})
+     라이브 전환 시 같은 흐름 그대로, clientKey만 live_gck_…로 교체하고 success.html에서 서버 승인 호출. */
+  function startTestPayment(btn) {
+    if (!btn || btn.disabled) return;
+    var amount = Math.round(Number(btn.getAttribute('data-testpay')) || 0);
+    var label = btn.getAttribute('data-paylabel') || '';
+    var box = btn.closest ? btn.closest('.paytest') : null;
+    var errEl = box ? box.querySelector('.paytest-err') : null;
+    var cfg = payCfg();
+    var live = cfg.mode === 'live';
+    var btnText = live ? '카드로 결제하기' : '테스트 결제하기 (실제 청구 없음)';
+    function showErr(msg) { if (!errEl) return; errEl.hidden = !msg; errEl.textContent = msg || ''; }
+    if (amount < 100) { showErr('결제 금액이 100원 이상일 때 결제창을 열 수 있습니다.'); return; }
+    if (!cfg.clientKey) { showErr('결제 설정(clientKey)이 비어 있습니다.'); return; }
+    showErr('');
+    btn.disabled = true; btn.textContent = '결제창 여는 중…';
+    function restore() { btn.disabled = false; btn.textContent = btnText; }
+    var it = state.item || {}, g = it.guardian || {}, pet = it.pet || {};
+    var orderName = ((live ? '' : '[테스트] ') + (pet.name || '호텔링') + ' ' + (it.serviceLabel || '호텔링') + (label ? ' · ' + label : '')).slice(0, 100);
+    loadTossSdk().then(function (TossPayments) {
+      destroyPayWindow();
+      var widgets = TossPayments(cfg.clientKey).widgets({ customerKey: payCustomerKey() });
+      return widgets.setAmount({ currency: 'KRW', value: amount }).then(function () {
+        return widgets.renderPaymentWindow({ orderName: orderName });
+      }).then(function (pw) {
+        payWindow = pw;
+        restore();
+        pw.on('paymentRequest', function () {
+          var orderId = payOrderId();
+          var base = hotelBaseUrl();
+          var req = {
+            orderId: orderId,
+            orderName: orderName,
+            successUrl: base + 'pay/success.html',
+            failUrl: base + 'pay/fail.html',
+            customerName: g.name || '보호자'
+          };
+          if (g.email) req.customerEmail = g.email;
+          /* 결제 응답 페이지가 '돌아가기'에 쓸 토큰·검증용 금액을 같은 탭 세션에만 보관 */
+          try { sessionStorage.setItem('gd_hotel_pay_return', JSON.stringify({ t: state.token, orderId: orderId, amount: amount, mode: cfg.mode || 'test', at: Date.now() })); } catch (e) {}
+          Promise.resolve().then(function () { return widgets.requestPayment(req); }).then(function () {
+            if (!live) toastMsg('테스트 결제창 흐름을 확인했습니다 (실제 청구 없음)');
+          }, function (err) {
+            var code = (err && err.code) || '';
+            if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' || code === 'PAY_FAIL_CANCEL') { showErr('결제창을 닫았습니다. 다시 결제하려면 버튼을 눌러 주세요.'); return; }
+            showErr('결제를 요청하지 못했습니다' + (code ? ' (' + code + ')' : '') + (err && err.message ? ' · ' + err.message : ''));
+          });
+        });
+        pw.on('cancel', function () {
+          showErr('결제창을 닫았습니다. 다시 결제하려면 버튼을 눌러 주세요.');
+          destroyPayWindow();
+        });
+      });
+    }).catch(function (err) {
+      restore();
+      var code = (err && err.code) || '';
+      if (code === 'PaymentWindowAlreadyRenderedError') { showErr('결제창이 이미 열려 있습니다. 결제창을 닫은 뒤 다시 시도해 주세요.'); return; }
+      if (String(code).indexOf('UNAUTHORIZED') >= 0 || String(code).indexOf('INVALID_API_KEY') >= 0) { showErr('결제 키가 유효하지 않습니다' + (code ? ' (' + code + ')' : '') + '. PAYMENT_CONFIG의 clientKey를 확인해 주세요.'); return; }
+      if (!code) { showErr('결제 모듈을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'); return; }
+      showErr('결제창을 열지 못했습니다 (' + code + ')' + (err && err.message ? ' · ' + err.message : ''));
+    });
+  }
+
   function fmtStamp(s) {
     var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
     if (!m) return sv(s);
@@ -1687,6 +1846,8 @@
       if (lc) { if (t && t.id === 'lbImg') return; closeLightbox(); return; }
       var pc = t.closest('.pcell[data-photo]');
       if (pc) { openLightbox(pc.getAttribute('data-photo'), pc.getAttribute('data-cap') || ''); return; }
+      var tpay = t.closest('[data-testpay]');
+      if (tpay) { startTestPayment(tpay); return; }
       var cs = t.closest('.a5shot[data-cardsrc]');
       if (cs) { openLightboxSrc(cs.getAttribute('data-cardsrc'), cs.getAttribute('data-cardcap') || ''); return; }
       var cp = t.closest('[data-cardprint]');
