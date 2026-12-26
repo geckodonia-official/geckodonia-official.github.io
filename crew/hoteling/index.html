@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="hoteling.css?v=20261226a">
+<link rel="stylesheet" href="hoteling.css?v=20261226b">
 </head>
 <body>
 
@@ -27,7 +27,7 @@
     </div>
     <div class="eyebrow">GECKODONIA · HOTELING</div>
     <h1>파충류 호텔링</h1>
-    <p>크루 포털에 로그인하면 담당자 이름이 자동으로 채워지고, 이 기기에 저장된 호텔링 기록을 이어서 관리할 수 있습니다.</p>
+    <p>크루 포털에 로그인하면 담당자 이름이 자동으로 채워지고, 호텔링 기록이 게코도니아 구글 시트와 실시간으로 동기화됩니다.</p>
     <div class="gate-msg" id="gateMsg" hidden></div>
     <div class="gate-actions">
       <a class="btn btn-lime btn-block" href="../">크루 포털에서 로그인 →</a>
@@ -57,6 +57,13 @@
       </a>
     </div>
   </header>
+
+  <!-- 시트 동기화 상태 바 -->
+  <div class="sync-bar" id="syncBar">
+    <span class="sync-st" id="syncSt"><i></i><span>오프라인(기기 저장)</span></span>
+    <span class="sp"></span>
+    <button type="button" class="btn btn-ghost btn-sm sync-btn" id="syncBtn" data-act="sync" title="다른 기기·직원이 방금 수정한 내용을 구글 시트에서 불러옵니다">↻ 새로고침</button>
+  </div>
 
   <div class="banner" id="banner" hidden></div>
 
@@ -153,6 +160,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="species-data.js?v=20261226a"></script>
-<script src="hoteling.js?v=20261226a"></script>
+<script src="hoteling.js?v=20261226b"></script>
 </body>
 </html>

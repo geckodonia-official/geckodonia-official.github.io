@@ -1,9 +1,10 @@
 /* =====================================================================
    GECKODONIA HOTELING — 파충류 호텔링 3종 통합 모듈
    비어디드래곤 · 레오파드게코 · 크레스티드게코
-   저장: 브라우저 localStorage (gd_hotel_v1) · JSON 백업/복원
-   로그인: 크루 포털(/crew/)과 같은 출처의 gd_staff_token 으로
-          Apps Script 'me' 확인(담당자 이름용). 기록 자체는 이 기기에만 저장.
+   저장: 브라우저 localStorage (gd_hotel_v1) = 즉시 로딩 캐시 + 오프라인 백업
+         크루 로그인 상태에서는 Apps Script·구글 시트(호텔링기록/호텔링서명/
+         호텔링데이터)와 실시간 동기화(hoteling_list·hoteling_save·hoteling_delete).
+   로그인: 크루 포털(/crew/)과 같은 출처의 gd_staff_token
    ===================================================================== */
 (function () {
   'use strict';
@@ -16,7 +17,10 @@
   var LS_TOKEN = 'gd_staff_token';
   var LS_STORE = 'gd_hotel_v1';
   var LS_UI = 'gd_hotel_ui';
+  var LS_META = 'gd_hotel_meta_v1';      // 건별 동기화 상태 { id: { serverAt, pending } }
+  var LS_DEL = 'gd_hotel_del_v1';        // 서버에 아직 못 보낸 삭제 대기 id 목록
   var STORE_VER = 1;
+  var SYNC_DEBOUNCE = 950;               // 저장·입력 디바운스(ms) → hoteling_save
 
   var CENTER_DEFAULT = {
     brand: 'GECKODONIA IN 펫코도니아 파충류센터',
@@ -40,8 +44,11 @@
     user: null, localMode: false, store: null,
     tab: 'list', selectedId: '', careDate: '', envSpecies: 'bearded',
     spFilter: 'all', stFilter: 'all',
-    saveTimer: null, busySaving: false, lastSavedAt: 0
+    saveTimer: null, busySaving: false, lastSavedAt: 0,
+    syncMeta: {}, pendingDel: [], syncing: false, saving: false, saveAgain: false,
+    syncQueued: false, lastSyncAt: 0, syncErr: '', syncPromise: null, syncKind: '', syncText: '', gen: 0
   };
+  var srvTimer = null, retryTimer = null;
 
   /* ------------------------------------------------------------------ */
   /* 기본 도우미                                                         */
@@ -93,6 +100,14 @@
   }
   function uid() { return 'ht' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function copyObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* 다시 그리기 세대 번호 — DOM 에서 떨어져 나간 옛 입력칸의 뒤늦은 input/change 이벤트를 무시한다 */
+  function bumpGen() { state.gen = (state.gen || 0) + 1; return state.gen; }
+  function tagGen(el) { if (el && el.setAttribute) el.setAttribute('data-gen', String(state.gen)); }
+  function isStaleTarget(t) {
+    var host = (t && t.closest) ? t.closest('[data-gen]') : null;
+    return !host || host.getAttribute('data-gen') !== String(state.gen);
+  }
 
   var toastTimer = null;
   function toast(msg, kind) {
@@ -342,8 +357,10 @@
     setSaveSt('', '저장 중…');
     state.saveTimer = setTimeout(function () {
       state.saveTimer = null;
-      var b = cur(); if (b) b.updatedAt = new Date().toISOString();
+      var b = cur();
+      if (b) { b.updatedAt = new Date().toISOString(); markPending(b.id); }
       writeStoreNow();
+      if (b) scheduleServerSave();
     }, 260);
   }
   function setSaveSt(kind, text) {
@@ -362,6 +379,379 @@
       if (u.spFilter) state.spFilter = u.spFilter;
       if (u.stFilter) state.stFilter = u.stFilter;
     } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 구글 시트 실시간 동기화                                            */
+  /*   - localStorage(gd_hotel_v1) = 즉시 로딩 캐시 + 오프라인 백업      */
+  /*   - 로그인 상태: 진입 시 hoteling_list · 변경 시 디바운스 저장      */
+  /*   - ↻ 새로고침 → 다른 기기·직원의 최신 수정 내용 즉시 반영         */
+  /* ------------------------------------------------------------------ */
+  function loadMeta() {
+    try { state.syncMeta = JSON.parse(localStorage.getItem(LS_META) || '{}') || {}; } catch (e) { state.syncMeta = {}; }
+    try { var d = JSON.parse(localStorage.getItem(LS_DEL) || '[]'); state.pendingDel = Array.isArray(d) ? d : []; } catch (e) { state.pendingDel = []; }
+  }
+  function saveMeta() {
+    try { localStorage.setItem(LS_META, JSON.stringify(state.syncMeta)); } catch (e) {}
+  }
+  function savePendingDel() {
+    try { localStorage.setItem(LS_DEL, JSON.stringify(state.pendingDel)); } catch (e) {}
+  }
+  function markPending(id) {
+    var m = state.syncMeta[id] || {};
+    m.pending = true;
+    state.syncMeta[id] = m;
+    saveMeta();
+  }
+  function findLocal(id) {
+    var arr = state.store ? state.store.bookings : [];
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+    return null;
+  }
+  function replaceLocal(b) {
+    var arr = state.store.bookings;
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === b.id) { arr[i] = b; return; }
+    arr.push(b);
+  }
+  function removeLocal(id) {
+    state.store.bookings = state.store.bookings.filter(function (x) { return x.id !== id; });
+  }
+  function writeStoreQuiet() {
+    try { localStorage.setItem(LS_STORE, JSON.stringify(state.store)); } catch (e) {}
+  }
+
+  function syncOn() { return !!(state.user && !state.localMode); }
+
+  function relTime(ts) {
+    var d = Date.now() - ts;
+    if (!ts || d < 45000) return '방금';
+    var m = Math.floor(d / 60000);
+    if (m < 1) return '방금';
+    if (m < 60) return m + '분 전';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전';
+    return Math.floor(h / 24) + '일 전';
+  }
+  function setSyncSt(kind, text) {
+    state.syncKind = kind; state.syncText = text;
+    var el = $('syncSt'); if (!el) return;
+    el.className = 'sync-st ' + (kind || '');
+    el.lastChild.textContent = text;
+    var bar = $('syncBar'); if (bar) bar.setAttribute('data-kind', kind || '');
+  }
+  function refreshSyncBadge() {
+    if (!syncOn()) { setSyncSt('offline', '오프라인(기기 저장)'); return; }
+    if (state.syncing || state.saving || state.saveTimer || srvTimer) { setSyncSt('syncing', '동기화 중…'); return; }
+    if (state.syncErr === 'auth') { setSyncSt('err', '로그인 만료 · 다시 로그인'); return; }
+    if (state.syncErr || state.pendingDel.length) { setSyncSt('err', '동기화 실패 · 다시 시도'); return; }
+    if (state.lastSyncAt) setSyncSt('synced', '시트 동기화됨 · ' + relTime(state.lastSyncAt));
+    else setSyncSt('syncing', '동기화 중…');
+  }
+
+  function apiPost(payload) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(r) { if (!done) { done = true; resolve(r); } }
+      var to = setTimeout(function () { fin({ ok: false, net: true, error: 'timeout' }); }, 20000);
+      fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { clearTimeout(to); try { fin(JSON.parse(t)); } catch (e) { fin({ ok: false, net: true, error: 'parse' }); } })
+        .catch(function () { clearTimeout(to); fin({ ok: false, net: true, error: 'net' }); });
+    });
+  }
+  function handleAuthLost(msg) {
+    state.syncErr = 'auth';
+    setSyncSt('err', '로그인 만료 · 다시 로그인');
+    toast('크루 로그인이 만료되었습니다. 이 기기 저장분은 그대로 유지돼요.', 'err');
+  }
+
+  /* 전자서명 캔버스 dataURL → 시트 셀(50,000자) 한도 안으로 축소 */
+  function shrinkSig(dataUrl) {
+    return new Promise(function (resolve) {
+      if (!dataUrl || typeof dataUrl !== 'string' || dataUrl.indexOf('data:image/') !== 0 || dataUrl.length <= 14000) { resolve(dataUrl || ''); return; }
+      try {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            if (!w || !h) { resolve(dataUrl); return; }
+            var scale = Math.min(1, 560 / w);
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+            var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, c.width, c.height);
+            var out = '';
+            try { out = c.toDataURL('image/webp', 0.82); } catch (e) { out = ''; }
+            if (!out || out.indexOf('data:image/webp') !== 0) out = c.toDataURL('image/png');
+            if (out.length > 44000) {
+              c.width = Math.max(1, Math.round(c.width * 0.62)); c.height = Math.max(1, Math.round(c.height * 0.62));
+              ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, c.width, c.height);
+              out = c.toDataURL('image/webp', 0.78);
+              if (!out || out.indexOf('data:image/webp') !== 0) out = c.toDataURL('image/png');
+            }
+            resolve(out || dataUrl);
+          } catch (e) { resolve(dataUrl); }
+        };
+        img.onerror = function () { resolve(dataUrl); };
+        img.src = dataUrl;
+      } catch (e) { resolve(dataUrl); }
+    });
+  }
+  function buildUploadBooking(b) {
+    var clone = JSON.parse(JSON.stringify(b));
+    if (!clone.contract) clone.contract = {};
+    if (!clone.contract.sign) clone.contract.sign = {};
+    var sig = clone.contract.sign;
+    var keys = ['guardianSign', 'handlerSign', 'receiverSign'];
+    return Promise.all(keys.map(function (k) { return shrinkSig(sig[k] || ''); })).then(function (arr) {
+      for (var i = 0; i < keys.length; i++) sig[keys[i]] = arr[i];
+      return clone;
+    });
+  }
+
+  function scheduleServerSave() {
+    if (!syncOn()) { refreshSyncBadge(); return; }
+    if (srvTimer) clearTimeout(srvTimer);
+    setSyncSt('syncing', '동기화 중…');
+    srvTimer = setTimeout(function () { srvTimer = null; flushPending(); }, SYNC_DEBOUNCE);
+  }
+
+  function flushPending(force) {
+    if (!syncOn()) { refreshSyncBadge(); return Promise.resolve({ ok: false, offline: true }); }
+    if (state.saving) { state.saveAgain = true; return state.savingPromise || Promise.resolve(); }
+    var ids = Object.keys(state.syncMeta).filter(function (id) { return state.syncMeta[id] && state.syncMeta[id].pending && findLocal(id); });
+    if (!ids.length) { refreshSyncBadge(); return Promise.resolve({ ok: true }); }
+    state.saving = true; state.syncErr = '';
+    setSyncSt('syncing', '동기화 중…');
+    var chain = Promise.resolve();
+    ids.forEach(function (id) {
+      chain = chain.then(function () { return saveOne(id, !!force); });
+    });
+    var p = chain.then(function () {
+      state.saving = false;
+      if (state.saveAgain) { state.saveAgain = false; state.savingPromise = flushPending(); return state.savingPromise; }
+      var left = Object.keys(state.syncMeta).some(function (id) { return state.syncMeta[id] && state.syncMeta[id].pending && findLocal(id); });
+      if (left) {
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function () { retryTimer = null; flushPending(); }, 5000);
+        if (!state.syncErr) state.syncErr = 'retry';
+      }
+      refreshSyncBadge();
+      return { ok: !left };
+    });
+    state.savingPromise = p;
+    return p;
+  }
+
+  function saveOne(id, force) {
+    if (!syncOn()) return Promise.resolve({ ok: false });
+    var b = findLocal(id); if (!b) return Promise.resolve({ ok: false });
+    var m = state.syncMeta[id] || {};
+    var sentAt = b.updatedAt;
+    return buildUploadBooking(b).then(function (booking) {
+      return apiPost({ action: 'hoteling_save', token: getToken(), booking: booking, baseUpdatedAt: m.serverAt || '', force: !!force });
+    }).then(function (res) {
+      if (res && res.ok === true && res.item) {
+        var it = res.item;
+        var b2 = findLocal(id);
+        var stillSame = b2 && b2.updatedAt === sentAt;
+        state.syncMeta[id] = { serverAt: it.updatedAt, pending: !stillSame };
+        saveMeta();
+        if (b2 && stillSame) {
+          b2.updatedAt = it.updatedAt;
+          b2.updatedBy = it.updatedBy || (state.user && state.user.name) || '';
+          writeStoreQuiet();
+        } else { state.saveAgain = true; }
+        state.lastSyncAt = Date.now();
+        state.syncErr = '';
+        return { ok: true, id: id };
+      }
+      if (res && res.code === 'conflict' && res.server) return resolveConflict(id, res.server, force);
+      if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) {
+        handleAuthLost(res.error);
+        return { ok: false, id: id, error: res.error };
+      }
+      state.syncErr = (res && res.error) || 'network';
+      return { ok: false, id: id, error: state.syncErr };
+    });
+  }
+
+  function resolveConflict(id, serverItem, force) {
+    if (force) return Promise.resolve({ ok: false, id: id });
+    var sv = serverItem.booking || {};
+    sv.id = id; ensureBooking(sv);
+    var overwrite = false;
+    try {
+      overwrite = confirm('다른 기기·직원이 먼저 수정한 기록이 있습니다.\n\n[확인] 내 수정 내용으로 덮어쓰기\n[취소] 최신 내용 불러오기 (내 수정 내용 버림)');
+    } catch (e) { overwrite = false; }
+    if (overwrite) return saveOne(id, true);
+    replaceLocal(sv);
+    state.syncMeta[id] = { serverAt: serverItem.updatedAt, pending: false };
+    saveMeta(); writeStoreQuiet();
+    state.lastSyncAt = Date.now(); state.syncErr = '';
+    renderAll();
+    toast('최신 내용을 불러왔습니다.', 'ok');
+    return Promise.resolve({ ok: true, id: id, adopted: true });
+  }
+
+  function flushDeletes() {
+    if (!syncOn() || !state.pendingDel.length) return Promise.resolve(true);
+    var id = state.pendingDel[0];
+    return apiPost({ action: 'hoteling_delete', token: getToken(), id: id }).then(function (res) {
+      if (res && res.ok === true) {
+        state.pendingDel = state.pendingDel.filter(function (x) { return x !== id; });
+        savePendingDel();
+        if (state.syncMeta[id] && !state.syncMeta[id].pending) { delete state.syncMeta[id]; saveMeta(); }
+        state.lastSyncAt = Date.now(); state.syncErr = '';
+        refreshSyncBadge();
+        return state.pendingDel.length ? flushDeletes() : true;
+      }
+      if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) { handleAuthLost(res.error); return false; }
+      state.syncErr = (res && res.error) || 'network';
+      refreshSyncBadge();
+      return false;
+    });
+  }
+
+  function mergeServer_(res) {
+    return new Promise(function (resolve) {
+      var items = res.items || [];
+      var deletedIds = res.deletedIds || [];
+      var localArr = state.store.bookings;
+      var serverById = {}; items.forEach(function (it) { serverById[it.id] = it; });
+      var deletedSet = {}; deletedIds.forEach(function (id) { deletedSet[id] = true; });
+      var changed = false, uploads = [];
+
+      /* 1) 다른 기기·직원이 삭제한 기록 정리 */
+      deletedIds.forEach(function (id) {
+        if (state.pendingDel.indexOf(id) >= 0) return;
+        if (findLocal(id)) {
+          removeLocal(id);
+          if (state.selectedId === id) { state.selectedId = ''; pickDefaultBooking(); }
+          changed = true;
+        }
+        if (state.syncMeta[id] && !state.syncMeta[id].pending) { delete state.syncMeta[id]; saveMeta(); }
+      });
+
+      /* 2) 서버 기록 병합 */
+      items.forEach(function (it) {
+        var sv = it.booking || {};
+        sv.id = it.id; if (!sv.species && it.species) sv.species = it.species;
+        ensureBooking(sv);
+        var m = state.syncMeta[it.id] || null;
+        var loc = findLocal(it.id);
+        if (!loc) {
+          localArr.push(sv);
+          state.syncMeta[it.id] = { serverAt: it.updatedAt, pending: false };
+          changed = true;
+        } else if (m && m.pending) {
+          uploads.push(it.id);
+        } else if (!m) {
+          if (String(loc.updatedAt || '') >= String(it.updatedAt || '')) {
+            state.syncMeta[it.id] = { serverAt: it.updatedAt, pending: true };
+            uploads.push(it.id);
+          } else {
+            replaceLocal(sv);
+            state.syncMeta[it.id] = { serverAt: it.updatedAt, pending: false };
+            changed = true;
+          }
+        } else if (m.serverAt !== it.updatedAt) {
+          replaceLocal(sv);
+          state.syncMeta[it.id] = { serverAt: it.updatedAt, pending: false };
+          changed = true;
+        } else if (String(loc.updatedAt || '') !== String(it.updatedAt || '')) {
+          loc.updatedAt = it.updatedAt;
+        }
+      });
+
+      /* 3) 이 기기에만 있는 기록(서버에 없음) → 시트로 자동 업로드 */
+      localArr.slice().forEach(function (b) {
+        if (serverById[b.id] || deletedSet[b.id]) return;
+        var m = state.syncMeta[b.id];
+        if (m && m.serverAt && !m.pending) {
+          removeLocal(b.id);
+          delete state.syncMeta[b.id];
+          if (state.selectedId === b.id) { state.selectedId = ''; pickDefaultBooking(); }
+          changed = true;
+          return;
+        }
+        state.syncMeta[b.id] = { serverAt: (m && m.serverAt) || '', pending: true };
+        uploads.push(b.id);
+      });
+
+      saveMeta();
+      if (changed) writeStoreQuiet();
+      var uploaded = 0;
+      var chain = Promise.resolve();
+      uploads.forEach(function (id) {
+        chain = chain.then(function () { return saveOne(id, false).then(function (r) { if (r && r.ok) uploaded++; }); });
+      });
+      chain.then(function () {
+        if (changed || uploaded) { saveUI(); pickDefaultBooking(); renderAll(); }
+        resolve({ changed: changed, uploaded: uploaded });
+      });
+    });
+  }
+
+  function syncNow(opts) {
+    opts = opts || {};
+    if (!syncOn()) {
+      refreshSyncBadge();
+      if (opts.manual) toast('로그인 전에는 이 기기에만 저장됩니다.', 'err');
+      return Promise.resolve({ ok: false, offline: true });
+    }
+    if (state.syncing) { state.syncQueued = true; return state.syncPromise || Promise.resolve({ ok: true }); }
+    state.syncing = true; state.syncQueued = false;
+    setSyncSt('syncing', '동기화 중…');
+    var btn = $('syncBtn'); if (btn) btn.classList.add('spin');
+    var p = flushDeletes().then(function () {
+      return apiPost({ action: 'hoteling_list', token: getToken() });
+    }).then(function (res) {
+      if (!res || res.ok !== true) {
+        state.syncing = false; if (btn) btn.classList.remove('spin');
+        if (opts.initial) ensureLocalSeed_();
+        if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) { handleAuthLost(res.error); return res; }
+        state.syncErr = (res && res.error) || 'network';
+        refreshSyncBadge();
+        if (opts.manual) toast('시트 동기화에 실패했습니다. 이 기기 저장분은 그대로예요.', 'err');
+        return res || { ok: false };
+      }
+      state.syncErr = '';
+      return mergeServer_(res).then(function (info) {
+        state.syncing = false; if (btn) btn.classList.remove('spin');
+        state.lastSyncAt = Date.now();
+        // 시트도 이 기기도 비어 있으면 오늘 날짜(12/26~12/30) 비어디드래곤 기본 건 1건을 시드해 시트에 올린다
+        if (opts.initial && state.store && !state.store.bookings.length) {
+          seedStore();
+          var sb = state.store.bookings[0];
+          if (sb) {
+            state.selectedId = sb.id; state.envSpecies = sb.species;
+            markPending(sb.id); saveUI(); renderAll();
+            flushPending();
+          }
+        }
+        refreshSyncBadge();
+        if (info && info.uploaded && opts.initial) toast('이 기기의 호텔링 ' + info.uploaded + '건을 시트에 올렸습니다.', 'ok');
+        else if (info && info.changed && !opts.initial) toast('시트에서 최신 내용을 불러왔습니다.', 'ok');
+        else if (opts.manual) toast('시트 최신 상태입니다.', 'ok');
+        if (state.syncQueued) { state.syncQueued = false; return syncNow(); }
+        return { ok: true };
+      });
+    }).catch(function () {
+      state.syncing = false; if (btn) btn.classList.remove('spin');
+      if (opts.initial) ensureLocalSeed_();
+      state.syncErr = 'network'; refreshSyncBadge();
+      return { ok: false };
+    });
+    state.syncPromise = p;
+    return p;
+  }
+
+  /** 시트에 연결하지 못했을 때(오프라인·로그인 만료) 빈 화면 대신 기기 로컬 기본 건을 띄운다 */
+  function ensureLocalSeed_() {
+    if (state.store && state.store.bookings.length) return;
+    seedStore();
+    var sb = state.store.bookings[0];
+    if (sb) { state.selectedId = sb.id; state.envSpecies = sb.species; saveUI(); renderAll(); }
   }
 
   function cur() {
@@ -431,7 +821,11 @@
         : '';
     } else bn.hidden = true;
 
-    if (!state.store) seedStore();
+    if (!state.store) {
+      // 로그인 상태에서는 시트(hoteling_list)를 먼저 받아 보고, 그래도 비었을 때만 시드를 만든다
+      if (syncOn()) state.store = { v: STORE_VER, createdAt: new Date().toISOString(), bookings: [] };
+      else seedStore();
+    }
     pickDefaultBooking();
     if (!cur()) pickDefaultBooking();
     var b = cur();
@@ -441,17 +835,20 @@
       if (!state.user && SP[b.species]) state.envSpecies = b.species;
     }
     renderAll();
+    refreshSyncBadge();
   }
 
   function boot() {
-    loadStore(); loadUI();
+    loadStore(); loadMeta(); loadUI();
     var tk = getToken();
     if (!tk) { showGate(''); return; }
     $('gate').hidden = false; $('app').hidden = true;
     var gm = $('gateMsg'); gm.hidden = false; gm.textContent = '크루 세션을 확인하는 중…';
     apiMe(tk).then(function (res) {
       if (res && res.ok === true && res.user) {
-        state.user = res.user; state.localMode = false; startApp(); return;
+        state.user = res.user; state.localMode = false; startApp();
+        syncNow({ initial: true });
+        return;
       }
       var err = String((res && res.error) || '');
       if (res && !res.net && /로그인|만료|올바르지|정지|찾을 수/.test(err)) {
@@ -516,6 +913,7 @@
   /* 목록(대시보드)                                                      */
   /* ------------------------------------------------------------------ */
   function renderAll() {
+    bumpGen();
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === state.tab); });
     Array.prototype.forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'v-' + state.tab); });
     if (state.tab === 'list') renderList();
@@ -613,13 +1011,17 @@
     }
 
     h += '<div class="foot-actions" style="margin-top:16px">' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="sync">↻ 시트 새로고침</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="export">⬇ JSON 백업 내보내기</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="import">⬆ JSON 백업 불러오기</button>' +
       '<input type="file" id="importFile" accept="application/json,.json" class="hidden">' +
       '</div>' +
-      '<p class="note">기록은 이 브라우저(localStorage)에 자동 저장됩니다. 다른 기기로 옮기거나 보관하려면 JSON 백업을 내보내세요.</p>';
+      '<p class="note">' + (state.user
+        ? '기록은 이 기기에 즉시 저장되고, 게코도니아 구글 시트(호텔링기록)와 자동 동기화됩니다. 다른 기기·직원의 수정 내용은 ↻ 새로고침으로 바로 받을 수 있습니다.'
+        : '지금은 이 브라우저(localStorage)에만 저장됩니다. 크루 포털에서 로그인하면 게코도니아 구글 시트와 자동 동기화됩니다.') + '</p>';
 
     $('listWrap').innerHTML = h;
+    tagGen($('listWrap'));
     var fi = $('importFile');
     if (fi) fi.addEventListener('change', function () { if (fi.files && fi.files[0]) importJSONFile(fi.files[0]); });
   }
@@ -1088,6 +1490,7 @@
     h += '<div class="envgridcards">' + envCardHTML(sp) + '</div>';
     h += '<p class="note">수치는 게코도니아 호텔링 원본 서식과 RSPCA 사육환경 안내 기준의 참고값입니다. 개체 건강 상태에 따라 수의사가 정한 조건이 우선합니다.</p>';
     $('envWrap').innerHTML = h;
+    tagGen($('envWrap'));
   }
 
   /* ------------------------------------------------------------------ */
@@ -1141,8 +1544,10 @@
   function renderDoc(tab, b) {
     var wrapEl = $(tab === 'contract' ? 'contractWrap' : tab === 'plan' ? 'planWrap' : 'careWrap');
     if (!wrapEl) return;
+    bumpGen();
     if (!b) {
       wrapEl.innerHTML = '<div class="empty" style="margin-top:14px"><b>호텔링 기록이 없습니다</b>새 호텔링을 등록해 주세요.<div style="margin-top:12px"><button type="button" class="btn btn-lime" data-act="new">＋ 새 호텔링 등록</button></div></div>';
+      tagGen(wrapEl);
       return;
     }
     ensureBooking(b);
@@ -1151,6 +1556,7 @@
     else if (tab === 'plan') html += renderPlan(b);
     else html += renderCare(b);
     wrapEl.innerHTML = html;
+    tagGen(wrapEl);
     if (tab === 'contract') { initSigs(wrapEl); updateDerived(); }
     updatePrintBar();
   }
@@ -1160,7 +1566,9 @@
   /* ------------------------------------------------------------------ */
   function onInput(e) {
     var t = e.target; if (!t || !t.dataset || !t.dataset.b) return;
+    if (t.isConnected === false || isStaleTarget(t)) return; // 다시 그려져서 떨어져 나간 옛 입력칸의 뒤늦은 이벤트 무시
     var b = cur(); if (!b) return;
+    var v0 = getP(b, t.dataset.b); if (String(v0 == null ? '' : v0) === String(t.value)) return; // 값이 그대로인 blur·change 는 저장하지 않는다
     setP(b, t.dataset.b, t.value);
     saveSoon();
     if (state.tab === 'contract') updateDerived();
@@ -1190,8 +1598,10 @@
 
   function onChange(e) {
     var t = e.target; if (!t || !t.dataset || !t.dataset.b) return;
+    if (t.isConnected === false || isStaleTarget(t)) return; // DOM 이 다시 그려지며 떨어진 입력칸의 change(blur) 로 최신 내용을 되돌아 덮어쓰지 않게
     var b = cur(); if (!b) return;
     var path = t.dataset.b, v = t.value;
+    var v0 = getP(b, path); if (String(v0 == null ? '' : v0) === String(v)) return; // 값이 그대로인 change(blur) 는 저장하지 않는다
     setP(b, path, v);
     if (path === 'species') {
       onSpeciesChange(b, v);
@@ -1247,6 +1657,10 @@
     state.store.bookings = state.store.bookings.filter(function (x) { return x.id !== b.id; });
     state.selectedId = ''; pickDefaultBooking();
     writeStoreNow(); saveUI(); switchTab('list');
+    delete state.syncMeta[b.id]; saveMeta();
+    if (state.pendingDel.indexOf(b.id) < 0) state.pendingDel.push(b.id);
+    savePendingDel();
+    if (syncOn()) flushDeletes();
     toast('삭제했습니다');
   }
 
@@ -1275,8 +1689,11 @@
     if (act === 'toggleDone') {
       if (!b) return;
       b.closed = !b.closed; b.closedAt = b.closed ? new Date().toISOString() : '';
-      writeStoreNow(); toast(b.closed ? '완료 처리했습니다' : '완료를 해제했습니다', 'ok'); renderAll(); return;
+      b.updatedAt = new Date().toISOString(); markPending(b.id);
+      writeStoreNow(); scheduleServerSave();
+      toast(b.closed ? '완료 처리했습니다' : '완료를 해제했습니다', 'ok'); renderAll(); return;
     }
+    if (act === 'sync') { syncNow({ manual: true }); return; }
     if (act === 'resetHost') {
       if (!b) return;
       b.contract.host = defaultHost(); saveSoon(); renderDoc('contract', b);
@@ -1327,7 +1744,9 @@
         var clean = arr.filter(function (x) { return x && x.id && x.species && SP[x.species]; });
         clean.forEach(function (x) { ensureBooking(x); });
         state.store = { v: STORE_VER, createdAt: new Date().toISOString(), bookings: clean };
+        state.syncMeta = {}; saveMeta();
         state.selectedId = ''; pickDefaultBooking(); writeStoreNow(); saveUI(); renderAll();
+        if (syncOn()) syncNow();
         toast(clean.length + '건을 불러왔습니다', 'ok');
       } catch (e) { toast('파일을 읽지 못했습니다: ' + e.message, 'err'); }
     };
@@ -1377,9 +1796,12 @@
       stay: { checkinDate: checkin, checkoutDate: checkout, checkMode: nb.checkMode, billingStartDate: bs, service: nb.service }
     });
     b.contract.sign.date = todayStr();
+    b.updatedAt = new Date().toISOString();
     state.store.bookings.push(b);
     state.selectedId = b.id; state.envSpecies = b.species; ensureCareDate(b);
+    markPending(b.id);
     writeStoreNow(); saveUI(); closeSheet();
+    scheduleServerSave();
     if (state.tab === 'list' || state.tab === 'env') switchTab('contract'); else { saveUI(); switchTab('contract'); }
     toast('새 호텔링을 등록했습니다', 'ok');
   }
@@ -1415,6 +1837,12 @@
     $('nbClose').addEventListener('click', closeSheet);
     $('sheetBg').addEventListener('click', closeSheet);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('sheet').classList.contains('on')) closeSheet(); else if ($('printRoot').classList.contains('preview')) closePreview(); } });
+    // 다른 기기·직원이 바로 수정해도 다시 열었을 때 최신 상태를 받는다
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && syncOn() && !state.syncing && Date.now() - state.lastSyncAt > 8000) syncNow();
+    });
+    window.addEventListener('online', function () { if (syncOn()) { flushPending(); syncNow(); } });
+    setInterval(function () { if (state.syncKind === 'synced' && !state.syncing && !state.saving) refreshSyncBadge(); }, 30000);
   }
 
   /* ================================================================== */
@@ -1825,7 +2253,10 @@
     build: buildPrint,
     setPageRule: setPageRule,
     pageRule: function () { var el = document.getElementById('dynamicPageRule'); return el ? el.textContent : ''; },
-    closePreview: closePreview
+    closePreview: closePreview,
+    syncNow: syncNow,
+    flushPending: flushPending,
+    state: function () { return state; }
   };
 
   bindStaticEvents();

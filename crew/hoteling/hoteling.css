@@ -89,6 +89,22 @@ p{margin:0}
   font-size:12px;padding:8px 14px;text-align:center;line-height:1.5}
 .banner b{color:#fff}
 
+/* ---------- 시트 동기화 상태 바 ---------- */
+.sync-bar{position:sticky;top:calc(var(--hd-h) + env(safe-area-inset-top));z-index:29;display:flex;align-items:center;gap:8px;
+  height:36px;padding:0 14px;background:rgba(15,17,15,.94);border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sync-bar .sp{flex:1}
+.sync-st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted);
+  white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sync-st i{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none;display:block}
+.sync-st.synced{color:var(--lime)} .sync-st.synced i{background:var(--lime);box-shadow:0 0 8px rgba(119,240,82,.7)}
+.sync-st.syncing{color:var(--sky)} .sync-st.syncing i{background:var(--sky);animation:syncPulse 1s ease-in-out infinite}
+.sync-st.err{color:var(--amber)} .sync-st.err i{background:var(--amber)}
+.sync-st.offline{color:var(--muted)} .sync-st.offline i{background:var(--dim)}
+@keyframes syncPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.sync-btn{padding:5px 10px;font-size:11.5px;border-radius:999px;min-height:26px;flex:none}
+.sync-btn.spin{opacity:.6;pointer-events:none}
+
 /* ---------- 탭 ---------- */
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;
   display:flex;align-items:stretch;gap:2px;width:calc(100% - 16px);max-width:460px;height:var(--tab-h);padding:5px 4px;
@@ -104,7 +120,7 @@ p{margin:0}
 .tabs button.on::after{content:"";position:absolute;bottom:4px;width:14px;height:2px;border-radius:2px;background:var(--lime)}
 @media(min-width:900px){
   .app{padding-bottom:40px}
-  .tabs{position:sticky;top:var(--hd-h);left:auto;transform:none;bottom:auto;margin:14px auto 0;max-width:960px;width:calc(100% - 28px);height:52px;border-radius:14px}
+  .tabs{position:sticky;top:calc(var(--hd-h) + 36px);left:auto;transform:none;bottom:auto;margin:14px auto 0;max-width:960px;width:calc(100% - 28px);height:52px;border-radius:14px}
   .tabs button{flex-direction:row;gap:8px;font-size:13px}
   .tabs button b{font-size:13px}
   .tabs button.on::after{display:none}
