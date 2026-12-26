@@ -919,6 +919,12 @@ function hotelTab_(name, head) {
 }
 function hotelSheet_() { return hotelTab_(HOTEL.SHEET, HOTEL.HEAD); }
 
+/** 시트 날짜 셀(Date)을 'yyyy-MM-dd' 로 정규화 */
+function hotelDate_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  return norm(v);
+}
+
 function hotelDiffDays_(a, b) {
   var ma = String(a || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), mb = String(b || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!ma || !mb) return 0;
@@ -985,8 +991,8 @@ function readHotelRows_() {
     if (!id) continue;
     var d = r[14];
     out.push({
-      row: i + 2, id: id, species: norm(r[1]), status: norm(r[2]), checkIn: norm(r[3]), checkOut: norm(r[4]),
-      billingStart: norm(r[5]), billingDays: Number(r[6]) || 0, serviceType: norm(r[7]),
+      row: i + 2, id: id, species: norm(r[1]), status: norm(r[2]), checkIn: hotelDate_(r[3]), checkOut: hotelDate_(r[4]),
+      billingStart: hotelDate_(r[5]), billingDays: Number(r[6]) || 0, serviceType: norm(r[7]),
       totalAmount: Number(r[8]) || 0, petName: norm(r[9]), ownerName: norm(r[10]), ownerPhone: norm(r[11]),
       updatedAt: norm(r[12]), updatedBy: norm(r[13]),
       deleted: d === true || /^(true|y|yes|1|삭제)$/i.test(norm(d)),
