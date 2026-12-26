@@ -2829,9 +2829,12 @@
     var sp = ai.species, apiSp = API_SPECIES[sp] || sp;
     var service = ai.service === 'general' ? 'general' : 'special';
     var feed = ai.feedUnknown ? '' : String(ai.feedNote || '').trim();
+    var symParts = [];
+    if (ai.recentFlags.length) symParts.push('[최근 특이사항] ' + ai.recentFlags.join(', '));
+    if (ai.symptom) symParts.push((ai.baseDisease === 'treat' ? '[기저질환·치료·투약] ' : '') + ai.symptom);
     var intake = {
       lastMealDate: ai.lastMealDate || '', lastPoopDate: ai.lastPoopDate || '',
-      health: ai.health || 'none', symptom: String(ai.symptom || '').slice(0, 500), bring: ''
+      health: ai.health || 'none', symptom: symParts.join(' / ').slice(0, 500), bring: ''
     };
     var blockKey = (sp === 'euro') ? 'bearded' : sp;   /* 유로메스틱스 → 서버 종 코드 bearded + 품종 '유로메스틱스' */
     if (blockKey === 'bearded') intake.food = feed.slice(0, 300);
