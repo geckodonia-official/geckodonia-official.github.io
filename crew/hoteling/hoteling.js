@@ -1093,9 +1093,13 @@
 
   function openLightbox(photoId, cap) {
     var src = photoSrc(photoId); if (!src) return;
+    openImageLb(src, cap);
+  }
+  function openImageLb(src, cap) {
+    if (!src) return;
     var lb = $('lightbox'), img = $('lbImg'), c = $('lbCap');
     if (!lb || !img) return;
-    img.src = src; img.alt = cap || '사진';
+    img.src = src; img.alt = cap || '카드 이미지';
     if (c) { c.textContent = cap || ''; c.hidden = !cap; }
     lb.hidden = false;
     document.body.classList.add('lb-on');
@@ -1606,13 +1610,16 @@
     });
     h += '<div class="note">' + esc(sp.plan.daysNote) + '</div></section>';
 
+    /* A5 급여계획 카드 (레오파드·크레스티드) */
+    h += planFeedCardHTML(b, sp);
+
     /* 03 */
     h += '<section class="card"><div class="sec-h"><span class="no">03</span><h3>매일 지킬 사항</h3></div>' + ta('plan.dailyRules', '', { rows: 3 }) + '</section>';
 
     /* 04 */
     h += '<section class="card"><div class="sec-h"><span class="no">04</span><h3>환경 점검과 개체별 설정</h3></div>';
     h += '<div class="terms"><div class="t"><b>' + esc(sp.plan.envTempLabel || '온도와 습도') + '</b>' + esc(sp.plan.envTemp) + '</div><div class="t"><b>' + esc(sp.plan.envLightLabel || '조명과 보온') + '</b>' + esc(sp.plan.envLight) + '</div></div>';
-    h += '<div class="grid2" style="margin-top:10px">' + fld('점등', ti('plan.envSet.on', '예: 08:00', { type: 'time' })) + fld('소등', ti('plan.envSet.off', '예: 20:00', { type: 'time' })) + fld('주간 조건', ti('plan.envSet.dayCond', '예: 바스킹 41℃ · 쿨존 25℃')) + fld('야간 조건', ti('plan.envSet.nightCond', '예: 22℃ 유지')) + '</div>';
+    h += '<div class="grid2" style="margin-top:10px">' + fld('점등', ti('plan.envSet.on', '예: 08:00', { type: 'time' })) + fld('소등', ti('plan.envSet.off', '예: 20:00', { type: 'time' })) + fld('주간 조건', ti('plan.envSet.dayCond', sp.plan.envDayPh || '예: 바스킹 41℃ · 쿨존 25℃')) + fld('야간 조건', ti('plan.envSet.nightCond', sp.plan.envNightPh || '예: 22℃ 유지')) + '</div>';
     h += fld('조정 사항', ta('plan.envSet.adjust', '수의사 지시 · 개체별 조정', { rows: 2 }));
     h += '<div class="note">' + esc(CM.envNote) + '</div></section>';
 
@@ -1815,6 +1822,51 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* A5 가로 카드 (환경관리 · 급여계획 이미지 — 크루앱·고객뷰 공용)     */
+  /* ------------------------------------------------------------------ */
+  var CARD_DIR = 'cards/';
+  var CARD_VER = '20261226h';
+  function cardSrcOf(file) { return CARD_DIR + file + '?v=' + CARD_VER; }
+  function cardTitleOf(sp, kind) {
+    return sp.name + (kind === 'feed' ? ' 호텔링 급여 계획' : ' 호텔링 환경 관리') + ' (A5 가로)';
+  }
+  function a5FigHTML(sp, kind) {
+    var file = sp.card && sp.card[kind]; if (!file) return '';
+    var src = cardSrcOf(file), cap = cardTitleOf(sp, kind);
+    return '<figure class="a5fig">' +
+      '<button type="button" class="a5shot" data-act="imgzoom" data-src="' + esc(src) + '" data-cap="' + esc(cap) + '" aria-label="' + esc(cap) + ' 크게 보기">' +
+      '<img src="' + esc(src) + '" alt="' + esc(cap) + ' 카드" width="1600" height="1128">' +
+      '<span class="a5zoom">🔍 크게 보기</span></button>' +
+      '<figcaption><b>A5 가로 카드</b> · 카드를 누르면 크게 볼 수 있고, 🖨 A5 가로 인쇄로 A5 1장에 맞춰 출력합니다.</figcaption></figure>';
+  }
+
+  function planFeedCardHTML(b, sp) {
+    if (!sp.card || !sp.card.feed) return '';
+    var f = sp.feed || {};
+    var h = '<section class="card a5sec" id="planFeedCard" data-species="' + esc(sp.id) + '">' +
+      '<div class="sec-h"><span class="no">A5</span><h3>급여계획 카드 <em>· ' + esc(sp.name) + '</em></h3><span class="sp"></span>' +
+      '<button type="button" class="btn btn-lime btn-sm" data-act="print" data-kind="feed" title="급여계획 A5 카드를 A5 가로 1장으로 인쇄합니다">🖨 A5 가로 인쇄</button></div>';
+    h += a5FigHTML(sp, 'feed');
+    if (f.freq) {
+      h += '<div class="feedkeys">';
+      h += '<div class="fk-hd"><b>' + esc(f.freq) + '</b><span>' + esc(f.example || '') + (f.water ? ' · ' + esc(f.water) : '') + '</span></div>';
+      h += '<div class="fk-days">' + (f.days || []).map(function (d) {
+        return '<div class="fk-day"><i>' + esc(d.k) + '</i><b>' + esc(d.t) + '</b><span>' + esc(d.s) + '</span></div>';
+      }).join('') + '</div>';
+      h += (f.rows || []).map(function (r) {
+        return '<div class="fk-row"><span class="l">' + esc(r.label) + '</span><b>' + esc(r.v) + '</b><span class="n">' + esc(r.note) + '</span></div>';
+      }).join('');
+      if (f.rules && f.rules.length) {
+        h += '<div class="fk-rules"><b>' + esc(f.rulesTitle || '급여 수칙') + '</b><ul>' + f.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul></div>';
+      }
+      if (f.footer && f.footer.length) h += '<div class="fk-foot">' + f.footer.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>';
+      h += '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 환경관리 가이드                                                     */
   /* ------------------------------------------------------------------ */
   function envCardHTML(sp) {
@@ -1862,7 +1914,9 @@
       var s = SP[id];
       return '<button type="button" class="chip' + (state.envSpecies === id ? ' on' : '') + '" data-act="envsp" data-id="' + id + '"><i class="dot" style="--c:' + s.accent + '"></i>' + esc(s.name) + '</button>';
     }).join('') + '</div>';
-    h += '<div class="envgridcards">' + envCardHTML(sp) + '</div>';
+    h += '<div class="envgridcards">';
+    if (sp.card && sp.card.env) h += '<div class="a5wrap">' + a5FigHTML(sp, 'env') + '</div>';
+    h += '<div class="envcardwrap">' + (sp.card && sp.card.env ? '<div class="a5sub">앱 표시용 수치 카드</div>' : '') + envCardHTML(sp) + '</div></div>';
     h += '<p class="note">수치는 게코도니아 호텔링 원본 서식과 RSPCA 사육환경 안내 기준의 참고값입니다. 개체 건강 상태에 따라 수의사가 정한 조건이 우선합니다.</p>';
     $('envWrap').innerHTML = h;
     tagGen($('envWrap'));
@@ -2364,6 +2418,7 @@
     if (act === 'photoPick') { openPhotoPicker(el.dataset.cat, el.dataset.date || ''); return; }
     if (act === 'photoDel') { deletePhoto(el.dataset.id); return; }
     if (act === 'lightbox') { openLightbox(el.dataset.photo, el.dataset.cap || ''); return; }
+    if (act === 'imgzoom') { openImageLb(el.dataset.src, el.dataset.cap || ''); return; }
     if (act === 'togglePrintStool') { state.printStool = !state.printStool; renderDoc('care', cur()); return; }
     if (act === 'print') { doPrint(el.dataset.kind); return; }
     if (act === 'preview') { openPreview(el.dataset.kind); return; }
@@ -2885,15 +2940,32 @@
     return '<div class="psheet a5">' + envCardHTML(sp) + '</div>';
   }
 
+  /* ---------------- 4-2. A5 카드 이미지 (A5 가로 1장 꽉 채움) ---------------- */
+  function a5CardPack(sp, kind) {
+    var file = sp && sp.card && sp.card[kind]; if (!file) return null;
+    var title = cardTitleOf(sp, kind);
+    return {
+      html: '<div class="psheet a5full"><img src="' + esc(cardSrcOf(file)) + '" alt="' + esc(title) + '"></div>',
+      size: 'A5full',
+      label: title + ' — 1장'
+    };
+  }
+
   /* ---------------- 인쇄 오케스트레이션 ---------------- */
   function buildPrint(kind) {
     var b = cur();
     if (kind === 'env') {
       var sp = SP[state.envSpecies] || (b ? spOf(b) : SP.bearded);
+      var pk = a5CardPack(sp, 'env'); if (pk) return pk;
       return { html: printEnvSheet(sp), size: 'A5', label: '환경관리 안내표 (A5 가로) · ' + sp.name };
     }
     if (!b) { toast('호텔링을 먼저 선택해 주세요', 'err'); return null; }
     var sp2 = spOf(b);
+    if (kind === 'feed') {
+      var pf = a5CardPack(sp2, 'feed');
+      if (pf) return pf;
+      toast('이 종은 별도 A5 급여계획 카드가 없습니다', 'err'); return null;
+    }
     if (kind === 'contract') return { html: printContractSheets(b), size: 'A4', label: '위탁계약서 (A4 세로 2쪽) · ' + sp2.name + (b.pet.name ? ' · ' + b.pet.name : '') };
     if (kind === 'plan') return { html: printPlanSheet(b), size: 'A4', label: '호텔링 계획서 (A4 세로 1쪽) · ' + sp2.name };
     if (kind === 'care') {
@@ -2918,9 +2990,11 @@
   function setPageRule(size) {
     var el = document.getElementById('dynamicPageRule');
     if (!el) { el = document.createElement('style'); el.id = 'dynamicPageRule'; document.head.appendChild(el); }
-    el.textContent = size === 'A5'
-      ? '@page { size: A5 landscape; margin: 6mm; }'
-      : '@page { size: A4 portrait; margin: 10mm; }';
+    el.textContent = size === 'A5full'
+      ? '@page { size: A5 landscape; margin: 0; }'
+      : size === 'A5'
+        ? '@page { size: A5 landscape; margin: 6mm; }'
+        : '@page { size: A4 portrait; margin: 10mm; }';
     return el.textContent;
   }
 
@@ -2939,7 +3013,8 @@
 
   function pbarHTML(pack, kind) {
     var extra = kind === 'package' ? '<span>· 환경관리 안내표(A5 가로)는 별도 버튼으로 한 번 더 인쇄하세요</span>' : '';
-    return '<div class="pbar"><b>' + esc(pack.label) + '</b><span>· 용지 ' + (pack.size === 'A5' ? 'A5 가로' : 'A4 세로') + ' 자동 · 배율 100% · 머리글/바닥글 끄기</span>' + extra +
+    var szTxt = pack.size === 'A5full' ? 'A5 가로 · 카드 꽉 채움(여백 0mm)' : (pack.size === 'A5' ? 'A5 가로' : 'A4 세로');
+    return '<div class="pbar"><b>' + esc(pack.label) + '</b><span>· 용지 ' + szTxt + ' 자동 · 배율 100% · 머리글/바닥글 끄기</span>' + extra +
       '<span class="sp"></span><button type="button" class="btn btn-lime" data-act="printNow">인쇄하기</button><button type="button" class="btn btn-ghost" data-act="closePreview">닫기</button></div>';
   }
 

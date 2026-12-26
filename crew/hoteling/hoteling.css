@@ -341,7 +341,7 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .env-hd .mk img{height:30px;width:auto}
 .env-hd .mk span{font-family:var(--font-display);font-size:8px;font-weight:900;letter-spacing:.16em;color:var(--lime)}
 .env-hd .t{min-width:0;flex:1}
-.env-hd .t h3{font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.25}
+.env-hd .t h3{font-size:19px;font-weight:900;letter-spacing:-.03em;line-height:1.25;word-break:keep-all}
 .env-hd .t p{font-size:11.5px;color:var(--muted);margin-top:2px}
 .env-hd .t p i{font-style:italic;font-family:Georgia,serif;color:var(--ink-2)}
 .env-hd .light{flex:none;text-align:right}
@@ -377,6 +377,40 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .env-foot div{flex:1 1 200px;display:flex;gap:7px;align-items:flex-start;font-size:11px;color:var(--muted);line-height:1.5}
 .env-foot svg{width:15px;height:15px;flex:none;color:var(--lime);fill:none;stroke:currentColor;stroke-width:1.8;margin-top:2px}
 .envsrc{margin-top:9px;font-size:10px;color:var(--dim);letter-spacing:.01em}
+
+/* ---------- A5 카드 이미지 (환경관리 · 급여계획 — 크루앱·고객뷰 공용 파일) ---------- */
+.a5wrap{display:block}
+.a5fig{margin:0}
+.a5shot{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line-2);border-radius:16px;overflow:hidden;background:#fff;cursor:zoom-in;box-shadow:0 10px 30px rgba(0,0,0,.32)}
+.a5shot img{display:block;width:100%;height:auto;aspect-ratio:1600 / 1128;object-fit:contain;background:#fff}
+.a5shot:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.a5zoom{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#0B0B0B;background:rgba(119,240,82,.92);border-radius:999px;padding:5px 11px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.a5fig figcaption{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.55}
+.a5fig figcaption b{color:var(--ink-2);font-weight:700}
+.a5sub{margin:2px 0 7px;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--dim)}
+.a5sec .sec-h{flex-wrap:wrap;gap:8px}
+.a5sec .sec-h .sp{flex:1}
+.a5sec .sec-h h3 em{font-style:normal;color:var(--lime);font-weight:800}
+.a5sec .a5fig{margin-top:2px}
+.feedkeys{margin-top:12px;border-top:1px solid var(--line);padding-top:11px;display:grid;gap:8px}
+.fk-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.fk-hd b{font-size:13px;font-weight:800;color:var(--lime)}
+.fk-hd span{font-size:11.5px;color:var(--muted)}
+.fk-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fk-day{border:1px solid var(--line);border-radius:11px;padding:8px 8px 9px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:2px;text-align:center}
+.fk-day i{font-style:normal;font-size:10px;font-weight:800;color:var(--dim);letter-spacing:.02em}
+.fk-day b{font-size:12.5px;font-weight:800;color:var(--ink)}
+.fk-day span{font-size:10.5px;color:var(--muted);line-height:1.4}
+.fk-row{display:flex;align-items:baseline;gap:8px;padding:6px 1px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fk-row .l{flex:none;width:58px;font-size:11px;color:var(--muted);font-weight:700}
+.fk-row b{font-size:12.5px;font-weight:800;color:var(--ink)}
+.fk-row .n{flex:1;text-align:right;font-size:11px;color:var(--muted);line-height:1.45}
+.fk-rules{border:1px solid rgba(119,240,82,.28);background:rgba(119,240,82,.06);border-radius:11px;padding:9px 11px}
+.fk-rules b{display:block;font-size:11.5px;font-weight:800;color:var(--lime);margin-bottom:3px}
+.fk-rules ul{margin:0;padding-left:16px;display:grid;gap:2px;font-size:11.5px;color:var(--ink-2);line-height:1.5}
+.fk-foot{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);line-height:1.5}
+.fk-foot span::before{content:'· ';color:var(--lime)}
+@media(max-width:420px){ .fk-days{grid-template-columns:1fr} .fk-day{flex-direction:row;align-items:baseline;text-align:left;gap:7px;flex-wrap:wrap} .fk-day span{flex-basis:100%} }
 
 /* ---------- 계획서 ---------- */
 .planrow{border:1px solid var(--line);border-radius:12px;padding:11px 11px 9px;margin-bottom:8px;background:rgba(255,255,255,.018)}
@@ -526,7 +560,7 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .psheet .env-hd .mk img{height:8.6mm;width:auto;filter:brightness(0) invert(1)}
 .psheet .env-hd .mk span{font-family:var(--font-display);font-size:6pt;font-weight:900;letter-spacing:.14em;color:#77F052;line-height:1.2}
 .psheet .env-hd .t{min-width:0;flex:1}
-.psheet .env-hd .t h3{font-size:15pt;font-weight:900;letter-spacing:-.04em;line-height:1.18;color:#fff}
+.psheet .env-hd .t h3{font-size:15pt;font-weight:900;letter-spacing:-.04em;line-height:1.18;color:#fff;word-break:keep-all}
 .psheet .env-hd .t p{font-size:7.4pt;color:#C6CBC6;margin-top:0.5mm}
 .psheet .env-hd .t p i{font-family:Georgia,serif;font-style:italic;color:#fff}
 .psheet .env-hd .light{flex:none;text-align:right}
@@ -562,6 +596,9 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .psheet .env-foot div b{font-weight:800;margin-right:1mm}
 .psheet .env-foot svg{width:3.4mm;height:3.4mm;flex:none;color:#1E5E10;fill:none;stroke:currentColor;stroke-width:1.8;margin-top:0.3mm}
 .psheet .envsrc{margin-top:1mm;font-size:6.2pt;color:#666}
+/* ---- A5 카드 이미지 시트 (여백 0 · A5 가로 1장 꽉 채움) ---- */
+.psheet.a5full{width:210mm;height:148mm;padding:0;overflow:hidden;background:#fff}
+.psheet.a5full img{display:block;width:100%;height:100%;object-fit:contain}
 
 /* ---- 계획서 압축형 (A4 세로 1장에 01~06 전체) ---- */
 .psheet.compact .ph-in{padding-bottom:1.5mm;margin-bottom:1.4mm}
@@ -632,6 +669,8 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
   .psheet .pin{padding:0 !important}
   .psheet.a5{padding:0 !important}
   .psheet.a5{break-after:auto;page-break-after:auto}
+  .psheet.a5full{width:210mm !important;height:147.7mm !important;padding:0 !important;overflow:hidden !important;break-after:auto;page-break-after:auto}
+  .psheet.a5full img{width:100% !important;height:100% !important;object-fit:contain}
   .psheet .psec, .psheet .ptable tr, .psheet .plan-day, .psheet .psig, .psheet .env-tile, .psheet .env-hd, .psheet .env-row{break-inside:avoid;page-break-inside:avoid}
   .psheet .ptable thead{display:table-header-group}
   a[href]::after{content:none !important}

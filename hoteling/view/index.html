@@ -265,9 +265,30 @@
   .lb .lcap{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-size:12.5px;line-height:1.5;padding:0 18px}
   .lb .lx{position:absolute;top:12px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;border:0;cursor:pointer}
 
+  /* ---------- 환경관리 · 급여계획 가이드 (A5 카드 · 레오파드·크레스티드) ---------- */
+  .guide-card .sec-h h3 em{font-style:normal;color:#3F8F2A}
+  .a5card{margin:12px 0 0;padding-top:12px;border-top:1px dashed var(--line)}
+  .a5card:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .a5card-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .a5card-hd b{font-size:13px;font-weight:800}
+  .a5card-hd span{font-size:11px;color:var(--gray-600)}
+  .a5card-hd .sp{flex:1}
+  .a5print{font-family:inherit;font-size:11.5px;font-weight:800;color:#fff;background:var(--black);border:1px solid var(--black);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:34px;white-space:nowrap}
+  .a5print:hover{background:#234018}
+  .a5shot{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in;text-align:left}
+  .a5shot img{display:block;width:100%;height:auto;aspect-ratio:1600 / 1128;object-fit:contain}
+  .a5shot .zoom{position:absolute;right:9px;bottom:9px;font-size:10.5px;font-weight:800;color:#0B0B0B;background:rgba(119,240,82,.94);border-radius:999px;padding:4px 10px;line-height:1.3}
+  .a5card p.cap{margin-top:6px;font-size:11px;color:var(--gray-600);line-height:1.6}
+  #printRoot{display:none}
+  .psheet.a5full{width:210mm;height:148mm;padding:0;overflow:hidden;background:#fff}
+  .psheet.a5full img{display:block;width:100%;height:100%;object-fit:contain}
+
   /* ---------- print ---------- */
   @page{size:A4 portrait;margin:10mm}
   @media print{
+    body[data-printcard] > header, body[data-printcard] > main, body[data-printcard] > footer{display:none !important}
+    body[data-printcard] #printRoot{display:block !important}
+    .psheet.a5full{width:210mm !important;height:147.7mm !important}
     .site-head,.site-foot,.tabs,.hero,.doc-bar,.daychips,.refresh-btn,.no-print,.stool-toggle,.stool-box{display:none !important}
     body{background:#fff !important;color:#111 !important;font-size:10.5pt}
     .wrap,.main{max-width:none;padding:0}
@@ -407,6 +428,9 @@
   <div class="lcap" id="lbCap"></div>
 </div>
 
+<!-- A5 카드 인쇄 전용 (화면에는 보이지 않음) -->
+<div id="printRoot" aria-hidden="true"></div>
+
 <script>
 (function () {
   'use strict';
@@ -480,6 +504,7 @@
     leopard: {
       id: 'leopard',
       name: '레오파드게코', latin: 'Eublepharis macularius', accent: '#E9C96A',
+      cards: { env: 'leopard-env-a5.webp', feed: 'leopard-feed-a5.webp' },
       contract01: { lookLabel: '입실 시 외관', lookOptions: null, tailLabel: '꼬리', tailOptions: ['원래 꼬리', '재생 중 또는 재생됨', '탈락', '상처 있음'] },
       dailyCare: '보호자는 최근 증상과 치료 이력, 평소 사육 조건을 알립니다. 수탁자는 개별 사육장의 온도와 습식 은신처, 조명 및 위생 상태를 점검하고 섭식과 배변, 탈피 상태와 행동 변화를 수시로 확인합니다.',
       plan: {
@@ -491,8 +516,8 @@
           { tag: '3일차 · 귀가 준비', feed: '평소 주기를 유지하며 마지막으로 먹은 곤충과 수량, 다음 급여일을 정리합니다.', check: '입실 때와 꼬리, 탈피, 활동을 비교해 변화가 있으면 보호자에게 알립니다.' }
         ],
         daysNote: '유체와 성체는 급여 주기가 다릅니다. 보충제를 임의로 추가하지 않고, 남은 탈피 껍질을 잡아당기지 않습니다.',
-        envTemp: 'RSPCA의 주간 일광욕 구역 28~30℃, 저온부 24~26℃를 참고합니다. 양쪽 디지털 온도계와 저온부 습도계로 확인합니다. 저온부 습도 30~40%는 습식 은신처 밖의 값입니다.',
-        envLight: '습식 은신처 안은 촉촉하게 유지하고 오염된 재료는 교체합니다. 조명 아래와 그늘을 모두 확보하고 야간에는 조명을 끕니다. 사용 중인 열원과 온도조절기를 점검합니다.',
+        envTemp: '주간 쿨존 25℃(24–26℃), 주간 핫존 29℃(28–30℃), 야간 21℃(소등 후 확인)를 기준으로 합니다. 양쪽 공기 온도는 디지털 온도계로 확인합니다.',
+        envLight: 'UVB는 핫존에서 개체의 등 높이로 UVI 0.7, 그늘은 UVI 0을 유지합니다. 열원은 온도조절기를 사용하고, 쿨존 습도 30–40%는 습식 은신처 밖에서 측정합니다.',
         summaryRows: ['식사와 섭취량', '배변과 요산', '눈과 발가락 탈피', '환경 조정', '보호자 연락'],
         abnormal: '건강이나 행동에 이상이 보이면 발견 시각과 증상을 기록하고 즉시 보호자에게 알립니다. 응급 시 파충류 진료 병원에 연락하고 이송합니다. 보호자와 연락이 닿지 않으면 계약서의 응급진료 약정을 따릅니다.',
         references: ['RSPCA 사육환경 안내', '영국 왕립수의대 사육 및 급여 지침']
@@ -522,6 +547,7 @@
     crested: {
       id: 'crested',
       name: '크레스티드게코', latin: 'Correlophus ciliatus', accent: '#B9C7A8',
+      cards: { env: 'crested-env-a5.webp', feed: 'crested-feed-a5.webp' },
       contract01: { lookLabel: '입실 시 외관', lookOptions: null, tailLabel: '꼬리', tailOptions: ['있음', '없음', '일부 손상'], gripLabel: '발가락 부착력', gripOptions: ['평소와 같음', '변화 있음'] },
       dailyCare: '보호자는 최근 증상과 치료 이력, 평소 사육 조건을 알립니다. 수탁자는 개별 사육장의 온습도와 등반 시설, 조명 및 위생 상태를 점검하고 섭식과 배변, 행동 변화를 수시로 확인합니다.',
       plan: {
@@ -533,8 +559,8 @@
           { tag: '3일차 · 귀가 준비', feed: '사료 섭취 흔적과 배변을 기록합니다. 저녁까지 머물면 평소 일정에 따라 급여합니다.', check: '입실 시 꼬리와 발가락 상태를 비교하고 마지막 급여와 분무 시간을 인계합니다.' }
         ],
         daysNote: '먹은 양을 판단하기 어려우면 미확인으로 표시합니다. 꼬리 자절이나 출혈이 있으면 즉시 보호자와 병원에 연락합니다.',
-        envTemp: 'RSPCA의 주간 일광욕 지점 26~28℃, 서늘한 쪽 20~24℃를 참고합니다. 두 지점의 온도를 따로 확인하고 과열과 직사광선을 피합니다. 야간은 약 20℃를 기준으로 점검합니다.',
-        envLight: '영국 왕립수의대의 습도 50~70%를 참고합니다. 분무가 직접 닿지 않는 같은 위치에서 전후 습도를 재고, 환기 후 습도가 내려가는지 확인합니다. 바닥이 계속 젖지 않도록 합니다.',
+        envTemp: '주간 쿨존 22℃(20–24℃), 상단 일광욕 지점 27℃(26–28℃), 야간 20℃(18–20℃)를 기준으로 합니다. 온도조절기를 사용하고 상하단 온도를 따로 확인하며 직사광선을 차단합니다.',
+        envLight: '습도는 50–70%로, 분무 전후에 물이 직접 닿지 않는 곳에서 측정합니다. 저녁에 잎과 벽면에 분무하고 환기 후 습도가 내려가는지 확인하며 바닥에 고인 물은 닦습니다. UVB는 일광욕 지점에서 UVI 0.7, 그늘은 UVI 0입니다.',
         envTempLabel: '온도와 조명', envLightLabel: '습도와 분무',
         summaryRows: ['식사와 섭취량', '배변과 요산', '꼬리와 부착력', '환경 조정', '보호자 연락'],
         abnormal: '건강이나 행동에 이상이 보이면 발견 시각과 증상을 기록하고 즉시 보호자에게 알립니다. 응급 시 파충류 진료 병원에 연락하고 이송합니다. 보호자와 연락이 닿지 않으면 계약서의 응급진료 약정을 따릅니다.',
@@ -810,14 +836,18 @@
     document.head.appendChild(s);
   }
 
-  function openLightbox(photoId, cap) {
-    var src = photoSrc(photoId); if (!src) return;
+  function openLightboxSrc(src, cap) {
+    if (!src) return;
     var lb = $('lightbox'), img = $('lbImg'), c = $('lbCap');
     if (!lb || !img) return;
     img.src = src; img.alt = cap || '사진';
     if (c) { c.textContent = cap || ''; c.style.display = cap ? 'block' : 'none'; }
     lb.hidden = false;
     document.body.style.overflow = 'hidden';
+  }
+  function openLightbox(photoId, cap) {
+    var src = photoSrc(photoId); if (!src) return;
+    openLightboxSrc(src, cap);
   }
   function closeLightbox() {
     var lb = $('lightbox'); if (!lb || lb.hidden) return;
@@ -833,6 +863,7 @@
   function showAuth(hint, errMsg) {
     state.item = null;
     applyPhotos(null);
+    cleanupCardPrint();
     /* 잠금·인증 해제 시 화면에 남은 사진 DOM 도 비운다 */
     closeLightbox();
     var hph = $('heroPhoto'), hpi = $('heroPhotoImg');
@@ -1326,6 +1357,53 @@
   /* ------------------------------------------------------------------ */
   /* 2) 호텔링 계획서                                                    */
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* 2-2) 환경관리 · 급여계획 A5 카드 (레오파드·크레스티드)                */
+  /* ------------------------------------------------------------------ */
+  var CARD_BASE = '../../crew/hoteling/cards/';
+  var CARD_VER = '20261226h';
+  function cardSrc(file) { return CARD_BASE + file + '?v=' + CARD_VER; }
+  function cardFigureHTML(sp, kind) {
+    var file = sp.cards && sp.cards[kind]; if (!file) return '';
+    var src = cardSrc(file);
+    var title = kind === 'feed' ? '급여계획 A5 카드' : '환경관리 A5 카드';
+    var cap = sp.name + ' 호텔링 ' + (kind === 'feed' ? '급여 계획' : '환경 관리');
+    return '<div class="a5card" data-card="' + kind + '">' +
+      '<div class="a5card-hd"><b>' + esc(title) + '</b><span>A5 가로 · 건강한 성체 기준</span><span class="sp"></span>' +
+      '<button type="button" class="a5print no-print" data-cardprint="' + kind + '">🖨 A5 가로 인쇄</button></div>' +
+      '<button type="button" class="a5shot" data-cardsrc="' + esc(src) + '" data-cardcap="' + esc(cap) + '" aria-label="' + esc(cap + ' A5 카드 크게 보기') + '">' +
+      '<img src="' + esc(src) + '" alt="' + esc(cap + ' A5 카드') + '" width="1600" height="1128">' +
+      '<span class="zoom">🔍 크게 보기</span></button>' +
+      '<p class="cap">카드를 누르면 크게 볼 수 있습니다. 인쇄는 각 카드의 🖨 A5 가로 인쇄 버튼을 이용해 주세요.</p></div>';
+  }
+
+  function setPageRule(size) {
+    var el = document.getElementById('dynamicPageRule');
+    if (!el) { el = document.createElement('style'); el.id = 'dynamicPageRule'; document.head.appendChild(el); }
+    el.textContent = size === 'A5full' ? '@page { size: A5 landscape; margin: 0; }' : '@page { size: A4 portrait; margin: 10mm }';
+    return el.textContent;
+  }
+  var cardPrintTimer = null;
+  function printCard(kind) {
+    var sp = spOf(state.item); if (!sp.cards) return;
+    var file = sp.cards[kind]; if (!file) return;
+    var root = $('printRoot'); if (!root) return;
+    closeLightbox();
+    root.innerHTML = '<div class="psheet a5full"><img src="' + esc(cardSrc(file)) + '" alt=""></div>';
+    setPageRule('A5full');
+    document.body.setAttribute('data-printcard', '1');
+    var img = root.querySelector('img'), fired = false;
+    function fire() { if (fired) return; fired = true; setTimeout(function () { try { window.print(); } catch (e) {} }, 60); }
+    if (img && !img.complete) { img.onload = fire; img.onerror = fire; cardPrintTimer = setTimeout(fire, 900); }
+    else fire();
+  }
+  function cleanupCardPrint() {
+    if (cardPrintTimer) { clearTimeout(cardPrintTimer); cardPrintTimer = null; }
+    var root = $('printRoot'); if (root) root.innerHTML = '';
+    document.body.removeAttribute('data-printcard');
+    setPageRule('A4');
+  }
+
   function renderPlan() {
     var it = state.item, sp = spOf(it), p = it.plan || {}, s = it.stay || {}, g = it.guardian || {}, pet = it.pet || {};
     var n = it.billingDays, rate = rateOf(it), bs = billingStartOf(it);
@@ -1416,6 +1494,13 @@
       kvRow('인수자 / 담당', (out.receiver || '—') + ' / ' + (out.staff || '—')) +
       '</div>';
     h += '<div class="note">관리 참고 · ' + esc(sp.plan.references.join(' · ')) + '</div></section>';
+
+    /* A5 환경관리 · 급여계획 가이드 (레오파드·크레스티드만) */
+    if (sp.cards && (sp.cards.env || sp.cards.feed)) {
+      h += '<section class="card soft guide-card no-print" id="guideCards"><div class="sec-h"><span class="no">A5</span><h3>환경관리 · 급여계획 가이드 <em>· ' + esc(sp.name) + '</em></h3></div>' +
+        '<p class="lead">게코도니아 호텔링 A5 기준표입니다. 이 개체의 종에 맞는 카드를 보여 드립니다.</p>' +
+        cardFigureHTML(sp, 'env') + cardFigureHTML(sp, 'feed') + '</section>';
+    }
     return h;
   }
 
@@ -1602,6 +1687,10 @@
       if (lc) { if (t && t.id === 'lbImg') return; closeLightbox(); return; }
       var pc = t.closest('.pcell[data-photo]');
       if (pc) { openLightbox(pc.getAttribute('data-photo'), pc.getAttribute('data-cap') || ''); return; }
+      var cs = t.closest('.a5shot[data-cardsrc]');
+      if (cs) { openLightboxSrc(cs.getAttribute('data-cardsrc'), cs.getAttribute('data-cardcap') || ''); return; }
+      var cp = t.closest('[data-cardprint]');
+      if (cp) { printCard(cp.getAttribute('data-cardprint')); return; }
       var hph = t.closest('#heroPhoto');
       if (hph) { var pf = profilePhoto(); if (pf && photoSrc(pf.photoId)) openLightbox(pf.photoId, pf.caption || ''); return; }
       var stg = t.closest('[data-stool-toggle]');
@@ -1616,7 +1705,7 @@
       var chip = t.closest('.dchip[data-date]');
       if (chip) { state.careDate = chip.getAttribute('data-date'); $('tabCare').innerHTML = renderCare(); return; }
       var pb = t.closest('#printBtn');
-      if (pb) { window.print(); return; }
+      if (pb) { cleanupCardPrint(); window.print(); return; }
       var rb = t.closest('#refreshBtn');
       if (rb) { load(true); return; }
       var lb = t.closest('#lockBtn');
@@ -1630,6 +1719,7 @@
       }
     });
     $('authForm').addEventListener('submit', submitAuth);
+    window.addEventListener('afterprint', cleanupCardPrint);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
     $('authLast4').addEventListener('input', function () {
       var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4);
