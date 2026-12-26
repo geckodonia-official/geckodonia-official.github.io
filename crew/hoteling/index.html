@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="hoteling.css?v=20261226c">
+<link rel="stylesheet" href="hoteling.css?v=20261226d">
 </head>
 <body>
 
@@ -154,12 +154,50 @@
   </div>
 </div>
 
+<!-- ============ 고객에게 발송 시트 ============ -->
+<div class="sheet-bg" id="sendBg"></div>
+<div class="sheet" id="sendSheet" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+  <div class="sheet-h">
+    <div style="min-width:0;flex:1">
+      <div class="eyebrow">SEND TO GUARDIAN</div>
+      <h3 id="sendTitle">고객에게 발송</h3>
+      <div class="sheet-sub" id="sendSub"></div>
+    </div>
+    <button type="button" class="x" id="sendClose" aria-label="닫기">×</button>
+  </div>
+  <div class="sheet-body" id="sendBody"></div>
+  <div class="sheet-foot send-foot">
+    <button type="button" class="btn btn-lime" id="sendEmailBtn">✉ 이메일로 발송</button>
+    <button type="button" class="btn btn-ghost" id="sendCopyBtn">🔗 링크 복사</button>
+    <button type="button" class="btn btn-ghost" id="sendPreviewBtn">👁 고객 화면 미리보기</button>
+    <button type="button" class="btn btn-ghost" id="sendRotateBtn">♻ 링크 재발급</button>
+  </div>
+</div>
+
+<!-- ============ 호텔링 기간 연장 시트 ============ -->
+<div class="sheet-bg" id="extBg"></div>
+<div class="sheet" id="extSheet" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+  <div class="sheet-h">
+    <div style="min-width:0;flex:1">
+      <div class="eyebrow">EXTEND STAY</div>
+      <h3 id="extTitle">호텔링 연장</h3>
+      <div class="sheet-sub" id="extSub"></div>
+    </div>
+    <button type="button" class="x" id="extClose" aria-label="닫기">×</button>
+  </div>
+  <div class="sheet-body" id="extBody"></div>
+  <div class="sheet-foot">
+    <button type="button" class="btn btn-ghost" id="extCancel">취소</button>
+    <button type="button" class="btn btn-lime" id="extApply">연장 적용</button>
+  </div>
+</div>
+
 <!-- ============ 인쇄 루트 (라이트 톤 · 미리보기/출력 전용) ============ -->
 <div id="printRoot"></div>
 
 <div class="toast" id="toast"></div>
 
 <script src="species-data.js?v=20261226a"></script>
-<script src="hoteling.js?v=20261226c"></script>
+<script src="hoteling.js?v=20261226d"></script>
 </body>
 </html>

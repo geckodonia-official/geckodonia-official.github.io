@@ -625,3 +625,53 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
   .psheet .ptable thead{display:table-header-group}
   a[href]::after{content:none !important}
 }
+
+/* ---- 고객에게 발송 · 호텔링 기간 연장 ---- */
+.sheet-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.bcard{cursor:pointer}
+.bcard:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.bcard .cacts{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+.bcard .cact{flex:1;min-height:36px;border-radius:9px;font-size:12.5px;font-weight:700;border:1px solid var(--line-2);background:rgba(255,255,255,.04);color:var(--ink-2);padding:8px 10px;cursor:pointer}
+.bcard .cact.ext{color:var(--lime);border-color:rgba(119,240,82,.4);background:rgba(119,240,82,.08)}
+.bcard .cact.ext:hover{background:rgba(119,240,82,.16)}
+.bcard .cact.send{color:#0B0B0B;background:var(--lime);border-color:var(--lime)}
+.bcard .cact.send:hover{background:#89ff68}
+.exttag{display:inline-block;font-size:10px;font-weight:800;color:var(--lime);border:1px solid rgba(119,240,82,.4);border-radius:999px;padding:1px 6px;vertical-align:1px}
+.extlist{display:grid;gap:7px}
+.extrow{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border:1px solid var(--line-2);border-radius:10px;background:rgba(255,255,255,.03);font-size:12.5px}
+.extrow b{font-weight:800;color:#E9FFE0}
+.extrow span{color:var(--ink-2)}
+.extrow small{color:var(--dim);font-size:11px}
+.send-loading,.send-err{padding:18px 4px;text-align:center;font-size:13px;color:var(--muted)}
+.send-err{color:#FFC2BA}
+.send-link label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.send-link .urlrow{display:flex;gap:6px}
+.send-link .urlrow .in{flex:1;min-width:0;font-size:11.5px;font-family:var(--font-display)}
+.send-note{font-size:11.5px;color:var(--dim);line-height:1.6;margin-top:8px}
+.send-auth{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px solid rgba(119,240,82,.4);border-radius:10px;background:rgba(119,240,82,.08);font-size:12.5px}
+.send-auth b{font-size:11px;color:var(--lime);font-weight:800}
+.send-auth span{font-weight:700;color:#E9FFE0}
+.send-auth em{flex-basis:100%;font-style:normal;font-size:11.5px;color:#FFC2BA;font-weight:600;line-height:1.5}
+.send-auth.warn{border-color:rgba(255,122,107,.55);background:rgba(255,122,107,.08)}
+.send-auth.warn b{color:#FFC2BA}
+.send-auth.warn span{color:#FFD9D3}
+.send-mailbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:#0E110E;font-size:12.5px}
+.send-mailbox b{font-size:11px;color:var(--muted);font-weight:700}
+.send-mailbox .err{color:#FFB4A8;font-weight:600}
+.send-steps{margin:12px 0 0;padding-left:18px;display:grid;gap:6px;font-size:12px;color:var(--muted);line-height:1.6}
+.send-steps b{color:var(--ink);font-weight:700;margin-right:6px}
+.send-done{margin-top:12px;padding:10px 12px;border:1px solid rgba(119,240,82,.5);border-radius:10px;background:rgba(119,240,82,.1);color:#E9FFE0;font-size:12.5px;font-weight:700}
+.send-foot{flex-wrap:wrap}
+.send-foot .btn{flex:1 1 calc(50% - 4px)}
+.ext-cur{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ext-cur>div{padding:10px 11px;border:1px solid var(--line-2);border-radius:10px;background:#0E110E}
+.ext-cur span{display:block;font-size:10.5px;color:var(--dim);margin-bottom:3px}
+.ext-cur b{font-size:13px;font-weight:800}
+.ext-prev{margin-top:10px;padding:12px 12px 8px;border:1px solid rgba(119,240,82,.35);border-radius:12px;background:rgba(119,240,82,.06)}
+.ext-prev .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:12.5px}
+.ext-prev .row:last-of-type{border-bottom:0}
+.ext-prev .row span{color:var(--muted)}
+.ext-prev .row b{text-align:right;font-weight:700;color:var(--ink)}
+.ext-prev .row.total b{color:var(--lime);font-family:var(--font-display);font-weight:800}
+.ext-prev .lines{font-size:11px;color:var(--dim);padding-top:4px;line-height:1.6}
+@media(max-width:420px){.ext-cur{grid-template-columns:1fr}}
