@@ -7,7 +7,7 @@
   --line:#282E28; --line-2:#343C34;
   --ink:#F3F5F1; --ink-2:#D5DAD2; --muted:#98A094; --dim:#6E756C;
   --lime:#77F052; --lime-deep:#5EDB38; --lime-ink:#12260B;
-  --amber:#FFC65C; --red:#FF7A6B; --sky:#7CC7FF;
+  --amber:#FFC65C; --red:#FF7A6B; --sky:#7CC7FF; --pink:#FF7AC8;
   --radius:14px;
   --font-sans:"Noto Sans KR","Apple SD Gothic Neo","Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",system-ui,sans-serif;
   --font-display:"Archivo","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
@@ -577,6 +577,36 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .psheet.compact .kw{min-height:2.9mm}
 .psheet.compact .pfoot{margin-top:1.4mm;padding-top:0.9mm;font-size:6.1pt}
 .psheet.compact .envsrc{font-size:6pt;margin-top:0.4mm}
+/* ---- 고객 문의접수(inquiry) · 이메일 배지 · 메일 버튼 ---- */
+.stat-row{grid-template-columns:repeat(5,1fr)}
+.stat.inq b{color:var(--pink)}
+.pill.inquiry{background:rgba(255,122,200,.16);color:var(--pink);border:1px solid rgba(255,122,200,.5)}
+.chip.chip-inq{border-color:rgba(255,122,200,.45);color:#FFC9EC}
+.chip.chip-inq.on{border-color:var(--pink);background:rgba(255,122,200,.16);color:#FFF0FA}
+.chip.chip-inq.on .n{color:var(--pink)}
+.bcard.inq{border-color:rgba(255,122,200,.4);background:linear-gradient(180deg,rgba(255,122,200,.07),#121512)}
+.bcard.inq:hover{border-color:rgba(255,122,200,.7)}
+.bcard .inqnote{margin-top:10px;padding:9px 11px;border-left:3px solid var(--pink);border-radius:6px;background:rgba(255,122,200,.08);font-size:11.5px;line-height:1.55;color:#F2D7E8;font-weight:400}
+.bcard .inqnote b{color:var(--pink);font-weight:800}
+.mailrow{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.mailtag{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11px;font-weight:600;color:var(--dim);border:1px solid var(--line-2);border-radius:999px;padding:2px 8px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mailtag svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mailtag.ok{color:var(--lime);border-color:rgba(119,240,82,.35);background:rgba(119,240,82,.07)}
+.page-h .ph-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.inq-bar{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 12px;padding:12px 13px;border:1px solid rgba(255,122,200,.5);border-left:4px solid var(--pink);border-radius:10px;background:rgba(255,122,200,.09)}
+.inq-bar .inq-ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#20091A;font-family:var(--font-display);font-weight:900;display:grid;place-items:center;font-size:14px}
+.inq-bar .inq-tx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.inq-bar .inq-tx b{font-size:13.5px;font-weight:800;color:#FFE3F5;letter-spacing:-.01em}
+.inq-bar .inq-tx span{font-size:11.5px;line-height:1.6;color:var(--ink-2);font-weight:400}
+.inq-bar .inq-tx span b{font-size:11.5px;color:var(--pink)}
+@media (max-width:420px){
+  .stat-row{gap:5px}
+  .stat{padding:9px 3px}
+  .stat b{font-size:17px}
+  .stat span{font-size:9px;letter-spacing:-.02em}
+  .page-h{flex-wrap:wrap}
+  .page-h .ph-acts{width:100%;justify-content:flex-start}
+}
 
 /* ---- 인쇄 자체 ---- */
 @media print{

@@ -31,14 +31,17 @@
     permitExempt: false
   };
 
+  var INQUIRY_URL = 'https://geckodonia-official.github.io/hoteling/';
+
   var STATUS_META = {
+    inquiry:  { label: '문의접수', cls: 'inquiry' },
     reserved: { label: '예약', cls: 'reserved' },
     free:     { label: '무료입실', cls: 'free' },
     in:       { label: '입실 중', cls: 'stay' },
     due:      { label: '퇴실예정', cls: 'due' },
     done:     { label: '완료', cls: 'done' }
   };
-  var STATUS_ORDER = ['free', 'in', 'due', 'reserved', 'done'];
+  var STATUS_ORDER = ['inquiry', 'free', 'in', 'due', 'reserved', 'done'];
 
   var state = {
     user: null, localMode: false, store: null,
@@ -217,6 +220,7 @@
   }
   function statusOf(b) {
     if (b.closed) return 'done';
+    if (b.inquiry) return 'inquiry';
     var s = b.stay || {}; if (!s.checkinDate || !s.checkoutDate) return 'reserved';
     var t = todayStr();
     if (t < s.checkinDate) return 'reserved';
@@ -770,7 +774,7 @@
     if (!arr.length) { state.selectedId = ''; return; }
     var t = todayStr(), best = null, bestScore = -1;
     arr.forEach(function (b) {
-      var st = statusOf(b), sc = st === 'in' ? 5 : st === 'free' ? 4 : st === 'due' ? 3 : st === 'reserved' ? 2 : 1;
+      var st = statusOf(b), sc = st === 'inquiry' ? 6 : st === 'in' ? 5 : st === 'free' ? 4 : st === 'due' ? 3 : st === 'reserved' ? 2 : 1;
       if (sc > bestScore) { bestScore = sc; best = b; }
     });
     state.selectedId = best ? best.id : arr[0].id;
@@ -932,7 +936,7 @@
   }
 
   function sortBookings(arr) {
-    var prio = { in: 0, free: 1, due: 2, reserved: 3, done: 4 };
+    var prio = { inquiry: 0, in: 1, free: 2, due: 3, reserved: 4, done: 5 };
     return arr.slice().sort(function (a, b) {
       var pa = prio[statusOf(a)], pb = prio[statusOf(b)];
       if (pa !== pb) return pa - pb;
@@ -941,34 +945,56 @@
     });
   }
 
+  function inqAtText(b) {
+    var t = (b && (b.inquiryAt || b.createdAt)) || '';
+    var d = t ? new Date(t) : null;
+    if (!d || isNaN(d.getTime())) return '';
+    return pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  var MAIL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
+  function emailChipHTML(b) {
+    var em = (b && b.guardian && b.guardian.email) || '';
+    return em
+      ? '<span class="mailtag ok" title="' + esc(em) + '">' + MAIL_ICON + esc(em) + '</span>'
+      : '<span class="mailtag">' + MAIL_ICON + '이메일 미등록</span>';
+  }
+
   function cardHTML(b) {
     var sp = spOf(b), st = statusOf(b), meta = STATUS_META[st];
+    var isInq = st === 'inquiry';
     var days = careDays(b), prog = bookingProgress(b);
     var pct = prog.total ? Math.round(prog.done / prog.total * 100) : 0;
     var todayNote;
-    if (st === 'free') todayNote = '오늘 무료 입실';
+    if (isInq) todayNote = '고객 문의 · 확인 필요';
+    else if (st === 'free') todayNote = '오늘 무료 입실';
     else if (st === 'in') todayNote = '오늘 기록 ' + careProgress(b, todayStr()) + '/4칸';
     else if (st === 'due') todayNote = '오늘 퇴실';
     else if (st === 'done') todayNote = '완료 처리됨';
     else todayNote = '입실 ' + fmtSl(b.stay.checkinDate);
 
-    var h = '<button type="button" class="bcard" data-act="open" data-id="' + b.id + '">';
+    var h = '<button type="button" class="bcard' + (isInq ? ' inq' : '') + '" data-act="open" data-id="' + b.id + '">';
     h += '<div class="top"><span class="sp-tag" style="--c:' + sp.accent + '"><i></i>' + esc(sp.name) + '</span><span class="sp"></span><span class="pill ' + meta.cls + '">' + esc(meta.label) + '</span></div>';
     h += '<div class="nm">' + esc(b.pet.name || '이름 미입력') + ' <small>' + esc(b.guardian.name || '보호자 미입력') + '</small></div>';
+    h += '<div class="mailrow">' + emailChipHTML(b) + '</div>';
     h += '<dl class="meta">';
     h += '<div><dt>입실 → 퇴실</dt><dd>' + esc(fmtSlDow(b.stay.checkinDate)) + ' → ' + esc(fmtSlDow(b.stay.checkoutDate)) + '</dd></div>';
     h += '<div><dt>호텔링</dt><dd>' + (b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + billingDays(b) + '일분</dd></div>';
-    h += '<div><dt>선결제</dt><dd class="money">' + fmtWon(prepaidOf(b)) + '</dd></div>';
-    h += '<div><dt>오늘</dt><dd>' + esc(todayNote) + '</dd></div>';
+    h += '<div><dt>' + (isInq ? '예상 금액' : '선결제') + '</dt><dd class="money">' + fmtWon(prepaidOf(b)) + '</dd></div>';
+    h += '<div><dt>' + (isInq ? '접수' : '오늘') + '</dt><dd>' + (isInq ? esc(inqAtText(b) || '—') : esc(todayNote)) + '</dd></div>';
     h += '</dl>';
-    h += '<div class="prog"><div class="bar"><i style="width:' + pct + '%"></i></div><span>케어 기록 ' + prog.done + ' / ' + prog.total + '칸</span></div>';
-    h += '<div class="days">';
-    var t = todayStr();
-    days.forEach(function (d) {
-      var pr = careProgress(b, d.date);
-      h += '<span class="dchip' + (pr >= 4 ? ' ok' : '') + (d.date === t ? ' today' : '') + '">' + esc(fmtSl(d.date)) + '</span>';
-    });
-    h += '</div></button>';
+    if (isInq) {
+      h += '<div class="inqnote">고객이 온라인으로 제출한 문의입니다 · 계약서에서 확인 후 <b>예약 확정</b></div>';
+    } else {
+      h += '<div class="prog"><div class="bar"><i style="width:' + pct + '%"></i></div><span>케어 기록 ' + prog.done + ' / ' + prog.total + '칸</span></div>';
+      h += '<div class="days">';
+      var t = todayStr();
+      days.forEach(function (d) {
+        var pr = careProgress(b, d.date);
+        h += '<span class="dchip' + (pr >= 4 ? ' ok' : '') + (d.date === t ? ' today' : '') + '">' + esc(fmtSl(d.date)) + '</span>';
+      });
+      h += '</div>';
+    }
+    h += '</button>';
     return h;
   }
 
@@ -983,10 +1009,13 @@
       return true;
     });
 
-    var h = '<div class="page-h"><div><h2>파충류 호텔링</h2><p>3종 호텔링 위탁 돌봄 기록 · 자동 저장</p></div><span class="sp"></span><button type="button" class="btn btn-lime btn-sm" data-act="new">＋ 새 호텔링</button></div>';
+    var h = '<div class="page-h"><div><h2>파충류 호텔링</h2><p>3종 호텔링 위탁 돌봄 기록 · 자동 저장</p></div><span class="sp"></span><div class="ph-acts">' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="copyInqLink" title="고객에게 보낼 호텔링 문의 링크를 복사합니다">🔗 고객 문의 링크 복사</button>' +
+      '<button type="button" class="btn btn-lime btn-sm" data-act="new">＋ 새 호텔링</button></div></div>';
 
     var inCount = (cntSt.free || 0) + (cntSt.in || 0) + (cntSt.due || 0);
     h += '<div class="stat-row">' +
+      '<div class="stat inq"><b>' + (cntSt.inquiry || 0) + '</b><span>문의접수</span></div>' +
       '<div class="stat hot"><b>' + inCount + '</b><span>진행 중</span></div>' +
       '<div class="stat"><b style="color:var(--sky)">' + (cntSt.free || 0) + '</b><span>무료입실</span></div>' +
       '<div class="stat warn"><b>' + (cntSt.due || 0) + '</b><span>퇴실예정</span></div>' +
@@ -1001,8 +1030,8 @@
     h += '</div><div class="fchips">';
     h += '<button type="button" class="chip' + (state.stFilter === 'all' ? ' on' : '') + '" data-act="stfilter" data-id="all">상태 전체</button>';
     STATUS_ORDER.forEach(function (st) {
-      if (!cntSt[st] && state.stFilter !== st) return;
-      h += '<button type="button" class="chip' + (state.stFilter === st ? ' on' : '') + '" data-act="stfilter" data-id="' + st + '">' + esc(STATUS_META[st].label) + ' <span class="n">' + (cntSt[st] || 0) + '</span></button>';
+      if (st !== 'inquiry' && !cntSt[st] && state.stFilter !== st) return;
+      h += '<button type="button" class="chip' + (state.stFilter === st ? ' on' : '') + (st === 'inquiry' ? ' chip-inq' : '') + '" data-act="stfilter" data-id="' + st + '">' + esc(STATUS_META[st].label) + ' <span class="n">' + (cntSt[st] || 0) + '</span></button>';
     });
     h += '</div></div>';
 
@@ -1104,8 +1133,15 @@
     var h = '';
     h += '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · CONTRACT</div>' +
       '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>파충류 호텔링 위탁계약서 <em>· ' + esc(sp.name) + '</em></h2><span class="sp"></span>' +
-      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="contract">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="contract">🖨 계약서 인쇄 (A4)</button></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="contract">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="contract">🖨 계약서 인쇄 (A4)</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="sendMail" data-type="contract" title="보호자 이메일로 계약서 요약을 보냅니다">✉ 계약서 메일</button></div>' +
       '<p>보호자는 아래 개체를 맡기고, 수탁자는 합의한 기간과 방법에 따라 개체를 안전하게 돌봅니다.</p></div>';
+
+    if (b.inquiry) {
+      h += '<div class="inq-bar no-print"><span class="inq-ic">!</span><div class="inq-tx"><b>고객 문의 접수' + (inqAtText(b) ? ' · ' + esc(inqAtText(b)) : '') + '</b>' +
+        '<span>보호자가 온라인으로 제출한 내용이 01~04에 채워져 있습니다. 내용을 확인한 뒤 <b>예약 확정</b>을 누르면 상태가 자동으로 바뀌고 계약서·계획서·케어시트를 인쇄할 수 있습니다.</span></div>' +
+        '<button type="button" class="btn btn-lime btn-sm" data-act="confirmInquiry">✓ 예약 확정</button></div>';
+    }
 
     /* 01 */
     h += '<section class="card" id="c01"><div class="sec-h"><span class="no">01</span><h3>계약 당사자와 위탁 개체</h3><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm no-print" data-act="resetHost">센터 기본값</button></div>';
@@ -1116,6 +1152,7 @@
     h += '<div class="fld span2"><label>위탁업 허가</label><div class="inrow">' + ti('contract.host.permitNo', '발급 전 / 입력 가능') + boolBtn('contract.host.permitExempt', '허가 대상 외') + '</div></div>';
     h += fld('보호자 성명', ti('guardian.name', '보호자 성명', { auto: true }));
     h += fld('휴대전화', ti('guardian.phone', '010-0000-0000', { mode: 'tel', auto: true }));
+    h += fld('보호자 이메일', ti('guardian.email', 'example@email.com', { mode: 'email', auto: true }), 'span2', '계약서 사본 · 돌봄 피드백 수신');
     h += '<div class="fld"><label>종 / 품종</label><div class="inrow">' + speciesSelect(b) + ti('pet.breed', '품종 (예: Hypo Zero)') + '</div></div>';
     h += '<div class="fld"><label>이름 / 나이</label><div class="inrow">' + ti('pet.name', '개체 이름', { auto: true }) + ti('pet.age', '나이', { mode: 'numeric' }) +
       '<select class="in" data-b="pet.ageUnit" style="flex:0 0 86px" aria-label="나이 단위">' + sp.ageUnits.map(function (u) { return '<option' + (sval('pet.ageUnit') === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div></div>';
@@ -1341,7 +1378,8 @@
     h += '<div class="doc-head"><div class="eyebrow">GECKODONIA HOTELING · DAILY CARE</div>' +
       '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>일일 케어시트 <em>· ' + esc(sp.name) + '</em></h2><span class="sp"></span>' +
       '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="care">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="care">🖨 선택일 인쇄</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="careall">🖨 전체 ' + days.length + '장 묶음</button></div>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="careall">🖨 전체 ' + days.length + '장 묶음</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="sendMail" data-type="feedback" title="선택한 날짜의 돌봄 기록을 보호자 이메일로 보냅니다">✉ 돌봄 피드백 메일</button></div>' +
       '<p>입실일부터 퇴실일까지 날짜별로 기록합니다 · 입력하면 자동 저장됩니다.</p></div>';
 
     h += '<div class="daytabs">';
@@ -1668,6 +1706,69 @@
     toast('삭제했습니다');
   }
 
+  function confirmInquiry(b) {
+    if (!b || !b.inquiry) return;
+    b.inquiry = false;
+    b.confirmedAt = new Date().toISOString();
+    b.confirmedBy = (state.user && state.user.name) || '';
+    /* 계획서 '입실 확인' 칸에 계약서 04의 고객 입력값을 미리 옮겨 둔다 (비어 있을 때만) */
+    try {
+      var in4 = (b.contract && b.contract.intake) || {};
+      if (!b.plan) b.plan = {};
+      if (!b.plan.checkin) b.plan.checkin = {};
+      var pc = b.plan.checkin;
+      if (!pc.lastMealDate && in4.lastMealDate) pc.lastMealDate = in4.lastMealDate;
+      if (!pc.lastPoopDate && in4.lastPoopDate) pc.lastPoopDate = in4.lastPoopDate;
+      if (!pc.look && b.pet && b.pet.notes) pc.look = b.pet.notes;
+      if (!pc.bring && in4.bring) pc.bring = in4.bring;
+      if (!pc.diet) pc.diet = (b.species === 'bearded' && in4.food) || (b.species === 'leopard' && in4.foodKind) || (b.species === 'crested' && in4.formulaName) || '';
+    } catch (e) {}
+    b.updatedAt = new Date().toISOString(); markPending(b.id);
+    writeStoreNow(); scheduleServerSave();
+    toast('예약을 확정했습니다 · 상태가 자동으로 바뀝니다', 'ok');
+    renderAll();
+  }
+
+  function copyInqLink() {
+    var url = INQUIRY_URL;
+    function done() { toast('고객 문의 링크를 복사했습니다', 'ok'); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, url.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else toast('링크: ' + url, 'err');
+      } catch (e) { toast('링크: ' + url, 'err'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(fallback);
+    else fallback();
+  }
+
+  function sendHotelMail(b, type) {
+    if (!b) return;
+    if (!syncOn()) { toast('크루 로그인 후 메일을 보낼 수 있습니다', 'err'); return; }
+    if (state.mailBusy) return;
+    var email = String((b.guardian && b.guardian.email) || '').trim();
+    var label = type === 'feedback' ? '돌봄 피드백 메일' : '계약서 요약 메일';
+    if (!email) { toast('계약서 01에 보호자 이메일을 먼저 입력해 주세요', 'err'); return; }
+    var date = type === 'feedback' ? (state.careDate || '') : '';
+    var msg = '보호자 ' + email + ' 님께 ' + label + '을(를) 보낼까요?' + (type === 'feedback' && date ? '\n\n기록일: ' + date : '') + '\n\n보내기 전에 현재 입력 내용을 시트에 저장합니다.';
+    if (!confirm(msg)) return;
+    state.mailBusy = true;
+    if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = null; }
+    b.updatedAt = new Date().toISOString(); markPending(b.id); writeStoreNow();
+    flushPending(true).then(function () {
+      return apiPost({ action: 'hoteling_send_mail', token: getToken(), id: b.id, type: type === 'feedback' ? 'feedback' : 'contract', date: date });
+    }).then(function (res) {
+      state.mailBusy = false;
+      if (res && res.ok === true) { toast(label + '을(를) ' + (res.to || email) + '(으)로 보냈습니다', 'ok'); return; }
+      if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) { handleAuthLost(res.error); }
+      toast((res && res.error) ? res.error : '메일을 보내지 못했습니다', 'err');
+    }).catch(function () { state.mailBusy = false; toast('메일을 보내지 못했습니다', 'err'); });
+  }
+
   function onAct(el) {
     var act = el.dataset.act; var b = cur();
     if (act === 'new') { openSheet(); return; }
@@ -1722,6 +1823,9 @@
     if (act === 'envsp') { state.envSpecies = el.dataset.id; saveUI(); renderEnv(); updatePrintBar(); return; }
     if (act === 'spfilter') { state.spFilter = el.dataset.id; saveUI(); renderList(); return; }
     if (act === 'stfilter') { state.stFilter = el.dataset.id; saveUI(); renderList(); return; }
+    if (act === 'confirmInquiry') { confirmInquiry(b); return; }
+    if (act === 'copyInqLink') { copyInqLink(); return; }
+    if (act === 'sendMail') { sendHotelMail(b, el.dataset.type); return; }
     if (act === 'export') { exportJSON(); return; }
     if (act === 'import') { var f = $('importFile'); if (f) { f.value = ''; f.click(); } return; }
   }
