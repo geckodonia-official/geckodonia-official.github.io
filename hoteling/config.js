@@ -30,6 +30,12 @@
 (function () {
   'use strict';
 
+  /* 홍보 영상 드롭인 슬롯 (Google Flow MP4)
+     - hoteling/assets/hoteling-promo.mp4 파일을 올린 뒤 아래 경로를 'assets/hoteling-promo.mp4' 로 적으면
+       /hoteling/ 상단 쇼케이스가 캐러셀 대신 <video autoplay muted loop playsinline> 로 자동 전환됩니다.
+     - 비워 두면(index.html 기준 상대경로 'assets/hoteling-promo.mp4') 영상 파일을 전혀 요청하지 않아 404·콘솔 에러가 없습니다. */
+  var PROMO_VIDEO = '';                         /* 예: 'assets/hoteling-promo.mp4' */
+
   /* 통신판매업 신고번호 — 예: '제 2026-서울강남-00000 호' (확보 즉시 이 한 줄만 채우면 됨) */
   var MAIL_ORDER_NO = '';
 
@@ -64,6 +70,7 @@
   }
 
   window.HOTEL_CONFIG = {
+    PROMO_VIDEO: PROMO_VIDEO,
     MAIL_ORDER_NO: MAIL_ORDER_NO,
     BIZ: BIZ,
     PAYMENT: PAYMENT,

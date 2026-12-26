@@ -267,6 +267,229 @@
   .rate-notes a:hover{border-color:var(--lime-deep)}
   @media (max-width:760px){ .rate-grid{grid-template-columns:1fr} .rate-card ul{grid-template-columns:1fr} }
 
+  /* ---------- 호텔링 장점 자동재생 쇼케이스 (5슬라이드 · 크로스페이드 + Ken Burns) ---------- */
+  .promo{background:var(--paper);padding:clamp(20px,3.4vw,36px) 0 0}
+  .promo-show{position:relative;height:364px;overflow:hidden;border-radius:16px;background:#0f1110;color:#fff;isolation:isolate}
+  .promo-show::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:52px 52px;-webkit-mask-image:radial-gradient(120% 100% at 85% 0%,#000 0%,transparent 68%);mask-image:radial-gradient(120% 100% at 85% 0%,#000 0%,transparent 68%);z-index:0}
+  .promo-track{position:absolute;inset:0;z-index:1}
+  .promo-slide{position:absolute;inset:0;padding:clamp(18px,2.8vw,30px) 60px 46px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:16px 28px;align-items:center;opacity:0;visibility:hidden;transition:opacity .85s ease,visibility 0s linear .85s}
+  .promo-slide.is-active{opacity:1;visibility:visible;transition:opacity .85s ease,visibility 0s;z-index:2;animation:promoZoom 7.6s ease-out forwards}
+  @keyframes promoZoom{from{transform:scale(1)}to{transform:scale(1.05)}}
+  .ps-copy{position:relative;min-width:0}
+  .ps-no{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--lime);margin-bottom:9px}
+  .ps-no::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);flex:none}
+  .promo-slide h3{font-size:clamp(22px,3.3vw,33px);line-height:1.24;color:#fff;letter-spacing:-.03em;word-break:keep-all;margin-bottom:9px}
+  .promo-slide h3 em{font-style:normal;color:var(--lime)}
+  .promo-slide p{font-size:clamp(12px,1.5vw,14.5px);font-weight:300;line-height:1.75;color:rgba(255,255,255,.76);word-break:keep-all}
+  .promo-slide p b{color:#fff;font-weight:700}
+  .ps-vis{position:relative;min-width:0}
+
+  .ps-vis-ticket{background:#161916;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .tk-top{display:flex;align-items:baseline;gap:8px;border-bottom:1px dashed rgba(255,255,255,.2);padding-bottom:8px;margin-bottom:8px}
+  .tk-top span{font-family:var(--font-display);font-size:34px;font-weight:900;color:var(--lime);letter-spacing:-.02em;line-height:1}
+  .tk-top small{font-size:11px;color:rgba(255,255,255,.6);font-weight:500}
+  .tk-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;padding:4px 0;color:rgba(255,255,255,.62)}
+  .tk-row b{color:#fff;font-weight:700;white-space:nowrap}
+
+  .ps-vis-cards{height:100%;min-height:180px}
+  .ps-vis-cards img{position:absolute;width:78%;height:auto;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);object-fit:cover}
+  .ps-vis-cards img:nth-child(1){top:50%;left:0;transform:translateY(-58%) rotate(-4deg);z-index:1}
+  .ps-vis-cards img:nth-child(2){top:50%;right:0;transform:translateY(-42%) rotate(4deg);z-index:2}
+
+  .ps-vis-sheet{background:#161916;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 15px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .sh-hd{display:flex;align-items:center;gap:7px;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.16em;color:var(--lime);margin-bottom:8px}
+  .sh-hd i{width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  .sh-line{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.09);font-size:12px}
+  .sh-line b{flex:0 0 62px;color:#fff;font-weight:800}
+  .sh-line span{flex:1;min-width:0;color:rgba(255,255,255,.62);font-weight:400}
+  .sh-line i{font-style:normal;color:var(--lime);font-weight:800}
+
+  .ps-vis-lock{background:#161916;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 15px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .lk-url{display:flex;align-items:center;gap:8px;background:#0b0d0b;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:rgba(255,255,255,.72);margin-bottom:9px;white-space:nowrap;overflow:hidden}
+  .lk-url span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .lk-url i{font-style:normal}
+  .lk-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;color:rgba(255,255,255,.62)}
+  .lk-row b{color:var(--lime);font-weight:800;letter-spacing:.1em}
+
+  .ps-vis-chat{display:flex;flex-direction:column;gap:7px}
+  .ps-vis-chat .ch-bot,.ps-vis-chat .ch-user{font-size:12.5px;line-height:1.45;padding:9px 13px;border-radius:14px;max-width:88%;font-weight:600}
+  .ps-vis-chat .ch-bot{background:#191c19;border:1px solid rgba(255,255,255,.12);color:#f1f4ef;align-self:flex-start;border-top-left-radius:4px}
+  .ps-vis-chat .ch-user{background:var(--lime);color:#0b1209;align-self:flex-end;border-top-right-radius:4px}
+
+  .promo-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(15,17,16,.55);color:#fff;font-family:var(--font-display);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent}
+  .promo-nav:hover{border-color:var(--lime);color:var(--lime)}
+  .promo-prev{left:12px}
+  .promo-next{right:12px}
+  .promo-foot{position:absolute;left:60px;right:60px;bottom:16px;z-index:5;display:flex;align-items:center;gap:14px}
+  .promo-dots{display:flex;gap:6px}
+  .promo-dots button{width:18px;height:8px;border-radius:99px;border:0;padding:0;background:rgba(255,255,255,.24);cursor:pointer;transition:width .3s ease,background .3s ease;-webkit-tap-highlight-color:transparent}
+  .promo-dots button.is-on{width:34px;background:var(--lime)}
+  .promo-bar{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .promo-bar i{display:block;height:100%;width:0;background:var(--lime);border-radius:99px}
+  .promo-bar i.run{animation:promoBar 3.8s linear forwards}
+  @keyframes promoBar{from{width:0}to{width:100%}}
+  .promo-show.is-paused .promo-bar i{animation-play-state:paused}
+  .promo-show.is-paused .promo-slide.is-active{animation-play-state:paused}
+  .promo-video{position:absolute;inset:0;z-index:4;background:#0f1110}
+  .promo-video video{width:100%;height:100%;object-fit:cover;display:block}
+  @media (max-width:760px){
+    .promo-show{height:392px}
+    .promo-slide{grid-template-columns:1fr;align-content:start;gap:10px;padding:18px 18px 46px}
+    .promo-slide h3{font-size:23px;margin-bottom:6px}
+    .promo-slide p{font-size:12.5px;line-height:1.68}
+    .ps-vis-cards{height:152px;min-height:152px;margin-top:2px}
+    .ps-vis-cards img{width:62%}
+    .ps-vis-ticket,.ps-vis-sheet,.ps-vis-lock{padding:11px 13px}
+    .tk-top span{font-size:28px}
+    .promo-nav{top:auto;bottom:10px;transform:none;width:32px;height:32px;font-size:18px}
+    .promo-prev{left:auto;right:50px}
+    .promo-next{right:10px}
+    .promo-foot{left:18px;right:88px;bottom:15px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .promo-slide.is-active{animation:none !important;transform:none !important}
+    .promo-bar i.run{animation:none !important;width:100%}
+  }
+  /* ---------- AI 도우미 진입 배너 & 대화형 신청 ---------- */
+  .entry{background:var(--paper);padding:clamp(20px,3.4vw,36px) 0 0}
+  .entry-card{position:relative;overflow:hidden;background:#0f1110;color:#fff;border-radius:16px;padding:clamp(20px,3.4vw,34px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px 28px;align-items:center}
+  .entry-card::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(110% 100% at 100% 0%,#000 0%,transparent 72%);mask-image:radial-gradient(110% 100% at 100% 0%,#000 0%,transparent 72%)}
+  .entry-copy,.entry-actions{position:relative;z-index:1;min-width:0}
+  .entry-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.2em;color:var(--lime);text-transform:uppercase;margin-bottom:10px}
+  .entry-eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  .entry-card h2{font-size:clamp(21px,3.4vw,28px);color:#fff;line-height:1.28;margin-bottom:8px;word-break:keep-all}
+  .entry-card h2 em{font-style:normal;color:var(--lime)}
+  .entry-card p{font-size:13px;font-weight:300;line-height:1.75;color:rgba(255,255,255,.74);word-break:keep-all}
+  .entry-actions{display:flex;flex-direction:column;gap:9px}
+  .entry-ai{font-family:inherit;display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:14px 20px;border-radius:999px;border:1.5px solid var(--black);background:var(--lime);color:var(--black);font-size:15.5px;font-weight:800;letter-spacing:-.02em;cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent;text-align:left}
+  .entry-ai:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 rgba(0,0,0,.55)}
+  .entry-ai:active{transform:translate(1px,1px);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+  .entry-ai .t{flex:1;min-width:0}
+  .entry-ai .ar{font-family:var(--font-display);font-weight:800}
+  .entry-ai .ai-ico{font-size:18px;line-height:1}
+  .entry-form{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:999px;border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .entry-form:hover{border-color:var(--lime);color:var(--lime)}
+  .entry-ai.is-active{box-shadow:0 0 0 2px #fff,4px 4px 0 rgba(0,0,0,.55)}
+  .entry-form.is-active{background:#fff;color:var(--black);border-color:#fff}
+
+  .ai-section{background:var(--paper);padding:clamp(22px,4vw,34px) 0 clamp(48px,7vw,84px);scroll-margin-top:96px}
+  .ai-card{max-width:780px;margin:0 auto;background:#0f1110;color:#fff;border:1.5px solid var(--black);border-radius:16px;box-shadow:8px 8px 0 var(--black);overflow:hidden}
+  .ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .ai-id{display:flex;align-items:center;gap:10px;min-width:0}
+  .ai-orb{flex:none;width:38px;height:38px;border-radius:50%;background:var(--lime);display:grid;place-items:center;font-size:18px}
+  .ai-id b{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.02em}
+  .ai-id .step{display:block;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--lime);margin-top:1px}
+  .ai-hbtns{display:flex;gap:6px;flex:none}
+  .ai-hbtn{font-family:inherit;min-height:38px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:transparent;color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .ai-hbtn:hover{border-color:var(--lime);color:var(--lime)}
+  .ai-hbtn:disabled{opacity:.35;cursor:default}
+  .ai-progress{display:flex;gap:5px;padding:12px 16px 0}
+  .ai-progress i{flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .2s ease}
+  .ai-progress i.on{background:var(--lime)}
+  .ai-log{padding:16px 16px 6px;display:flex;flex-direction:column;gap:11px}
+  .ai-row{display:flex;gap:8px;align-items:flex-start}
+  .ai-row.user{justify-content:flex-end}
+  .ai-av{flex:none;width:28px;height:28px;border-radius:50%;background:var(--lime);display:grid;place-items:center;font-size:14px;margin-top:1px}
+  .ai-bubble{max-width:86%;padding:11px 14px;border-radius:15px;font-size:14px;line-height:1.68;word-break:keep-all;letter-spacing:-.01em}
+  .ai-row.bot .ai-bubble{background:#191c19;border:1px solid rgba(255,255,255,.1);color:#f1f4ef;border-top-left-radius:4px}
+  .ai-row.user .ai-bubble{background:var(--lime);color:#0b1209;font-weight:600;border-top-right-radius:4px}
+  .ai-bubble code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 5px;color:var(--lime)}
+  .ai-bubble b{font-weight:800;color:#fff}
+  .ai-edit{font-family:inherit;font-size:11px;font-weight:700;border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;padding:2px 4px;text-decoration:underline;white-space:nowrap}
+  .ai-edit:hover{opacity:1}
+
+  .ai-composer{padding:12px 16px 18px;border-top:1px solid rgba(255,255,255,.1)}
+  .ai-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .ai-chip{font-family:inherit;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:10px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:#161916;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left;line-height:1.3}
+  .ai-chip:hover{border-color:var(--lime)}
+  .ai-chip.is-on{border-color:var(--lime);background:rgba(119,240,82,.14);color:var(--lime)}
+  .ai-chip .sp-dot{width:8px;height:8px;border-radius:50%;background:var(--c,#fff);flex:none}
+  .ai-chip .fee{font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:-.01em;background:var(--lime);color:#0b1209;border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .ai-inrow{display:flex;gap:8px;align-items:center;margin-top:9px}
+  .ai-inrow:first-child{margin-top:0}
+  .ai-composer input.ai-input{flex:1;min-width:0;width:auto;display:block;min-height:50px;border-radius:999px;border:1.5px solid rgba(255,255,255,.24);background:#161916;color:#fff;padding:12px 18px;font-family:inherit;font-size:15px;line-height:1.4;-webkit-appearance:none;appearance:none}
+  .ai-composer input.ai-input::placeholder{color:rgba(255,255,255,.36)}
+  .ai-composer input.ai-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(119,240,82,.2)}
+  .ai-send{font-family:inherit;flex:none;min-height:50px;padding:12px 20px;border-radius:999px;border:1.5px solid var(--black);background:var(--lime);color:var(--black);font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .ai-send2{font-family:inherit;flex:none;min-height:46px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:transparent;color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ai-send2:hover{border-color:var(--lime);color:var(--lime)}
+  .ai-hint{margin-top:8px;font-size:11.5px;font-weight:300;color:rgba(255,255,255,.52);line-height:1.6;word-break:keep-all}
+  .ai-hint code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 4px;color:var(--lime)}
+  .ai-msg{margin-top:8px;font-size:12.5px;font-weight:600;color:#ff9c8f;line-height:1.55;word-break:keep-all}
+  .ai-lbl{margin:12px 0 7px;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:.02em}
+  .ai-dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ai-dfield{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.72);min-width:0}
+  .ai-dfield small{font-weight:400;color:rgba(255,255,255,.44)}
+  .ai-composer input.ai-date{display:block;width:100%;min-height:48px;border-radius:10px;border:1.5px solid rgba(255,255,255,.24);background:#fff;color:var(--ink);padding:0 12px;font-family:inherit;font-size:14.5px;font-weight:600}
+  .ai-composer input.ai-date:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(119,240,82,.2)}
+
+  .ai-calc{margin-top:12px;border-radius:12px;background:#F7F8F5;color:var(--ink);padding:12px 14px;border:1.5px solid var(--black)}
+  .ai-calc .c-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2.5px 0;font-size:12.5px;line-height:1.5}
+  .ai-calc .c-row .k{color:var(--gray-600);font-weight:600;flex:none}
+  .ai-calc .c-row .v{font-weight:700;text-align:right}
+  .ai-calc .c-row .v small{display:block;font-weight:400;font-size:11px;color:var(--gray-600)}
+  .ai-calc .c-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:7px;padding-top:8px;border-top:1px dashed #C7C7C2;font-size:13px;font-weight:700}
+  .ai-calc .c-total b{font-family:var(--font-display);font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .ai-calc .c-warn{font-size:12.5px;font-weight:600;color:var(--error);line-height:1.55}
+  .ai-calc .c-note{margin-top:6px;font-size:10.5px;font-weight:400;color:var(--gray-600);line-height:1.55}
+  .btn-primary.ai-next{margin-top:14px;width:100%}
+  @media (min-width:761px){ .btn-primary.ai-next{width:auto;min-width:240px} }
+
+  .ai-sum{margin:2px 0 0;background:#fff;color:var(--ink);border:1.5px solid var(--black);border-radius:12px;overflow:hidden}
+  .ai-sum .s-row{display:flex;gap:10px;align-items:baseline;padding:10px 13px;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+  .ai-sum .s-row:first-child{border-top:0}
+  .ai-sum .s-row .k{flex:0 0 64px;font-size:11.5px;font-weight:700;color:var(--gray-600)}
+  .ai-sum .s-row .v{flex:1;min-width:0;font-weight:600;word-break:break-word}
+  .ai-sum .s-row .v small{display:block;font-weight:400;font-size:11.5px;color:var(--gray-600);margin-top:1px}
+  .ai-sum .s-row .ai-edit{color:var(--gray-600);flex:none}
+  .ai-sum .s-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 13px;border-top:1.5px solid var(--black);background:#FAFFF8;font-size:13px;font-weight:700}
+  .ai-sum .s-total b{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-.01em}
+  .ai-sum .s-refund{padding:11px 13px;border-top:1px solid var(--line);background:var(--paper-soft);font-size:11.5px;font-weight:400;line-height:1.7;color:var(--gray-900);word-break:keep-all}
+  .ai-sum .s-refund .ttl{display:block;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:2px}
+  .ai-sum .s-refund b{font-weight:800}
+  .ai-sum .s-refund a{font-weight:700;border-bottom:1px solid var(--black)}
+
+  .ai-agree{background:#F7F8F5;color:var(--ink);border:1px solid #D8D8D4;border-radius:12px;padding:12px 14px}
+  .ai-agree-row{display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.65;color:var(--gray-900);cursor:pointer;word-break:keep-all}
+  .ai-agree-row input{flex:none;width:19px;height:19px;margin:2px 0 0;-webkit-appearance:none;appearance:none;border:1.5px solid #B4B4B0;border-radius:3px;background:#fff;position:relative;cursor:pointer}
+  .ai-agree-row input:checked{background:var(--black);border-color:var(--black)}
+  .ai-agree-row input:checked::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid var(--lime);border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .ai-agree-more{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:10.5px;line-height:1.65;color:var(--gray-600);font-weight:400;word-break:keep-all}
+  .ai-agree-row b{font-weight:800}
+
+  /* AI 접수 완료 — 전용 링크 안내 + 테스트 결제 박스 */
+  .ai-extra{margin-top:18px}
+  .ai-share{padding:13px 15px;border:1px dashed #C8C8C4;border-radius:10px;background:var(--paper-soft);font-size:12.5px;line-height:1.75;color:var(--gray-900);word-break:keep-all;text-align:left}
+  .ai-share b{font-weight:800;color:var(--ink)}
+  .ai-share .ai-open-btn{margin-top:12px;padding:13px 22px;min-height:48px;font-size:14px}
+  .paytest{margin-top:12px;border:1.5px solid var(--black);border-radius:10px;background:#fff;padding:13px 14px;box-shadow:3px 3px 0 var(--black);text-align:left}
+  .paytest-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .paytest-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.1em;line-height:1.2;background:var(--black);color:var(--lime);border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .paytest-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime)}
+  .paytest-hd .paytest-title{font-size:13px;font-weight:800;letter-spacing:-.02em}
+  .paytest-desc{margin-top:7px;font-size:11.5px;line-height:1.7;color:var(--gray-600);word-break:keep-all}
+  .paytest-desc b{color:var(--ink);font-weight:800}
+  .paytest-cta{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:10px}
+  .paytest-btn{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:12px 20px;border-radius:999px;border:1.5px solid var(--black);background:var(--lime);color:var(--black);font-size:13.5px;font-weight:800;letter-spacing:-.01em;cursor:pointer;box-shadow:2px 2px 0 var(--black);-webkit-tap-highlight-color:transparent}
+  .paytest-btn:hover{filter:brightness(.97)}
+  .paytest-btn:disabled{opacity:.55;cursor:default;filter:none}
+  .paytest-amt{font-size:12px;color:var(--gray-600);font-weight:500}
+  .paytest-amt b{font-family:var(--font-display);font-weight:800;font-size:14px;color:var(--ink)}
+  .paytest-err{margin-top:8px;font-size:12px;font-weight:600;color:var(--error);line-height:1.55;word-break:keep-all}
+
+  @media (max-width:760px){
+    .entry-card{grid-template-columns:1fr}
+    .entry-ai{font-size:14.5px;padding:13px 16px}
+    .ai-card{box-shadow:5px 5px 0 var(--black)}
+    .ai-log{padding:14px 12px 4px}
+    .ai-composer{padding:12px 12px 16px}
+    .ai-bubble{max-width:90%}
+    .ai-dgrid{grid-template-columns:1fr 1fr;gap:8px}
+    .ai-hbtns .ai-hbtn{padding:7px 10px}
+    .ai-send{padding:12px 16px}
+    .paytest-btn{width:100%}
+  }
+
   /* ---------- footer ---------- */
   .site-foot{background:var(--black);color:rgba(255,255,255,0.62);padding:40px 0 34px}
   .biz-info{margin-top:24px;padding-top:16px;border-top:1px solid #232323;font-size:11.5px;line-height:1.85;color:rgba(255,255,255,0.58);letter-spacing:.01em}
@@ -316,6 +539,317 @@
     .form-card{padding:20px 16px}
   }
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important;scroll-behavior:auto !important} }
+  /* ==================================================================
+     BLACK & CHIC — 하이엔드 다크 스킨 (2026-12-26 디자인 톤 지시 반영)
+     · 배경 #080909 ~ #101211 · 카드 서피스 #131514 · 1px 헤어라인 rgba(255,255,255,.09~.16)
+     · 텍스트 #F4F4F0 / 보조 #8E9390 · 라임 #77F052 는 CTA·활성 도트·핵심 배지에만 절제해 사용
+     ================================================================== */
+  :root{
+    --black:#080909; --black-soft:#131514; --ink:#F4F4F0;
+    --gray-900:#D4D6D2; --gray-600:#8E9390; --gray-400:#666B68;
+    --line:rgba(255,255,255,.09); --line-dark:rgba(255,255,255,.12);
+    --paper:#080909; --paper-soft:#131514;
+    --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.16);
+    --error:#FF8C7C;
+  }
+  html{background:#080909}
+  body{background:#080909;color:var(--ink)}
+
+  /* header — 다크 글래스 */
+  .site-head{background:rgba(8,9,9,.82);backdrop-filter:saturate(140%) blur(16px);-webkit-backdrop-filter:saturate(140%) blur(16px);border-bottom:1px solid var(--hair)}
+  .brand .gk{filter:invert(1) brightness(1.04)}
+  .brand .divider{background:var(--hair-2)}
+  .brand .in{color:#8E9390}
+  .brand .in b{color:#9FB096}
+  .head-link{color:#8E9390}
+  .head-link:hover{color:#F4F4F0}
+  .head-link span{color:#77F052}
+  .head-call{background:transparent;border:1px solid var(--hair-2);color:#F4F4F0;font-weight:500}
+  .head-call:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.3)}
+
+  /* hero */
+  .hero{background:radial-gradient(120% 100% at 82% 0%,#151815 0%,#0B0C0C 52%,#080909 100%)}
+  .hero-eyebrow{color:#77F052;letter-spacing:.3em;font-weight:700}
+  .hero h1{font-weight:800;letter-spacing:-.04em}
+  .hero h1 em{color:#77F052}
+  .hero .slogan{color:#F4F4F0}
+  .hero .lead{color:rgba(244,244,240,.64)}
+  .hero-facts{border-top-color:var(--hair)}
+  .hero-facts li{border-bottom-color:var(--hair)}
+  .hero-facts .n{color:#8E9390}
+  .hero-facts b{color:#F4F4F0;font-weight:600}
+  .hero-facts .d{color:#8E9390}
+
+  /* rates */
+  .rates{background:#080909}
+  .rates-eyebrow{color:#8E9390;letter-spacing:.22em}
+  .rates-eyebrow::before{background:#77F052}
+  .rates-head h2{font-weight:700;letter-spacing:-.04em}
+  .rates-sub{color:#8E9390}
+  .rate-grid{gap:14px}
+  .rate-card{border:1px solid var(--hair);border-radius:18px;background:#101211;padding:22px 20px 18px}
+  .rate-card h3{font-weight:700;letter-spacing:-.03em}
+  .rate-card i{color:#8E9390}
+  .rate-card li{color:#C4C7C2;font-weight:300}
+  .rate-card li::before{background:#77F052;opacity:.75}
+  .rate-card .rate-price{border-top:1px dashed rgba(255,255,255,.14)}
+  .rate-card .rate-price b{font-weight:700}
+  .rate-card .rate-price small{color:#8E9390}
+  .rate-table{border:1px solid var(--hair);border-collapse:separate;border-spacing:0;border-radius:16px;overflow:hidden}
+  .rate-table th,.rate-table td{border-top:1px solid var(--hair);padding:13px 16px}
+  .rate-table td{border-top:0}
+  .rate-table thead th{background:#101211;color:#8E9390;font-weight:600;letter-spacing:.1em;font-size:10.5px;border-top:0;border-bottom:1px solid var(--hair)}
+  .rate-table td{color:#D4D6D2}
+  .rate-table td.p{font-weight:700;color:#F4F4F0}
+  .rate-notes li{color:#C4C7C2;font-weight:300}
+  .rate-notes li::before{background:#77F052;opacity:.75}
+  .rate-notes b{color:#F4F4F0;font-weight:600}
+  .rate-notes a{border-bottom:1px solid rgba(244,244,240,.28)}
+  .rate-notes a:hover{border-color:#77F052;color:#F4F4F0}
+
+  /* direct form — 다크 서피스 */
+  .form-section{background:#080909}
+  .form-card{background:#101211;border:1px solid var(--hair);border-radius:24px;box-shadow:none;padding:clamp(22px,4.4vw,46px)}
+  .form-head{border-bottom:1px solid var(--hair)}
+  .form-head h2{font-weight:700;letter-spacing:-.04em}
+  .form-head .sub{color:#8E9390}
+  .form-head .reqnote b{color:#77F052}
+  .sec{border-top:1px solid var(--hair)}
+  .sec-h .no{color:#8E9390;border:1px solid var(--hair-2);background:rgba(255,255,255,.03);font-weight:700;letter-spacing:.12em}
+  .sec-h h3{font-weight:700;letter-spacing:-.03em}
+  .sec-h .opt-note,.sec-lead{color:#8E9390}
+  .field-label{color:#EDEDE9;font-weight:600}
+  .req{color:#77F052}
+  .opt{color:#8E9390;border:1px solid var(--hair)}
+  .hint{color:#8E9390}
+  input[type="text"],input[type="tel"],input[type="email"],input[type="date"],input[type="number"],textarea{
+    background:#0B0D0C;color:#F4F4F0;border:1px solid var(--hair-2);border-radius:12px;color-scheme:dark;
+  }
+  .form-card select{background:#0B0D0C !important;border:1px solid var(--hair-2) !important;color:#F4F4F0 !important;border-radius:12px !important;color-scheme:dark}
+  input::placeholder,textarea::placeholder{color:#666B68}
+  input:hover,textarea:hover{border-color:rgba(255,255,255,.26)}
+  input:focus,textarea:focus{border-color:rgba(119,240,82,.6);box-shadow:0 0 0 3px rgba(119,240,82,.12)}
+  input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--error);box-shadow:0 0 0 3px rgba(255,140,124,.12)}
+  .sp-card{border:1px solid var(--hair);border-radius:16px;background:#0C0E0D}
+  .sp-card:hover{border-color:rgba(255,255,255,.24);transform:none}
+  .sp-card b{font-weight:700}
+  .sp-card i,.sp-card em{color:#8E9390}
+  .sp-card .ck{border:1px solid var(--hair-2);color:transparent}
+  .sp-card:has(input:checked){border-color:rgba(119,240,82,.55);box-shadow:0 0 0 1px rgba(119,240,82,.3);background:rgba(119,240,82,.045)}
+  .sp-card input:checked ~ .ck{background:#77F052;border-color:#77F052;color:#080909}
+  .chip label{color:#D4D6D2;background:transparent;border:1px solid var(--hair-2)}
+  .chip label::before{background:#5B615D}
+  .chip label:hover{border-color:rgba(255,255,255,.3)}
+  .chip input:checked + label{background:#F4F4F0;border-color:#F4F4F0;color:#080909}
+  .chip input:checked + label::before{background:#77F052}
+  .svc-card{border:1px solid var(--hair);border-radius:16px;background:#0C0E0D}
+  .svc-card b{font-weight:700}
+  .svc-card b .pr{color:#F4F4F0;font-weight:600}
+  .svc-card span{color:#8E9390}
+  .svc-card:has(input:checked){border-color:rgba(119,240,82,.55);box-shadow:0 0 0 1px rgba(119,240,82,.3);background:rgba(119,240,82,.045)}
+  .seg{border:1px solid var(--hair-2);background:#0B0D0C}
+  .seg label{color:#C4C7C2}
+  .seg label:has(input:checked),.seg .on{background:#F4F4F0;color:#080909}
+  .seg label:has(input:checked)::before{background:#77F052}
+  .calc{border:1px solid var(--hair);border-radius:16px;background:#131514}
+  .calc .lines{color:#C4C7C2}
+  .calc .lines b{color:#F4F4F0}
+  .calc .row{border-top:1px dashed rgba(255,255,255,.14)}
+  .calc .row.total b{font-weight:700}
+  .calc .warn{color:var(--error)}
+  .consent{border:1px solid var(--hair);border-radius:14px;background:#0C0E0D}
+  .consent label{color:#C4C7C2}
+  .consent input[type="checkbox"]{border:1px solid var(--hair-2);background:transparent}
+  .consent input[type="checkbox"]:checked{background:#77F052;border-color:#77F052}
+  .consent input[type="checkbox"]:checked::after{border-color:#080909}
+  .consent.is-invalid{border-color:var(--error);background:rgba(255,140,124,.06)}
+  .consent-more{border-top:1px solid var(--hair);color:#8E9390}
+  .submit-err{background:rgba(255,140,124,.07);border:1px solid rgba(255,140,124,.4);color:#FF9C8E}
+  .privacy-note{color:#8E9390;border-top:1px solid var(--hair)}
+  .submit-note{color:#8E9390}
+  .btn-primary{background:#77F052;color:#06110A;border:0;box-shadow:0 12px 34px rgba(119,240,82,.15);font-weight:800;letter-spacing:-.01em}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 16px 40px rgba(119,240,82,.22)}
+  .btn-primary:active{transform:translateY(0);box-shadow:0 6px 18px rgba(119,240,82,.15)}
+  .btn-primary:disabled{box-shadow:none;opacity:.5;transform:none}
+  .envguide{background:#101211;border:1px solid var(--hair);border-left:2px solid rgba(119,240,82,.55);border-radius:16px}
+  .eg-eyebrow{background:rgba(119,240,82,.12);color:#77F052;letter-spacing:.18em}
+  .eg-sub{color:#8E9390}
+  .eg-tile{background:#0B0D0C;border:1px solid var(--hair)}
+  .eg-tile .k,.eg-tile .s{color:#8E9390}
+  .eg-tile .v small{color:#8E9390}
+  .eg-row .lb,.eg-row .vv{color:#F4F4F0}
+  .eg-row .nt{color:#8E9390}
+  .eg-callout{background:#0B0D0C;border:1px dashed rgba(255,255,255,.16);color:#C4C7C2}
+  .eg-foot div{color:#C4C7C2}
+  .eg-src{color:#666B68}
+  .field-error{color:var(--error)}
+
+  /* success + payment */
+  .success-wrap{background:#080909;scroll-margin-top:96px}
+  .success-card{background:#101211;border:1px solid var(--hair);border-radius:24px;box-shadow:none}
+  .success-icon{background:rgba(119,240,82,.12);border:1px solid rgba(119,240,82,.5)}
+  .success-icon svg{stroke:#77F052}
+  .success-card h2{font-weight:700;letter-spacing:-.04em}
+  .success-card .msg{color:#C4C7C2}
+  .success-card .msg b{color:#F4F4F0}
+  .success-tag{color:#666B68}
+  .receipt{border:1px solid var(--hair);border-radius:16px}
+  .receipt .r-row{border-top:1px solid var(--hair)}
+  .receipt .r-row .k{color:#8E9390;font-weight:500}
+  .receipt .r-row .v{color:#F4F4F0;font-weight:500}
+  .receipt .r-row .v small{color:#8E9390}
+  .btn-ghost{border:1px solid var(--hair-2);background:transparent;color:#F4F4F0;font-weight:500}
+  .btn-ghost:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.3)}
+
+  /* promo showcase — luxe */
+  .promo{background:#080909;padding:clamp(22px,3.4vw,38px) 0 0}
+  .promo-show{background:#0C0E0D;border:1px solid var(--hair);border-radius:24px}
+  .promo-show::before{background-image:linear-gradient(rgba(255,255,255,.026) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(120% 100% at 88% 0%,#000 0%,transparent 60%);mask-image:radial-gradient(120% 100% at 88% 0%,#000 0%,transparent 60%)}
+  .promo-show::after{content:"";position:absolute;right:-140px;top:-230px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(119,240,82,.09) 0%,rgba(119,240,82,0) 62%);pointer-events:none;z-index:0}
+  .ps-no{color:#8E9390;letter-spacing:.22em;font-weight:700;font-size:9.5px}
+  .ps-no::before{width:5px;height:5px;background:#77F052}
+  .promo-slide h3{font-weight:700;letter-spacing:-.045em;color:#F4F4F0}
+  .promo-slide h3 em{color:#77F052;font-weight:700}
+  .promo-slide p{color:#8E9390;font-weight:300}
+  .promo-slide p b{color:#E6E7E3;font-weight:600}
+  .ps-vis-ticket,.ps-vis-sheet,.ps-vis-lock{background:#101211;border:1px solid var(--hair);box-shadow:none;border-radius:18px}
+  .tk-top{border-bottom:1px dashed rgba(255,255,255,.14)}
+  .tk-top span{color:#F4F4F0;font-weight:800}
+  .tk-top small{color:#8E9390}
+  .tk-row{color:#8E9390;font-weight:300}
+  .tk-row b{color:#F4F4F0;font-weight:600}
+  .sh-hd{color:#8E9390;letter-spacing:.2em}
+  .sh-hd i{background:#77F052}
+  .sh-line{border-top:1px solid rgba(255,255,255,.06)}
+  .sh-line b{color:#F4F4F0;font-weight:600}
+  .sh-line span{color:#8E9390;font-weight:300}
+  .sh-line i{color:#77F052}
+  .lk-url{background:#080909;border:1px solid var(--hair);color:#8E9390}
+  .lk-row{color:#8E9390;font-weight:300}
+  .lk-row b{color:#F4F4F0;letter-spacing:.18em;font-weight:600}
+  .ps-vis-chat .ch-bot{background:#161918;border:1px solid var(--hair);color:#E4E5E1;font-weight:500}
+  .ps-vis-chat .ch-user{background:#F4F4F0;color:#080909;font-weight:600}
+  .ps-vis-cards img{border:1px solid rgba(255,255,255,.12);box-shadow:0 22px 48px rgba(0,0,0,.55)}
+  .promo-nav{width:34px;height:34px;font-size:18px;background:rgba(8,9,9,.6);border:1px solid var(--hair-2);color:#C4C7C2}
+  .promo-nav:hover{border-color:rgba(255,255,255,.34);color:#F4F4F0}
+  .promo-dots button{width:16px;height:3px;border-radius:99px;background:rgba(255,255,255,.16)}
+  .promo-dots button.is-on{width:30px;background:#77F052}
+  .promo-bar{height:2px;background:rgba(255,255,255,.08)}
+  .promo-bar i{background:rgba(244,244,240,.5)}
+
+  /* AI 진입 배너 */
+  .entry{background:#080909}
+  .entry-card{background:#0C0E0D;border:1px solid var(--hair);border-radius:24px;padding:clamp(22px,3.6vw,38px)}
+  .entry-card::before{background-image:linear-gradient(rgba(255,255,255,.026) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(110% 100% at 100% 0%,#000 0%,transparent 70%);mask-image:radial-gradient(110% 100% at 100% 0%,#000 0%,transparent 70%)}
+  .entry-eyebrow{color:#8E9390;letter-spacing:.26em;font-weight:700}
+  .entry-eyebrow::before{width:5px;height:5px;background:#77F052}
+  .entry-card h2{font-weight:700;letter-spacing:-.045em;color:#F4F4F0}
+  .entry-card h2 em{color:#77F052}
+  .entry-card p{color:#8E9390}
+  .entry-ai{background:#77F052;color:#06110A;border:0;box-shadow:0 12px 34px rgba(119,240,82,.17);font-weight:800}
+  .entry-ai:hover{box-shadow:0 16px 40px rgba(119,240,82,.24);transform:translateY(-1px)}
+  .entry-ai:active{transform:translateY(0);box-shadow:0 6px 18px rgba(119,240,82,.16)}
+  .entry-ai.is-active{box-shadow:0 0 0 1px rgba(244,244,240,.4),0 12px 34px rgba(119,240,82,.17)}
+  .entry-form{border:1px solid var(--hair-2);color:#C4C7C2;font-weight:500}
+  .entry-form:hover{border-color:rgba(255,255,255,.32);color:#F4F4F0}
+  .entry-form.is-active{background:rgba(244,244,240,.94);border-color:transparent;color:#080909}
+
+  /* AI 대화형 신청 — luxe chat */
+  .ai-section{background:#080909}
+  .ai-card{background:#0C0E0D;border:1px solid var(--hair);border-radius:24px;box-shadow:none}
+  .ai-head{border-bottom:1px solid var(--hair);padding:16px 18px}
+  .ai-orb{background:rgba(119,240,82,.12);border:1px solid rgba(119,240,82,.45);font-size:16px}
+  .ai-id b{color:#F4F4F0;font-weight:700;letter-spacing:-.02em}
+  .ai-id .step{color:#8E9390;letter-spacing:.16em;font-weight:700}
+  .ai-hbtn{border:1px solid var(--hair-2);color:#C4C7C2;font-weight:500}
+  .ai-hbtn:hover{border-color:rgba(255,255,255,.3);color:#F4F4F0}
+  .ai-hbtn:disabled{opacity:.3}
+  .ai-progress{padding:14px 18px 0}
+  .ai-progress i{height:2px;background:rgba(255,255,255,.1)}
+  .ai-progress i.on{background:#77F052}
+  .ai-log{padding:18px 18px 8px;gap:12px}
+  .ai-av{width:26px;height:26px;background:rgba(119,240,82,.12);border:1px solid rgba(119,240,82,.4);font-size:13px}
+  .ai-bubble{font-size:14px;line-height:1.7;animation:aiBubbleIn .26s ease both}
+  @keyframes aiBubbleIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .ai-row.bot .ai-bubble{background:#131514;border:1px solid var(--hair);color:#E4E5E1;border-radius:16px;border-top-left-radius:6px}
+  .ai-row.user .ai-bubble{background:#F4F4F0;color:#080909;font-weight:600;border-radius:16px;border-top-right-radius:6px}
+  .ai-bubble b{color:#F4F4F0}
+  .ai-row.user .ai-bubble b{color:#080909}
+  .ai-row.user .ai-bubble code{color:#0B2412}
+  .ai-bubble code{background:rgba(255,255,255,.06);color:#CFE8C5;border:1px solid var(--hair);font-size:11.5px}
+  .ai-edit{opacity:.5;font-weight:600;letter-spacing:.01em}
+  .ai-edit:hover{opacity:1}
+  .ai-composer{border-top:1px solid var(--hair);padding:16px 18px 20px}
+  .ai-chip{background:#131514;border:1px solid var(--hair-2);color:#E4E5E1;font-weight:500;min-height:46px}
+  .ai-chip:hover{border-color:rgba(255,255,255,.3)}
+  .ai-chip.is-on{border-color:rgba(119,240,82,.55);background:rgba(119,240,82,.06);color:#F4F4F0}
+  .ai-chip .fee{background:rgba(255,255,255,.07);color:#B9BDB8;font-weight:700}
+  .ai-chip.is-on .fee{background:rgba(119,240,82,.9);color:#06110A}
+  .ai-composer input.ai-input{background:#131514;border:1px solid var(--hair-2);color:#F4F4F0;border-radius:14px;min-height:52px}
+  .ai-composer input.ai-input::placeholder{color:#666B68}
+  .ai-composer input.ai-input:focus{border-color:rgba(119,240,82,.6);box-shadow:0 0 0 3px rgba(119,240,82,.12)}
+  .ai-send{background:#77F052;color:#06110A;border:0;border-radius:14px;min-height:52px;font-weight:800;padding:12px 22px}
+  .ai-send:hover{filter:brightness(1.04)}
+  .ai-send2{border:1px solid var(--hair-2);color:#C4C7C2;border-radius:14px;font-weight:600}
+  .ai-send2:hover{border-color:rgba(255,255,255,.3);color:#F4F4F0}
+  .ai-hint{color:#8E9390}
+  .ai-hint code{background:rgba(255,255,255,.06);color:#CFE8C5;border:1px solid var(--hair)}
+  .ai-msg{color:#FF9C8E}
+  .ai-lbl{color:#8E9390;letter-spacing:.08em;font-weight:600}
+  .ai-dfield{color:#8E9390}
+  .ai-dfield small{color:#666B68}
+  .ai-composer input.ai-date{background:#131514;border:1px solid var(--hair-2);color:#F4F4F0;border-radius:12px;color-scheme:dark;font-weight:500}
+  .ai-composer input.ai-date:focus{border-color:rgba(119,240,82,.6);box-shadow:0 0 0 3px rgba(119,240,82,.12)}
+  .ai-calc{background:#131514;border:1px solid var(--hair);border-radius:16px;color:#E8E9E5;padding:14px 16px}
+  .ai-calc .c-row{color:#C4C7C2}
+  .ai-calc .c-row .k{color:#8E9390;font-weight:500}
+  .ai-calc .c-row .v{color:#F4F4F0;font-weight:600}
+  .ai-calc .c-row .v small{color:#8E9390;font-weight:400}
+  .ai-calc .c-total{border-top:1px dashed rgba(255,255,255,.14);color:#8E9390;font-weight:600}
+  .ai-calc .c-total b{color:#F4F4F0;font-weight:700}
+  .ai-calc .c-note{color:#8E9390}
+  .ai-calc .c-warn{color:#FF9C8E}
+  .ai-sum{background:#131514;border:1px solid var(--hair);border-radius:16px;color:#E8E9E5}
+  .ai-sum .s-row{border-top:1px solid rgba(255,255,255,.06)}
+  .ai-sum .s-row .k{color:#8E9390;font-weight:500}
+  .ai-sum .s-row .v{color:#F4F4F0;font-weight:500}
+  .ai-sum .s-row .v small{color:#8E9390}
+  .ai-sum .s-row .ai-edit{color:#8E9390}
+  .ai-sum .s-total{border-top:1px solid var(--hair-2);background:#0C0E0D;color:#8E9390;font-weight:600}
+  .ai-sum .s-total b{color:#F4F4F0;font-weight:700}
+  .ai-sum .s-refund{background:#0E100F;border-top:1px solid var(--hair);color:#8E9390}
+  .ai-sum .s-refund .ttl{color:#D4D6D2;font-weight:700}
+  .ai-sum .s-refund b{color:#E6E7E3}
+  .ai-sum .s-refund a{color:#C4C7C2;border-bottom:1px solid rgba(255,255,255,.24)}
+  .ai-sum .s-refund a:hover{color:#F4F4F0;border-color:#77F052}
+  .ai-agree{background:#131514;border:1px solid var(--hair);border-radius:16px;color:#C4C7C2}
+  .ai-agree-row{color:#C4C7C2}
+  .ai-agree-row b{color:#F4F4F0}
+  .ai-agree-row input{border:1px solid var(--hair-2);background:transparent}
+  .ai-agree-row input:checked{background:#77F052;border-color:#77F052}
+  .ai-agree-row input:checked::after{border-color:#06110A}
+  .ai-agree-more{border-top:1px solid var(--hair);color:#8E9390}
+  .ai-share{background:#0E100F;border:1px dashed rgba(255,255,255,.16);color:#8E9390;border-radius:16px}
+  .ai-share b{color:#F4F4F0}
+  .ai-share .ai-open-btn{margin-top:14px}
+  .paytest{background:#0E100F;border:1px solid var(--hair);box-shadow:none;border-radius:16px}
+  .paytest-badge{background:rgba(119,240,82,.12);color:#77F052;border:1px solid rgba(119,240,82,.4)}
+  .paytest-badge::before{background:#77F052}
+  .paytest-hd .paytest-title{color:#F4F4F0;font-weight:700}
+  .paytest-desc{color:#8E9390}
+  .paytest-desc b{color:#E6E7E3}
+  .paytest-btn{background:#77F052;color:#06110A;border:0;box-shadow:none;border-radius:999px;font-weight:800;min-height:48px;padding:12px 22px}
+  .paytest-btn:hover{filter:brightness(1.04)}
+  .paytest-amt{color:#8E9390}
+  .paytest-amt b{color:#F4F4F0}
+  .paytest-err{color:#FF9C8E}
+
+  /* footer */
+  .site-foot{background:#060707;border-top:1px solid var(--hair)}
+
+  @media (prefers-reduced-motion:reduce){
+    .ai-bubble{animation:none !important}
+  }
 </style>
 </head>
 <body id="top">
@@ -350,9 +884,133 @@
       <ul class="hero-facts" aria-label="호텔링 안내">
         <li><span class="n">01</span><b>3종 전문 호텔링</b><span class="d">비어디드래곤 · 레오파드게코 · 크레스티드게코</span></li>
         <li><span class="n">02</span><b>일반 호텔링 1일 25,000원</b><span class="d">특별 돌봄 1일 45,000원 · 질환·회복기 개체 분리 관리</span></li>
-        <li><span class="n">03</span><b>전날 무료 입실</b><span class="d">입실 희망일은 무료 · 이용료는 다음 날(예약 시작일)부터 · 퇴실일 포함 과금</span></li>
+        <li><span class="n">03</span><b>입실 예정일 전날부터 입실 가능</b><span class="d">전날 미리 입실 시 과금 제외 · 피딩 미제공(적응 기간) · 이용료는 다음 날부터 · 퇴실일 포함 과금</span></li>
         <li><span class="n">04</span><b>펫코도니아 파충류센터 6F</b><span class="d">서울 강남구 언주로 627 · 10:00 – 21:00</span></li>
       </ul>
+    </div>
+  </section>
+
+  <!-- 호텔링 장점 자동재생 쇼케이스 (5슬라이드 · 3.8초 크로스페이드 + Ken Burns) -->
+  <section class="promo" id="promo" aria-label="게코도니아 호텔링 장점">
+    <div class="wrap">
+      <div class="promo-show" id="promoShow" role="region" aria-roledescription="carousel" aria-label="호텔링 장점 쇼케이스">
+        <div class="promo-track" id="promoTrack">
+          <article class="promo-slide is-active" data-i="0" aria-hidden="false">
+            <div class="ps-copy">
+              <span class="ps-no">01 / 05 · EARLY CHECK-IN</span>
+              <h3>입실 예정일 <em>전날부터</em> 입실 가능</h3>
+              <p>전날 미리 입실 시 <b>과금 제외</b> · <b>피딩 미제공</b>(적응 기간)<br>이용료는 다음 날(과금 시작일)부터 퇴실일까지 투명하게 계산됩니다.</p>
+            </div>
+            <div class="ps-vis ps-vis-ticket" aria-hidden="true">
+              <div class="tk-top"><span>D-1</span><small>입실 예정일 전날</small></div>
+              <div class="tk-row"><span>전날 미리 입실</span><b>과금 제외</b></div>
+              <div class="tk-row"><span>적응 기간</span><b>피딩 미제공</b></div>
+              <div class="tk-row"><span>과금 시작</span><b>다음 날부터</b></div>
+            </div>
+          </article>
+          <article class="promo-slide" data-i="1" aria-hidden="true">
+            <div class="ps-copy">
+              <span class="ps-no">02 / 05 · ENV GUIDE</span>
+              <h3>종별 맞춤 환경 <em>정본 관리</em></h3>
+              <p>비어디드래곤 · 레오파드게코 · 크레스티드게코<br>온습도·UVI 기준을 그대로 지켜 개별 사육장에서 돌봅니다.</p>
+            </div>
+            <div class="ps-vis ps-vis-cards" aria-hidden="true">
+              <img src="../crew/hoteling/cards/leopard-env-a5.webp" alt="" loading="lazy" width="1600" height="1128">
+              <img src="../crew/hoteling/cards/crested-env-a5.webp" alt="" loading="lazy" width="1600" height="1128">
+            </div>
+          </article>
+          <article class="promo-slide" data-i="2" aria-hidden="true">
+            <div class="ps-copy">
+              <span class="ps-no">03 / 05 · DAILY CARE</span>
+              <h3>매일 케어시트 &amp; <em>상태 기록</em></h3>
+              <p>보호자가 일일이 묻지 않아도 하루 돌봄과 상태 사진을<br>매일 정리해 전용 링크에 기록합니다.</p>
+            </div>
+            <div class="ps-vis ps-vis-sheet" aria-hidden="true">
+              <div class="sh-hd"><i></i><span>DAILY CARE SHEET</span></div>
+              <div class="sh-line"><b>급여</b><span>급여량 · 반응 기록</span><i>✓</i></div>
+              <div class="sh-line"><b>환경</b><span>온도 · 습도 · 점등</span><i>✓</i></div>
+              <div class="sh-line"><b>상태 기록</b><span>활동 · 탈피 · 컨디션 사진</span><i>✓</i></div>
+            </div>
+          </article>
+          <article class="promo-slide" data-i="3" aria-hidden="true">
+            <div class="ps-copy">
+              <span class="ps-no">04 / 05 · PRIVATE LINK</span>
+              <h3>나만의 개체 <em>전용 실시간 링크</em></h3>
+              <p>보호자 성함 + 휴대폰 뒷자리 보안 잠금으로<br>계약서·케어시트를 언제든 확인할 수 있어요.</p>
+            </div>
+            <div class="ps-vis ps-vis-lock" aria-hidden="true">
+              <div class="lk-url"><span>hoteling/view/?t=••••••••</span><i>🔒</i></div>
+              <div class="lk-row"><span>보호자 성함</span><b>●●●</b></div>
+              <div class="lk-row"><span>휴대폰 뒷자리</span><b>●●●●</b></div>
+            </div>
+          </article>
+          <article class="promo-slide" data-i="4" aria-hidden="true">
+            <div class="ps-copy">
+              <span class="ps-no">05 / 05 · AI GUIDE</span>
+              <h3>AI 도우미로 <em>30초</em> 신청 · 서명 · 결제</h3>
+              <p>비대면 원격 입실 서명부터 연장·결제까지<br>한 번에 끝납니다.</p>
+            </div>
+            <div class="ps-vis ps-vis-chat" aria-hidden="true">
+              <div class="ch-bot">어떤 아이를 맡기실 건가요?</div>
+              <div class="ch-user">1/3~1/6 크레</div>
+              <div class="ch-bot">3일 · 75,000원 → 접수 완료 ✓</div>
+            </div>
+          </article>
+        </div>
+        <button type="button" class="promo-nav promo-prev" id="promoPrev" aria-label="이전 장점">‹</button>
+        <button type="button" class="promo-nav promo-next" id="promoNext" aria-label="다음 장점">›</button>
+        <div class="promo-foot">
+          <div class="promo-dots" id="promoDots" role="tablist" aria-label="장점 슬라이드 선택"></div>
+          <div class="promo-bar" aria-hidden="true"><i id="promoBar"></i></div>
+        </div>
+        <div class="promo-video" id="promoVideo" hidden></div>
+      </div>
+      <!-- Google Flow MP4 드롭인 슬롯:
+           hoteling/assets/hoteling-promo.mp4 파일을 올린 뒤 config.js 의 PROMO_VIDEO 에 'assets/hoteling-promo.mp4' 를 적으면
+           위 #promoVideo 자리에 <video autoplay muted loop playsinline> 이 자동으로 붙어 캐러셀 대신 재생됩니다.
+           PROMO_VIDEO 가 비어 있으면 영상 파일을 전혀 요청하지 않으므로 404·콘솔 에러가 없습니다. -->
+    </div>
+  </section>
+
+  <!-- AI 도우미 진입 배너 (하이브리드: AI 대화형 ↔ 직접 입력 폼) -->
+  <section class="entry" id="entrySection" aria-labelledby="entryTitle">
+    <div class="wrap">
+      <div class="entry-card" data-mode="form">
+        <div class="entry-copy">
+          <p class="entry-eyebrow">AI Hoteling Guide</p>
+          <h2 id="entryTitle">몇 가지만 답하면,<br><em>신청서가 완성</em>돼요.</h2>
+          <p>종·일정·개체 정보를 대화로 답하시면 AI 도우미가 요금 계산부터 접수까지 차근차근 안내해 드려요. 원하실 때 언제든 직접 입력 폼으로 바꿀 수 있어요.</p>
+        </div>
+        <div class="entry-actions">
+          <button type="button" class="entry-ai" id="modeAiBtn" aria-pressed="false">
+            <span class="ai-ico" aria-hidden="true">🤖</span><span class="t">AI 도우미와 함께 신청해볼까요?</span><span class="ar" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="entry-form" id="modeFormBtn" aria-pressed="true">
+            <span aria-hidden="true">✍️</span> 직접 입력 폼으로 작성
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI 도우미 대화형 신청 (?mode=ai · #ai 로 바로 열림) -->
+  <section class="ai-section" id="ai" hidden aria-label="AI 호텔링 도우미">
+    <div class="wrap">
+      <div class="ai-card" id="aiCard">
+        <div class="ai-head">
+          <div class="ai-id">
+            <span class="ai-orb" aria-hidden="true">🤖</span>
+            <div><b>호텔링 AI 도우미</b><span class="step" id="aiStepText">STEP 1 / 5 · 종 선택</span></div>
+          </div>
+          <div class="ai-hbtns">
+            <button type="button" class="ai-hbtn" id="aiBackBtn">← 이전</button>
+            <button type="button" class="ai-hbtn" id="aiResetBtn">처음부터</button>
+          </div>
+        </div>
+        <div class="ai-progress" id="aiProgress" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="ai-log" id="aiLog"></div>
+        <div class="ai-composer" id="aiComposer"></div>
+      </div>
     </div>
   </section>
 
@@ -404,7 +1062,7 @@
         </tbody>
       </table>
       <ul class="rate-notes">
-        <li><b>전날 무료 입실</b> — 입실 희망일은 무료, 이용료는 예약 시작일부터(퇴실일 포함 과금)</li>
+        <li><b>입실 예정일 전날부터 입실 가능</b> — 전날 미리 입실 시 과금 제외 · 피딩 미제공(적응 기간), 이용료는 예약 시작일부터(퇴실일 포함 과금)</li>
         <li><b>결제 수단</b> — 신용·체크카드(온라인 결제: 토스페이먼츠) · 현장 결제</li>
         <li><b>약관 안내</b> — <a href="terms/#terms">이용약관</a> · <a href="terms/#privacy">개인정보처리방침</a> · <a href="terms/#refund">취소·환불 규정</a></li>
       </ul>
@@ -533,12 +1191,12 @@
             </div>
 
             <div class="field">
-              <div class="field-label" id="mode-label">전날 무료 입실</div>
+              <div class="field-label" id="mode-label">전날 미리 입실 (입실 예정일 전날부터)</div>
               <div class="seg" role="radiogroup" aria-labelledby="mode-label">
-                <label><input type="radio" name="checkMode" value="free" checked>전날 무료 입실</label>
+                <label><input type="radio" name="checkMode" value="free" checked>전날 미리 입실 (과금 제외)</label>
                 <label><input type="radio" name="checkMode" value="same">입실일부터 과금</label>
               </div>
-              <p class="hint" id="modeHint">전날 무료 입실을 이용하시면 입실 희망일은 무료이고, 다음 날(예약 시작일)부터 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.</p>
+              <p class="hint" id="modeHint">입실 예정일 전날부터 미리 입실하실 수 있어요. 전날 입실은 과금 제외(0원)이며 적응 기간으로 피딩은 제공하지 않습니다. 이용료는 다음 날(과금 시작일)부터 퇴실일까지(퇴실일 포함) 계산됩니다. 입실 시각은 미리 협의합니다.</p>
             </div>
 
             <div class="field">
@@ -757,6 +1415,8 @@
 
         <div id="successGuide" style="margin-top:20px"></div>
 
+        <div id="aiExtra" hidden></div>
+
         <div class="success-actions">
           <a class="btn-ghost" href="../">고객 메인으로</a>
           <button type="button" class="btn-ghost" id="againBtn">다른 문의 작성</button>
@@ -924,20 +1584,20 @@
   function updateCalc() {
     var m = calcModel(), box = $('calcBox'), h = '', warn = '';
     $('modeHint').textContent = m.mode === 'free'
-      ? '전날 무료 입실을 이용하시면 입실 희망일은 무료이고, 다음 날(예약 시작일)부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
-      : '입실일부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 예약일 하루 전 입실(전날 무료 입실)을 원하시면 위에서 선택해 주세요.';
+      ? '입실 예정일 전날부터 미리 입실하실 수 있어요. 전날 입실은 과금 제외(0원) · 피딩 미제공(적응 기간)이며, 다음 날(과금 시작일)부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
+      : '입실일부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 예정일 전날 미리 입실(과금 제외 · 피딩 미제공)을 원하시면 위에서 선택해 주세요.';
 
     if (!m.checkin || !m.checkout) {
       h += '<div class="lines">입실·퇴실 희망일을 선택하시면 <b>예상 금액</b>이 자동으로 계산됩니다.</div>';
     } else if (diffDays(m.checkin, m.checkout) < 0) {
       warn = '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.';
     } else if (m.mode === 'free' && m.days < 1) {
-      warn = '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 이용할 수 있어요. (또는 ‘입실일부터 과금’ 선택)';
+      warn = '전날 미리 입실은 퇴실 희망일이 입실일 다음 날 이후여야 이용할 수 있어요. (또는 ‘입실일부터 과금’ 선택)';
     } else if (m.days < 1) {
       warn = '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.';
     } else {
       var freeTxt = (m.mode === 'free' && m.billingStart > m.checkin)
-        ? '<b>' + esc(fmtMD(m.checkin)) + '</b>은 <b>무료 입실</b>입니다. 예약 시작일 <b>' + esc(fmtMD(m.billingStart)) + '</b>부터 과금합니다.<br>'
+        ? '<b>' + esc(fmtMD(m.checkin)) + '</b>은 <b>전날 미리 입실</b>(과금 제외 · 피딩 미제공)입니다. 과금 시작일 <b>' + esc(fmtMD(m.billingStart)) + '</b>부터 과금합니다.<br>'
         : '';
       h += '<div class="lines">' + freeTxt + '<b>' + esc(fmtMD(m.billingStart)) + ' ~ ' + esc(fmtMD(m.checkout)) + '</b> · ' + esc(RATE_DESC[m.service]) + ' <b>' + m.days + '일 (퇴실일 포함)</b> × ' + fmtN(m.rate) + '원</div>';
       h += '<div class="row total"><span>예상 금액</span><b>' + fmtN(m.total) + '원</b></div>';
@@ -994,7 +1654,7 @@
     else if (checkin && checkout) {
       var m0 = calcModel();
       if (m0.days > 60) fail('checkoutDate', '호텔링 기간은 최대 60일까지 문의하실 수 있습니다.');
-      else if (mode === 'free' && m0.days < 1) fail('checkoutDate', '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 합니다. 또는 ‘입실일부터 과금’을 선택해 주세요.');
+      else if (mode === 'free' && m0.days < 1) fail('checkoutDate', '전날 미리 입실은 퇴실 희망일이 입실일 다음 날 이후여야 합니다. 또는 ‘입실일부터 과금’을 선택해 주세요.');
     }
     if (!checkedVal('health')) fail('health', '건강 상태를 선택해 주세요.', document.querySelector('input[name="health"]'));
     if (!$('agree').checked) fail('agree', '개인정보 수집·이용에 동의해 주세요.', $('agree'));
@@ -1052,8 +1712,8 @@
     });
   }
 
-  function receiptHTML(res, payload) {
-    var b = payload.booking, m = calcModel();
+  function receiptHTML(res, payload, m) {
+    var b = payload.booking; m = m || calcModel();
     var spName = (SPECIES[b.species] || {}).name || b.species;
     var svc = b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링';
     var rows = [];
@@ -1061,19 +1721,22 @@
     rows.push(['종 · 개체', esc(spName) + ' · ' + esc(b.pet.name)]);
     rows.push(['보호자', esc(b.guardian.name) + ' · ' + esc(b.guardian.phone)]);
     rows.push(['이메일', esc(b.guardian.email)]);
-    rows.push(['입실 → 퇴실', esc(b.stay.checkinDate) + ' → ' + esc(b.stay.checkoutDate) + (b.stay.checkMode === 'free' ? '<small>입실 희망일은 무료 입실 · 예약 시작 ' + esc(m.billingStart) + '</small>' : '<small>입실일부터 과금</small>')]);
+    rows.push(['입실 → 퇴실', esc(b.stay.checkinDate) + ' → ' + esc(b.stay.checkoutDate) + (b.stay.checkMode === 'free' ? '<small>전날 미리 입실(과금 제외 · 피딩 미제공) · 과금 시작 ' + esc(m.billingStart) + '</small>' : '<small>입실일부터 과금</small>')]);
     rows.push(['돌봄 유형', esc(svc) + ' · ' + m.days + '일 (퇴실일 포함)']);
     rows.push(['예상 금액', '<b>' + fmtN(m.total) + '원</b><small>담당자 확인 후 최종 확정</small>']);
     return rows.map(function (r) { return '<div class="r-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
   }
 
   function showSuccess(res, payload) {
+    lastSubmitFrom = 'form';
+    $('aiExtra').hidden = true;
+    $('aiExtra').innerHTML = '';
     $('receipt').innerHTML = receiptHTML(res, payload);
     $('mailEcho').textContent = payload.booking.guardian.email;
     $('successGuide').innerHTML = envGuideHTML(payload.booking.species);
     $('formSection').hidden = true;
     $('successView').hidden = false;
-    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    try { $('successView').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   }
 
   /* ---------- 제출 ---------- */
@@ -1091,6 +1754,836 @@
       eb.textContent = (res && res.error) ? res.error : '접수하지 못했습니다. 잠시 후 다시 시도해 주세요.';
       eb.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+  }
+
+  /* ==================================================================
+   * 호텔링 장점 쇼케이스 — 자동재생 캐러셀 (3.8초 크로스페이드 + Ken Burns)
+   *   · ?mode=ai / #ai 와 무관하게 항상 동작 · prefers-reduced-motion 이면 자동재생 끔
+   *   · Google Flow MP4 드롭인: HOTEL_CONFIG.PROMO_VIDEO 가 있을 때만 <video> 를 붙임(없으면 요청 0 → 404 없음)
+   * ================================================================== */
+  var PROMO_MS = 3800;
+  var promoTimer = null, promoIdx = 0, promoPaused = false, promoReduced = false, promoCount = 0;
+  var promoGo = null, promoResume = null, promoPause = null;
+
+  function promoMountVideo(url) {
+    var box = $('promoVideo'), show = $('promoShow'), track = $('promoTrack');
+    if (!box || !show) return;
+    var foot = show.querySelector('.promo-foot');
+    function fallback() {
+      box.hidden = true; box.innerHTML = '';
+      if (track) track.hidden = false;
+      if (foot) foot.hidden = false;
+      Array.prototype.forEach.call(show.querySelectorAll('.promo-nav'), function (b) { b.hidden = false; });
+    }
+    var v = document.createElement('video');
+    v.autoplay = true; v.muted = true; v.loop = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'metadata';
+    var src = document.createElement('source'); src.src = url; src.type = 'video/mp4'; v.appendChild(src);
+    v.addEventListener('error', fallback, true);
+    box.appendChild(v); box.hidden = false;
+    if (track) track.hidden = true;
+    if (foot) foot.hidden = true;
+    Array.prototype.forEach.call(show.querySelectorAll('.promo-nav'), function (b) { b.hidden = true; });
+    promoPaused = true;
+    if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; }
+    try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  }
+
+  function promoInit() {
+    var show = $('promoShow'); if (!show) return;
+    var slides = Array.prototype.slice.call(show.querySelectorAll('.promo-slide'));
+    var dotsWrap = $('promoDots'), bar = $('promoBar');
+    promoCount = slides.length; if (!promoCount) return;
+    promoReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    dotsWrap.innerHTML = slides.map(function (s, i) {
+      return '<button type="button" role="tab" aria-label="' + (i + 1) + '번 장점 보기" data-promo-dot="' + i + '"></button>';
+    }).join('');
+    var dots = Array.prototype.slice.call(dotsWrap.querySelectorAll('button'));
+
+    /* Google Flow MP4 드롭인 슬롯 — PROMO_VIDEO 가 있을 때만 요청 */
+    var vidUrl = (window.HOTEL_CONFIG && window.HOTEL_CONFIG.PROMO_VIDEO) || '';
+    if (vidUrl) promoMountVideo(vidUrl);
+
+    function restart() {
+      if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; }
+      if (promoPaused || promoReduced) return;
+      promoTimer = setTimeout(function () { go(promoIdx + 1); }, PROMO_MS);
+    }
+    function go(n) {
+      promoIdx = (n + promoCount) % promoCount;
+      slides.forEach(function (s, i) {
+        s.classList.toggle('is-active', i === promoIdx);
+        s.setAttribute('aria-hidden', i === promoIdx ? 'false' : 'true');
+      });
+      dots.forEach(function (d, i) { d.classList.toggle('is-on', i === promoIdx); d.setAttribute('aria-selected', i === promoIdx ? 'true' : 'false'); });
+      if (bar) { bar.classList.remove('run'); void bar.offsetWidth; if (!promoPaused && !promoReduced) bar.classList.add('run'); }
+      restart();
+    }
+    function pause() {
+      promoPaused = true; show.classList.add('is-paused');
+      if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; }
+      if (bar) bar.classList.remove('run');
+    }
+    function resume() {
+      promoPaused = false; show.classList.remove('is-paused');
+      if (bar) { bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run'); }
+      restart();
+    }
+    promoGo = go; promoPause = pause; promoResume = resume;
+
+    dotsWrap.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-promo-dot]') : null;
+      if (b) go(+b.getAttribute('data-promo-dot'));
+    });
+    $('promoPrev').addEventListener('click', function () { go(promoIdx - 1); });
+    $('promoNext').addEventListener('click', function () { go(promoIdx + 1); });
+
+    var hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+    show.addEventListener('mouseenter', function () { if (hover) pause(); });
+    show.addEventListener('mouseleave', function () { if (hover && !show._tapPaused) resume(); });
+    /* 탭(모바일) — 컨트롤이 아닌 곳을 누르면 일시정지 ↔ 재생 토글 */
+    show.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('.promo-nav,.promo-dots')) return;
+      if (hover) return;
+      if (promoPaused) { show._tapPaused = false; resume(); } else { show._tapPaused = true; pause(); }
+    });
+
+    /* 스와이프 (터치) */
+    var tx = 0, ty = 0;
+    show.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return; tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+    }, { passive: true });
+    show.addEventListener('touchend', function (e) {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) go(promoIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    /* 키보드 좌우 */
+    show.setAttribute('tabindex', '0');
+    show.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') go(promoIdx - 1);
+      else if (e.key === 'ArrowRight') go(promoIdx + 1);
+    });
+
+    /* 탭이 안 보일 때 · 화면 밖으로 나갔을 때 정지 */
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; } if (bar) bar.classList.remove('run'); }
+      else if (!promoPaused && !promoReduced) resume();
+    });
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (ents) {
+        ents.forEach(function (en) {
+          if (en.isIntersecting) { if (!promoPaused && !promoReduced) resume(); }
+          else { if (promoTimer) { clearTimeout(promoTimer); promoTimer = null; } if (bar) bar.classList.remove('run'); }
+        });
+      }, { threshold: 0.12 }).observe(show);
+    }
+    go(0);
+  }
+
+  /* ==================================================================
+   * AI 호텔링 도우미 — 대화형 신청 가이드 (결정론적 rule-based · 외부 API 없음)
+   *   · ?mode=ai 또는 #ai 로 열면 페이지 로드 즉시 AI 모드 자동 오픈
+   *   · 접수는 기존 hoteling_inquiry API 그대로 사용 (직접 입력 폼과 같은 payload)
+   *   · 추후 Gemini 연동 시 aiParseNatural() 자리만 교체하면 되도록 구조화
+   * ================================================================== */
+  var SP_DOT = { bearded: '#F0A03C', leopard: '#E9C96A', crested: '#B9C7A8' };
+  var AI_SCREENS = ['intro', 'dates', 'petName', 'notes', 'ownerName', 'ownerPhone', 'ownerEmail', 'summary'];
+  var AI_SUMMARY = 7;
+  var AI_STEP_NO = { intro: 1, dates: 2, petName: 3, notes: 3, ownerName: 4, ownerPhone: 4, ownerEmail: 4, summary: 5 };
+  var AI_STEP_LABEL = { intro: '종 선택', dates: '일정 · 요금', petName: '개체 정보', notes: '개체 정보', ownerName: '보호자 정보', ownerPhone: '보호자 정보', ownerEmail: '보호자 정보', summary: '확인 · 접수' };
+
+  var ai = aiNewState();
+  var lastSubmitFrom = 'form';
+  var modeNow = 'form';
+
+  function aiNewState() {
+    return { screen: 0, answered: {}, species: '', checkin: '', checkout: '', checkMode: 'free', service: 'general',
+      petName: '', health: '', symptom: '', ownerName: '', ownerPhone: '', ownerEmail: '',
+      pendingHealth: '', busy: false };
+  }
+  function resetAi() { ai = aiNewState(); aiRender({ scroll: false }); }
+  function aiSpName(k) { return (SPECIES[k] || {}).name || k; }
+  function aiWon(n) { return fmtN(n) + '원'; }
+  function aiMD(s) { var d = parseYMD(s); return d ? (d.getMonth() + 1) + '/' + d.getDate() : ''; }
+  function aiFormatPhone(v) {
+    var d = digits(v);
+    if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    return String(v || '');
+  }
+  function aiWeekend(plusWeeks) {
+    var t = parseYMD(todayStr()), dow = t.getDay(), add = (6 - dow + 7) % 7;
+    var sat = new Date(t.getFullYear(), t.getMonth(), t.getDate() + add + 7 * (plusWeeks || 0));
+    var sun = new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 1);
+    return { ci: ymd(sat), co: ymd(sun) };
+  }
+
+  /* ---------- 요금 계산 (직접 입력 폼 calcModel() 과 100% 같은 공식) ---------- */
+  function aiCalc(s) {
+    var checkin = s.checkin, checkout = s.checkout, mode = s.checkMode || 'free', service = s.service || 'general';
+    var billingStart = checkin ? addDays(checkin, mode === 'same' ? 0 : 1) : '';
+    var days = (billingStart && checkout) ? Math.max(0, diffDays(billingStart, checkout) + 1) : 0;   /* 퇴실일 포함 과금 */
+    return { checkin: checkin, checkout: checkout, mode: mode, service: service, billingStart: billingStart, days: days, rate: RATES[service], total: days * RATES[service] };
+  }
+  function aiDateInfo() {
+    var m = aiCalc(ai), today = todayStr();
+    if (!m.checkin || !m.checkout) return { ok: false, empty: true, warn: '입실일과 퇴실일을 모두 골라 주세요.', m: m };
+    if (m.checkin < today) return { ok: false, warn: '입실일은 오늘 이후 날짜로 골라 주세요.', m: m };
+    if (diffDays(m.checkin, m.checkout) < 0) return { ok: false, warn: '퇴실일은 입실일과 같거나 이후여야 해요.', m: m };
+    if (m.mode === 'free' && m.days < 1) return { ok: false, warn: '전날 미리 입실은 퇴실일이 입실일 다음 날 이후여야 해요. (또는 입실일부터 과금)', m: m };
+    if (m.days < 1) return { ok: false, warn: '퇴실일은 입실일과 같거나 이후여야 해요.', m: m };
+    if (m.days > 60) return { ok: false, warn: '호텔링 기간은 최대 60일까지 문의하실 수 있어요.', m: m };
+    return { ok: true, empty: false, warn: '', m: m };
+  }
+  function aiCalcHTML() {
+    var info = aiDateInfo(), m = info.m;
+    if (!m.checkin && !m.checkout) return '<div class="c-note">입실일과 퇴실일을 고르시면 <b>요금을 바로 계산</b>해 드려요.</div>';
+    if (!info.ok) return '<div class="c-warn">' + esc(info.warn) + '</div>';
+    function row(k, v) { return '<div class="c-row"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+    var h = '';
+    if (m.mode === 'free') h += row('전날 미리 입실일', esc(fmtMD(m.checkin)) + ' <small>과금 제외 · 피딩 미제공(적응 기간)</small>');
+    else h += row('입실 · 과금 시작일', esc(fmtMD(m.checkin)) + ' <small>입실일부터 과금</small>');
+    h += row('과금 시작일', esc(fmtMD(m.billingStart)));
+    h += row('과금 종료일', esc(fmtMD(m.checkout)) + ' <small>선결제 종료일 · 퇴실일 포함</small>');
+    h += row('이용 일수', m.days + '일 <small>퇴실일 포함</small>');
+    h += row('요율', esc(RATE_DESC[m.service]) + ' ' + fmtN(m.rate) + '원 × ' + m.days + '일');
+    h += '<div class="c-total"><span>예상 금액</span><b>' + aiWon(m.total) + '</b></div>';
+    h += '<div class="c-note">과금 시작일부터 퇴실일까지 양끝 포함 · 담당자 확인 후 최종 요금이 확정되며, 실제 입·퇴실 일정에 따라 달라질 수 있어요.</div>';
+    return h;
+  }
+
+  /* ---------- 자연어 힌트 파싱 (예: "1/3~1/6 크레" → 크레스티드 · 2027-01-03 ~ 2027-01-06) ---------- */
+  function aiParseSpecies(t) {
+    t = String(t || '').toLowerCase();
+    if (/비어디|비디|베어디|bearded|드래곤|비어드/.test(t)) return 'bearded';
+    if (/레오|leopard/.test(t)) return 'leopard';
+    if (/크레|크리스|crest/.test(t)) return 'crested';
+    return '';
+  }
+  function aiParseDates(text) {
+    var t = String(text || ''), today = todayStr(), td = parseYMD(today);
+    var res = { checkin: '', checkout: '' };
+    function mk(y, m, d) { var dt = new Date(y, m - 1, d); return (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) ? dt : null; }
+    function roll(M, D) { var dt = mk(td.getFullYear(), M, D); if (!dt) return null; if (ymd(dt) < today) dt = mk(td.getFullYear() + 1, M, D); return dt; }
+    var dates = [], used = [], m;
+    var rx = /(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})|(\d{1,2})\s*월\s*(\d{1,2})\s*일?|(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\d)/g;
+    while ((m = rx.exec(t))) {
+      var dt = null;
+      if (m[1]) dt = mk(+m[1], +m[2], +m[3]);
+      else if (m[4]) dt = roll(+m[4], +m[5]);
+      else dt = roll(+m[6], +m[7]);
+      if (dt) { dates.push({ ymd: ymd(dt) }); used.push([m.index, rx.lastIndex]); }
+    }
+    var masked = t.split('');
+    used.forEach(function (r) { for (var i = r[0]; i < r[1] && i < masked.length; i++) masked[i] = ' '; });
+    var rest = masked.join('');
+    /* "1월 3일부터 6일까지" 처럼 두 번째 날짜에 월이 생략된 경우 */
+    if (dates.length === 1) {
+      var m2 = rest.match(/(?:부터|~|-|–|—|〜|에서)\s*(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일/);
+      if (m2) {
+        var first = parseYMD(dates[0].ymd);
+        var mm2 = m2[1] ? +m2[1] : (first.getMonth() + 1);
+        var d2 = mk(first.getFullYear(), mm2, +m2[2]);
+        if (d2 && ymd(d2) <= dates[0].ymd) d2 = mk(first.getFullYear() + 1, mm2, +m2[2]);
+        if (d2) dates.push({ ymd: ymd(d2) });
+      }
+    }
+    var rel = rest.match(/(오늘|내일|모레|글피)/);
+    var relOff = rel ? ({ '오늘': 0, '내일': 1, '모레': 2, '글피': 3 })[rel[1]] : -1;
+    var nightsM = rest.match(/(\d{1,2})\s*박/);
+    var daysM = rest.match(/(\d{1,2})\s*일(?:\s*(?:간|동안|정도))?/);
+    if (dates.length >= 2) {
+      res.checkin = dates[0].ymd; res.checkout = dates[1].ymd;
+      if (res.checkout < res.checkin) { var dd = parseYMD(res.checkout); dd.setFullYear(dd.getFullYear() + 1); res.checkout = ymd(dd); }
+    } else if (dates.length === 1) {
+      res.checkin = dates[0].ymd;
+      if (nightsM) res.checkout = addDays(res.checkin, Math.max(1, +nightsM[1]));
+      else if (daysM) res.checkout = addDays(res.checkin, Math.max(1, +daysM[1]) - 1);
+    } else if (relOff >= 0) {
+      res.checkin = addDays(today, relOff);
+      if (nightsM) res.checkout = addDays(res.checkin, Math.max(1, +nightsM[1]));
+      else if (daysM) res.checkout = addDays(res.checkin, Math.max(1, +daysM[1]) - 1);
+    } else if (nightsM) {
+      res.checkin = addDays(today, 1); res.checkout = addDays(res.checkin, Math.max(1, +nightsM[1]));
+    } else if (daysM) {
+      res.checkin = addDays(today, 1); res.checkout = addDays(res.checkin, Math.max(1, +daysM[1]) - 1);
+    }
+    return res;
+  }
+  function aiParseNatural(text) {
+    var raw = String(text || ''), low = raw.toLowerCase();
+    var out = { species: aiParseSpecies(low), checkMode: '', service: '' };
+    if (/입실일부터|당일부터|전날\s*없이|무료\s*없이/.test(low)) out.checkMode = 'same';
+    else if (/전날|미리\s*입실|일찍/.test(low)) out.checkMode = 'free';
+    if (/특별\s*돌봄|특별돌봄|특별\s*케어/.test(low)) out.service = 'special';
+    else if (/일반\s*호텔링|일반호텔링/.test(low)) out.service = 'general';
+    var d = aiParseDates(raw);
+    out.checkin = d.checkin; out.checkout = d.checkout;
+    return out;
+  }
+  function aiHealthFromText(text) {
+    var t = String(text || '');
+    if (/질환|치료|복약|복용|병원|구충|처방|감염|탈수|골절|구내염|난립|산란\s*곤란|설사|구토|출혈|부종|마비/.test(t)) return 'treat';
+    return 'etc';
+  }
+
+  /* ---------- 채팅 말풍선 렌더 ---------- */
+  function aiBotRow(inner) {
+    return '<div class="ai-row bot"><span class="ai-av" aria-hidden="true">🤖</span><div class="ai-bubble">' + inner + '</div></div>';
+  }
+  function aiUserRow(inner, editKey) {
+    return '<div class="ai-row user"><div class="ai-bubble">' + inner +
+      (editKey ? ' <button type="button" class="ai-edit" data-aiedit="' + editKey + '" aria-label="답변 수정">✎ 수정</button>' : '') + '</div></div>';
+  }
+  function aiHistQ(name) {
+    return ({
+      intro: '어떤 아이를 맡기실 건가요?',
+      dates: '언제부터 언제까지 맡기실 건가요?',
+      petName: '개체 이름(별명)이 뭐예요?',
+      notes: '급여·건강·탈피·배변에서 알려 주실 특이사항이 있나요?',
+      ownerName: '보호자님 성함을 알려 주세요.',
+      ownerPhone: '연락 가능한 휴대폰 번호를 알려 주세요.',
+      ownerEmail: '계약서 사본과 돌봄 피드백을 받을 이메일을 알려 주세요.'
+    })[name] || '';
+  }
+  function aiHistA(name) {
+    if (name === 'intro') return esc(aiSpName(ai.species));
+    if (name === 'dates') { var m = aiCalc(ai); return esc(fmtMD(ai.checkin) + ' 입실 → ' + fmtMD(ai.checkout) + ' 퇴실 · ' + (ai.checkMode === 'free' ? '전날 미리 입실 · ' : '입실일부터 과금 · ') + RATE_DESC[ai.service] + ' · ' + m.days + '일 · ' + aiWon(m.total)); }
+    if (name === 'petName') return esc(ai.petName);
+    if (name === 'notes') return ai.health === 'none' ? '특이사항 없어요' : esc((ai.health === 'treat' ? '[질환·치료 이력] ' : '') + (ai.symptom || '메모'));
+    if (name === 'ownerName') return esc(ai.ownerName);
+    if (name === 'ownerPhone') return esc(aiFormatPhone(ai.ownerPhone));
+    if (name === 'ownerEmail') return esc(ai.ownerEmail);
+    return '';
+  }
+  function aiQuestionHTML(name) {
+    if (name === 'intro') return '안녕하세요! 게코도니아 호텔링 <b>AI 도우미</b>예요. 🦎<br>몇 가지만 답해 주시면 신청서를 완성해 드릴게요.<br><br><b>어떤 아이를 맡기실 건가요?</b> 종을 골라 주시거나, 날짜와 함께 <code>1/3~1/6 크레</code>처럼 한 번에 적어 주셔도 돼요.';
+    if (name === 'dates') return '<b>언제부터 언제까지</b> 맡기실 건가요?<br>달력에서 고르거나 <code>1/3~1/6</code>처럼 적어 주세요. 아래에서 요금을 바로 계산해 드려요. <span style="color:rgba(255,255,255,.55)">(입실 예정일 전날부터 미리 입실 가능 · 전날 입실은 과금 제외, 피딩 미제공)</span>';
+    if (name === 'petName') return '개체 <b>이름(별명)</b>이 뭐예요?';
+    if (name === 'notes') return '급여·건강·탈피·배변에서 <b>알려 주실 특이사항</b>이 있나요?<br>없으면 건너뛰셔도 괜찮아요.';
+    if (name === 'ownerName') return '보호자님 <b>성함</b>을 알려 주세요.';
+    if (name === 'ownerPhone') return '연락 가능한 <b>휴대폰 번호</b>를 알려 주세요.';
+    if (name === 'ownerEmail') return '계약서 사본과 돌봄 피드백을 받을 <b>이메일</b>을 알려 주세요.';
+    return '';
+  }
+  function aiSummaryCard() {
+    var m = aiCalc(ai);
+    var notes = ai.health === 'none' ? '특이사항 없음' : esc((ai.health === 'treat' ? '질환·치료 이력' : '기타 메모') + (ai.symptom ? ' · ' + ai.symptom : ''));
+    var billTxt = ai.checkMode === 'free'
+      ? '전날 미리 입실 · 과금 ' + esc(fmtMD(m.billingStart)) + ' ~ ' + esc(fmtMD(m.checkout)) + ' · ' + m.days + '일 (퇴실일 포함)'
+      : '입실일부터 과금 · ' + esc(fmtMD(m.checkin)) + ' ~ ' + esc(fmtMD(m.checkout)) + ' · ' + m.days + '일 (퇴실일 포함)';
+    var rows = [
+      ['종', esc(aiSpName(ai.species)), 'intro'],
+      ['일정', esc(fmtMD(ai.checkin) + ' 입실 → ' + fmtMD(ai.checkout) + ' 퇴실') + '<small>' + billTxt + '</small>', 'dates'],
+      ['돌봄 유형', esc(RATE_DESC[ai.service]) + ' · 1일 ' + fmtN(m.rate) + '원', 'dates'],
+      ['개체', esc(ai.petName), 'petName'],
+      ['특이사항', notes, 'notes'],
+      ['보호자', esc(ai.ownerName) + ' · ' + esc(aiFormatPhone(ai.ownerPhone)), 'ownerName'],
+      ['이메일', esc(ai.ownerEmail), 'ownerEmail']
+    ];
+    var h = '<div class="ai-sum" aria-label="신청 내용 요약">';
+    h += rows.map(function (r) {
+      return '<div class="s-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span><button type="button" class="ai-edit" data-aiedit="' + r[2] + '">✎ 수정</button></div>';
+    }).join('');
+    h += '<div class="s-total"><span>예상 금액</span><b>' + aiWon(m.total) + '</b></div>';
+    h += '<div class="s-refund"><span class="ttl">취소·환불 규정 요약</span>이용 시작일(과금 첫날) 전날 <b>23:59</b>까지 취소하면 전액 환불 · 시작 당일 취소는 1일분 공제 후 환불 · 이용 중 조기 퇴실은 실제 이용 일수(퇴실일 포함)를 일할 계산해 남은 금액 환불.<br><a href="terms/#refund" target="_blank" rel="noopener">취소·환불 규정 전문 보기</a> · <a href="terms/#terms" target="_blank" rel="noopener">이용약관</a> · <a href="terms/#privacy" target="_blank" rel="noopener">개인정보처리방침</a></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function aiRenderProgress() {
+    var cur = AI_SCREENS[ai.screen], no = AI_STEP_NO[cur] || 1;
+    var p = $('aiProgress');
+    if (p) { var h = ''; for (var i = 1; i <= 5; i++) h += '<i' + (i <= no ? ' class="on"' : '') + '></i>'; p.innerHTML = h; }
+    var t = $('aiStepText'); if (t) t.textContent = 'STEP ' + no + ' / 5 · ' + (AI_STEP_LABEL[cur] || '');
+    var b = $('aiBackBtn'); if (b) b.disabled = (ai.screen === 0);
+  }
+  function aiRender(opts) {
+    opts = opts || {};
+    var log = $('aiLog'); if (!log) return;
+    var cur = AI_SCREENS[ai.screen];
+    var html = '';
+    for (var i = 0; i < ai.screen; i++) {
+      var nm = AI_SCREENS[i];
+      if (nm === 'summary' || !ai.answered[nm]) continue;
+      html += aiBotRow(esc(aiHistQ(nm))) + aiUserRow(aiHistA(nm), nm);
+    }
+    if (cur === 'summary') {
+      html += aiBotRow('좋아요, 이렇게 접수할게요. 내용을 확인하시고 맨 아래 동의에 체크해 주세요.');
+      html += aiSummaryCard();
+    } else {
+      html += aiBotRow(aiQuestionHTML(cur));
+    }
+    log.innerHTML = html;
+    aiRenderProgress();
+    aiRenderComposer(cur);
+    if (opts.scroll !== false) {
+      setTimeout(function () { try { var c = $('aiComposer'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 40);
+    }
+  }
+  function aiNextScreen() {
+    for (var i = 0; i < AI_SCREENS.length; i++) {
+      var nm = AI_SCREENS[i];
+      if (nm === 'summary') return i;
+      if (!ai.answered[nm]) return i;
+    }
+    return AI_SUMMARY;
+  }
+  function aiAdvance() { ai.screen = aiNextScreen(); aiRender(); }
+  function aiEditTo(name) {
+    var idx = AI_SCREENS.indexOf(name); if (idx < 0) return;
+    ai.answered[name] = false; ai.screen = idx; aiRender();
+  }
+  function aiGoBack() {
+    if (ai.screen <= 0) return;
+    var prev = AI_SCREENS[ai.screen - 1];
+    if (prev !== 'summary') ai.answered[prev] = false;
+    ai.screen = ai.screen - 1;
+    aiRender();
+  }
+  function aiMsg(text) { var m = $('aiMsg'); if (m) { m.hidden = !text; m.textContent = text || ''; } }
+  function aiOnEnter(input, fn) { if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fn(); } }); }
+
+  /* ---------- 단계별 입력 컴포저 ---------- */
+  function aiRenderComposer(name) {
+    var c = $('aiComposer'); if (!c) return;
+
+    if (name === 'intro') {
+      var chips = ['bearded', 'leopard', 'crested'].map(function (k) {
+        return '<button type="button" class="ai-chip" data-aispecies="' + k + '"><span class="sp-dot" style="--c:' + SP_DOT[k] + '"></span>' + esc(SPECIES[k].name) + '<span class="fee">1일 ' + fmtN(RATES.general) + '원</span></button>';
+      }).join('');
+      c.innerHTML = '<div class="ai-chips">' + chips + '</div>' +
+        '<div class="ai-inrow"><input type="text" id="aiIntroInput" class="ai-input" placeholder="예: 1/3~1/6 크레" autocomplete="off" maxlength="120" enterkeyhint="send">' +
+        '<button type="button" class="ai-send" id="aiIntroSend">보내기</button></div>' +
+        '<p class="ai-hint">종과 날짜를 함께 적으면 한 번에 채워드려요. 예: <code>1/3~1/6 크레</code> · <code>내일부터 3일 레오</code></p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      Array.prototype.forEach.call(c.querySelectorAll('[data-aispecies]'), function (b) {
+        b.addEventListener('click', function () { ai.species = b.getAttribute('data-aispecies'); ai.answered.intro = true; aiAdvance(); });
+      });
+      var inp = $('aiIntroInput');
+      function goIntro() {
+        var txt = (inp.value || '').trim();
+        if (!txt) { aiMsg('종을 골라 주시거나 "1/3~1/6 크레"처럼 적어 주세요.'); return; }
+        var p = aiParseNatural(txt);
+        if (p.species) ai.species = p.species;
+        if (p.checkin) ai.checkin = p.checkin;
+        if (p.checkout) ai.checkout = p.checkout;
+        if (p.checkMode) ai.checkMode = p.checkMode;
+        if (p.service) ai.service = p.service;
+        if (!ai.species) { aiMsg('어떤 종인지 못 알아봤어요. 아래 칩에서 골라 주시거나 "크레스티드게코"처럼 적어 주세요.'); return; }
+        ai.answered.intro = true; aiAdvance();
+      }
+      $('aiIntroSend').addEventListener('click', goIntro);
+      aiOnEnter(inp, goIntro);
+      return;
+    }
+
+    if (name === 'dates') {
+      var today = todayStr(), wk0 = aiWeekend(0), wk1 = aiWeekend(1);
+      var quick = [
+        ['내일~모레', addDays(today, 1), addDays(today, 2)],
+        ['이번 주말', wk0.ci, wk0.co],
+        ['다음 주말', wk1.ci, wk1.co],
+        ['1주일 뒤 3일', addDays(today, 7), addDays(today, 10)]
+      ].map(function (q) {
+        return '<button type="button" class="ai-chip" data-aiquick="' + q[1] + '|' + q[2] + '">' + q[0] + ' <span class="fee">' + aiMD(q[1]) + '~' + aiMD(q[2]) + '</span></button>';
+      }).join('');
+      c.innerHTML =
+        '<div class="ai-dgrid">' +
+          '<label class="ai-dfield"><span>입실일 <small>(전날부터 미리 입실 가능)</small></span><input type="date" id="aiCheckin" class="ai-date" min="' + today + '" value="' + esc(ai.checkin) + '"></label>' +
+          '<label class="ai-dfield"><span>퇴실일</span><input type="date" id="aiCheckout" class="ai-date" min="' + today + '" value="' + esc(ai.checkout) + '"></label>' +
+        '</div>' +
+        '<div class="ai-chips" style="margin-top:10px">' + quick + '</div>' +
+        '<div class="ai-inrow"><input type="text" id="aiDateText" class="ai-input" placeholder="또는 문장으로: 1/3~1/6" autocomplete="off" maxlength="80">' +
+        '<button type="button" class="ai-send2" id="aiDateApply">적용</button></div>' +
+        '<div class="ai-lbl">돌봄 유형</div>' +
+        '<div class="ai-chips">' +
+          '<button type="button" class="ai-chip' + (ai.service === 'general' ? ' is-on' : '') + '" data-aiservice="general">일반 호텔링 <span class="fee">1일 ' + fmtN(RATES.general) + '원</span></button>' +
+          '<button type="button" class="ai-chip' + (ai.service === 'special' ? ' is-on' : '') + '" data-aiservice="special">특별 돌봄 <span class="fee">1일 ' + fmtN(RATES.special) + '원</span></button>' +
+        '</div>' +
+        '<div class="ai-lbl">입실·과금 방식</div>' +
+        '<div class="ai-chips">' +
+          '<button type="button" class="ai-chip' + (ai.checkMode === 'free' ? ' is-on' : '') + '" data-aicheckmode="free">전날 미리 입실 (과금 제외)</button>' +
+          '<button type="button" class="ai-chip' + (ai.checkMode === 'same' ? ' is-on' : '') + '" data-aicheckmode="same">입실일부터 과금</button>' +
+        '</div>' +
+        '<div class="ai-calc" id="aiCalc">' + aiCalcHTML() + '</div>' +
+        '<button type="button" class="btn-primary ai-next" id="aiDatesNext">이 일정으로 다음 →</button>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+
+      var ciI = $('aiCheckin'), coI = $('aiCheckout'), calcEl = $('aiCalc');
+      function refreshDates() { if (calcEl) calcEl.innerHTML = aiCalcHTML(); }
+      ciI.addEventListener('change', function () {
+        ai.checkin = ciI.value || '';
+        coI.min = ai.checkMode === 'same' ? (ai.checkin || today) : (ai.checkin ? addDays(ai.checkin, 1) : today);
+        if (ai.checkin) {
+          if (!coI.value || coI.value < ai.checkin) coI.value = addDays(ai.checkin, 2);
+          else if (ai.checkMode === 'free' && coI.value <= ai.checkin) coI.value = addDays(ai.checkin, 2);
+        }
+        ai.checkout = coI.value || '';
+        refreshDates(); aiMsg('');
+      });
+      coI.addEventListener('change', function () { ai.checkout = coI.value || ''; refreshDates(); aiMsg(''); });
+      Array.prototype.forEach.call(c.querySelectorAll('[data-aiquick]'), function (b) {
+        b.addEventListener('click', function () {
+          var p = b.getAttribute('data-aiquick').split('|');
+          ai.checkin = p[0]; ai.checkout = p[1];
+          ciI.value = ai.checkin; coI.value = ai.checkout;
+          coI.min = ai.checkMode === 'same' ? ai.checkin : addDays(ai.checkin, 1);
+          refreshDates(); aiMsg('');
+        });
+      });
+      $('aiDateApply').addEventListener('click', function () {
+        var el = $('aiDateText'), txt = (el.value || '').trim();
+        if (!txt) { aiMsg('예: 1/3~1/6 처럼 적어 주세요.'); return; }
+        var d = aiParseDates(txt), p = aiParseNatural(txt);
+        if (!d.checkin) { aiMsg('날짜를 못 읽었어요. "1/3~1/6" 또는 "1월 3일부터 6일까지"처럼 적어 주세요.'); return; }
+        ai.checkin = d.checkin; if (d.checkout) ai.checkout = d.checkout;
+        if (p.service) ai.service = p.service;
+        if (p.checkMode) ai.checkMode = p.checkMode;
+        if (ai.checkout && ai.checkMode === 'free' && ai.checkout <= ai.checkin) ai.checkout = addDays(ai.checkin, 2);
+        aiRender({ scroll: false });
+      });
+      Array.prototype.forEach.call(c.querySelectorAll('[data-aiservice]'), function (b) {
+        b.addEventListener('click', function () { ai.service = b.getAttribute('data-aiservice'); aiRender({ scroll: false }); });
+      });
+      Array.prototype.forEach.call(c.querySelectorAll('[data-aicheckmode]'), function (b) {
+        b.addEventListener('click', function () {
+          ai.checkMode = b.getAttribute('data-aicheckmode');
+          if (ai.checkMode === 'free' && ai.checkin && ai.checkout && ai.checkout <= ai.checkin) ai.checkout = addDays(ai.checkin, 2);
+          aiRender({ scroll: false });
+        });
+      });
+      $('aiDatesNext').addEventListener('click', function () {
+        ai.checkin = ciI.value || ''; ai.checkout = coI.value || '';
+        var info = aiDateInfo();
+        if (!info.ok) { aiMsg(info.warn); refreshDates(); return; }
+        ai.answered.dates = true; aiAdvance();
+      });
+      return;
+    }
+
+    if (name === 'petName') {
+      c.innerHTML = '<div class="ai-inrow"><input type="text" id="aiPetName" class="ai-input" placeholder="예: 백숙이" maxlength="30" autocomplete="off" value="' + esc(ai.petName) + '">' +
+        '<button type="button" class="ai-send" id="aiPetSend">보내기</button></div>' +
+        '<p class="ai-hint">신청서에 적힐 아이의 이름이에요. 별명이어도 좋아요.</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var inp = $('aiPetName');
+      function goPet() {
+        var v = (inp.value || '').trim();
+        if (!v) { aiMsg('개체 이름을 한 글자 이상 적어 주세요.'); return; }
+        ai.petName = v.slice(0, 30); ai.answered.petName = true; aiAdvance();
+      }
+      $('aiPetSend').addEventListener('click', goPet);
+      aiOnEnter(inp, goPet);
+      return;
+    }
+
+    if (name === 'notes') {
+      var pre = ai.health === 'none' ? '' : (ai.symptom || '');
+      c.innerHTML = '<div class="ai-chips">' +
+        '<button type="button" class="ai-chip" id="aiNoteSkip">특이사항 없어요 (건너뛰기)</button>' +
+        '<button type="button" class="ai-chip' + (ai.pendingHealth === 'treat' ? ' is-on' : '') + '" id="aiNoteTreat">질환·치료 이력이 있어요</button>' +
+        '</div>' +
+        '<div class="ai-inrow"><input type="text" id="aiNoteInput" class="ai-input" placeholder="예: 주 2회 귀뚜라미 3마리 · 탈피가 조금 느려요" maxlength="300" autocomplete="off" value="' + esc(pre) + '">' +
+        '<button type="button" class="ai-send" id="aiNoteSend">보내기</button></div>' +
+        '<p class="ai-hint" id="aiNoteHint">' + (ai.pendingHealth === 'treat' ? '증상·복약 이력(복용 중인 약, 구충 이력 등)을 함께 적어 주세요.' : '급여량·탈피·배변·복약 등 편하게 적어 주세요. 없으면 건너뛰어도 돼요.') + '</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var inp = $('aiNoteInput');
+      $('aiNoteSkip').addEventListener('click', function () { ai.health = 'none'; ai.symptom = ''; ai.pendingHealth = ''; ai.answered.notes = true; aiAdvance(); });
+      $('aiNoteTreat').addEventListener('click', function () {
+        ai.pendingHealth = ai.pendingHealth === 'treat' ? '' : 'treat';
+        $('aiNoteTreat').classList.toggle('is-on', ai.pendingHealth === 'treat');
+        $('aiNoteHint').textContent = ai.pendingHealth === 'treat' ? '증상·복약 이력(복용 중인 약, 구충 이력 등)을 함께 적어 주세요.' : '급여량·탈피·배변·복약 등 편하게 적어 주세요. 없으면 건너뛰어도 돼요.';
+        aiMsg('');
+      });
+      function goNotes() {
+        var v = (inp.value || '').trim();
+        if (ai.pendingHealth === 'treat') { ai.health = 'treat'; ai.symptom = v.slice(0, 300); }
+        else if (!v) { aiMsg('특이사항이 없으시면 위의 "특이사항 없어요 (건너뛰기)"를 눌러 주세요.'); return; }
+        else { ai.health = aiHealthFromText(v); ai.symptom = v.slice(0, 300); }
+        ai.pendingHealth = ''; ai.answered.notes = true; aiAdvance();
+      }
+      $('aiNoteSend').addEventListener('click', goNotes);
+      aiOnEnter(inp, goNotes);
+      return;
+    }
+
+    if (name === 'ownerName') {
+      c.innerHTML = '<div class="ai-inrow"><input type="text" id="aiOwnerName" class="ai-input" placeholder="성함" maxlength="30" autocomplete="name" value="' + esc(ai.ownerName) + '">' +
+        '<button type="button" class="ai-send" id="aiOwnerNameSend">보내기</button></div>' +
+        '<p class="ai-hint">호텔링 계약서·안내에 쓰이는 보호자님 성함이에요.</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var inp = $('aiOwnerName');
+      function goName() {
+        var v = (inp.value || '').trim();
+        if (!v) { aiMsg('성함을 입력해 주세요.'); return; }
+        ai.ownerName = v.slice(0, 30); ai.answered.ownerName = true; aiAdvance();
+      }
+      $('aiOwnerNameSend').addEventListener('click', goName);
+      aiOnEnter(inp, goName);
+      return;
+    }
+
+    if (name === 'ownerPhone') {
+      c.innerHTML = '<div class="ai-inrow"><input type="tel" id="aiOwnerPhone" class="ai-input" placeholder="010-0000-0000" maxlength="20" inputmode="tel" autocomplete="tel" value="' + esc(ai.ownerPhone) + '">' +
+        '<button type="button" class="ai-send" id="aiOwnerPhoneSend">보내기</button></div>' +
+        '<p class="ai-hint">일정·수령 안내를 드릴 연락처예요. 숫자만 적어도 자동으로 정리해 드려요.</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var inp = $('aiOwnerPhone');
+      function goPhone() {
+        var d = digits(inp.value);
+        if (!/^0\d{9,10}$/.test(d)) { aiMsg('전화번호를 정확히 입력해 주세요. (예: 010-1234-5678)'); return; }
+        ai.ownerPhone = aiFormatPhone(d); ai.answered.ownerPhone = true; aiAdvance();
+      }
+      $('aiOwnerPhoneSend').addEventListener('click', goPhone);
+      aiOnEnter(inp, goPhone);
+      return;
+    }
+
+    if (name === 'ownerEmail') {
+      c.innerHTML = '<div class="ai-inrow"><input type="email" id="aiOwnerEmail" class="ai-input" placeholder="example@email.com" maxlength="100" inputmode="email" autocomplete="email" autocapitalize="off" value="' + esc(ai.ownerEmail) + '">' +
+        '<button type="button" class="ai-send" id="aiOwnerEmailSend">보내기</button></div>' +
+        '<p class="ai-hint">계약서 사본과 돌봄 피드백을 보내드릴 이메일이에요.</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var inp = $('aiOwnerEmail');
+      function goEmail() {
+        var v = (inp.value || '').trim().toLowerCase();
+        if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(v)) { aiMsg('이메일 주소 형식을 확인해 주세요. (예: name@email.com)'); return; }
+        ai.ownerEmail = v; ai.answered.ownerEmail = true; aiAdvance();
+      }
+      $('aiOwnerEmailSend').addEventListener('click', goEmail);
+      aiOnEnter(inp, goEmail);
+      return;
+    }
+
+    if (name === 'summary') {
+      c.innerHTML = '<div class="ai-agree" id="aiAgreeBox">' +
+          '<label class="ai-agree-row"><input type="checkbox" id="aiAgree"' + (ai.agree ? ' checked' : '') + '>' +
+          '<span><b style="color:#5EDB38">*</b> 호텔링 문의·상담 및 예약 진행, 그리고 <b>입력하신 이메일로 계약서 사본과 돌봄 피드백을 발송</b>하기 위해 성함·연락처·<b>이메일</b>·개체 및 사육 정보를 수집·이용하는 데 동의합니다.</span></label>' +
+          '<p class="ai-agree-more">수집 항목: 성함, 연락처, 이메일, 개체 정보 · 이용 목적: 호텔링 상담·예약 진행, 계약서 사본 및 일일 돌봄 피드백 발송 · 보유 기간: 목적 달성 후 지체 없이 파기</p></div>' +
+        '<button type="button" class="btn-primary ai-next" id="aiSubmitBtn"><span id="aiSubmitLabel">접수하기</span> →</button>' +
+        '<p class="ai-hint">접수 후 담당자가 내용을 확인해 예약 확정을 안내드립니다. 담당자 확인 없이 임의로 예약이 확정되지는 않아요.</p>' +
+        '<p class="ai-msg" id="aiMsg" hidden role="alert"></p>';
+      var cb = $('aiAgree');
+      if (cb) cb.addEventListener('change', function () { ai.agree = cb.checked; aiMsg(''); });
+      $('aiSubmitBtn').addEventListener('click', aiSubmit);
+      return;
+    }
+  }
+
+  /* ---------- 접수 ---------- */
+  function aiBuildPayload() {
+    return {
+      action: 'hoteling_inquiry',
+      agree: ai.agree === true,
+      website: '',
+      booking: {
+        species: ai.species,
+        guardian: { name: ai.ownerName, phone: ai.ownerPhone, email: ai.ownerEmail },
+        pet: { name: ai.petName, breed: '', morph: '', age: '', ageUnit: '세', sex: '', weight: '', notes: '' },
+        stay: { checkinDate: ai.checkin, checkoutDate: ai.checkout, checkMode: ai.checkMode, service: ai.service },
+        contract: { intake: { lastMealDate: '', lastPoopDate: '', health: ai.health || 'none', symptom: ai.symptom || '', bring: '' } }
+      }
+    };
+  }
+  function aiSubmit() {
+    if (ai.busy) return;
+    aiMsg('');
+    var cb = $('aiAgree');
+    if (!cb || !cb.checked) { aiMsg('개인정보 수집·이용에 동의해 주세요.'); return; }
+    ai.agree = true;
+    var info = aiDateInfo();
+    if (!info.ok) { ai.answered.dates = false; ai.screen = AI_SCREENS.indexOf('dates'); aiRender(); return; }
+    var payload = aiBuildPayload();
+    var btn = $('aiSubmitBtn'), lb = $('aiSubmitLabel');
+    ai.busy = true; btn.disabled = true; lb.textContent = '접수 중…';
+    postJSON(payload).then(function (res) {
+      ai.busy = false;
+      if (btn && lb) { btn.disabled = false; lb.textContent = '접수하기'; }
+      if (res && res.ok && res.id) { showAiSuccess(res, payload); return; }
+      aiMsg((res && res.error) ? res.error : '접수하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  /* ---------- AI 접수 완료 화면 (전용 링크 안내 + 토스 테스트 결제) ---------- */
+  function showAiSuccess(res, payload) {
+    var m = aiCalc(ai);
+    var tok = res.shareToken || (res.item && res.item.shareToken) || '';
+    lastSubmitFrom = 'ai';
+    $('receipt').innerHTML = receiptHTML(res, payload, m);
+    $('mailEcho').textContent = payload.booking.guardian.email;
+    $('successGuide').innerHTML = envGuideHTML(payload.booking.species);
+    var live = aiPayCfg().mode === 'live';
+    var h = '';
+    if (tok) {
+      h += '<div class="ai-share"><b>내 개체 전용 페이지가 준비됐어요.</b><br>접수번호 <b>' + esc(res.id || '') + '</b>로 저장되었습니다.<br>' +
+        '<a class="btn-primary ai-open-btn" href="view/?t=' + encodeURIComponent(tok) + '">내 개체 전용 페이지 열기 →</a></div>';
+    } else {
+      h += '<div class="ai-share"><b>전용 페이지 링크는 이메일로 안내드려요</b><br>접수 내용은 접수번호 <b>' + esc(res.id || '') + '</b>로 안전하게 저장되었어요. 내 개체 전용 페이지 링크는 담당자가 접수를 확인한 뒤 <b>' + esc(payload.booking.guardian.email) + '</b>로 보내드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.</div>';
+    }
+    h += '<div class="paytest no-print" id="aiPayBox">' +
+      '<div class="paytest-hd"><span class="paytest-badge">' + (live ? '카드 결제 · 토스페이먼츠' : 'TEST · 실결제 안 됨') + '</span><span class="paytest-title">호텔링 결제</span></div>' +
+      '<p class="paytest-desc">' + (live ? '토스페이먼츠 결제창으로 신용·체크카드를 결제합니다.' : '토스페이먼츠 <b>테스트 키</b>로 결제창 UI·흐름만 확인하는 단계입니다. 카드를 입력해도 <b>실제 승인·청구는 되지 않습니다.</b>') + '</p>' +
+      '<div class="paytest-cta">' +
+        '<button type="button" class="paytest-btn" id="aiPayBtn">' + (live ? '💳 토스페이먼츠로 결제하기' : '💳 토스페이먼츠 테스트 결제하기') + '</button>' +
+        '<span class="paytest-amt">결제 금액 <b>' + aiWon(m.total) + '</b></span>' +
+      '</div>' +
+      '<p class="paytest-err" role="alert" hidden></p>' +
+    '</div>';
+    $('aiExtra').innerHTML = h;
+    $('aiExtra').hidden = false;
+    $('formSection').hidden = true;
+    $('ai').hidden = true;
+    $('successView').hidden = false;
+    var pb = $('aiPayBtn');
+    if (pb) pb.addEventListener('click', function () { aiStartPayment(pb, m.total, payload, tok); });
+    try { $('successView').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+
+  /* ---------- 토스페이먼츠 테스트 결제 (config.js PAYMENT 재사용) ---------- */
+  var aiPayWin = null, aiSdkPromise = null;
+  function aiPayCfg() { return (window.HOTEL_CONFIG && window.HOTEL_CONFIG.PAYMENT) || {}; }
+  function aiHotelBaseUrl() {
+    if (window.HOTEL_CONFIG && window.HOTEL_CONFIG.hotelBase) return window.HOTEL_CONFIG.hotelBase();
+    var p = location.pathname || '', i = p.indexOf('/hoteling/');
+    return location.origin + (i >= 0 ? p.slice(0, i) : '') + '/hoteling/';
+  }
+  function aiLoadSdk() {
+    if (window.TossPayments) return Promise.resolve(window.TossPayments);
+    if (aiSdkPromise) return aiSdkPromise;
+    aiSdkPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script'), url = aiPayCfg().sdkUrl || 'https://js.tosspayments.com/v2/standard';
+      s.src = url; s.async = true;
+      s.onload = function () { if (window.TossPayments) resolve(window.TossPayments); else { aiSdkPromise = null; reject(new Error('sdk_missing')); } };
+      s.onerror = function () { aiSdkPromise = null; reject(new Error('sdk_load_failed')); };
+      document.head.appendChild(s);
+    });
+    return aiSdkPromise;
+  }
+  function aiCustomerKey() {
+    var k = '';
+    try { k = localStorage.getItem('gd_hotel_pay_customer') || ''; } catch (e) {}
+    if (!k || k.length < 22) {
+      var rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+      k = 'gc-' + rnd;
+      try { localStorage.setItem('gd_hotel_pay_customer', k); } catch (e2) {}
+    }
+    return k;
+  }
+  function aiOrderId() {
+    var cfg = aiPayCfg();
+    var pre = cfg.orderPrefix || (cfg.mode === 'live' ? 'HT' : 'HT-TEST');
+    return (pre + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)).toUpperCase();
+  }
+  function aiDestroyPayWin() { if (aiPayWin) { try { aiPayWin.destroy(); } catch (e) {} aiPayWin = null; } }
+  function aiStartPayment(btn, amount, payload, shareTok) {
+    if (!btn || btn.disabled) return;
+    var box = btn.closest ? btn.closest('.paytest') : null;
+    var errEl = box ? box.querySelector('.paytest-err') : null;
+    var cfg = aiPayCfg(), live = cfg.mode === 'live';
+    var btnText = live ? '💳 토스페이먼츠로 결제하기' : '💳 토스페이먼츠 테스트 결제하기';
+    function showErr(msg) { if (!errEl) return; errEl.hidden = !msg; errEl.textContent = msg || ''; }
+    if (amount < 100) { showErr('결제 금액이 100원 이상일 때 결제창을 열 수 있습니다.'); return; }
+    if (!cfg.clientKey) { showErr('결제 설정(clientKey)이 비어 있습니다.'); return; }
+    showErr('');
+    btn.disabled = true; btn.textContent = '결제창 여는 중…';
+    function restore() { btn.disabled = false; btn.textContent = btnText; }
+    var g = payload.booking.guardian || {}, pet = payload.booking.pet || {};
+    var orderName = ((live ? '' : '[테스트] ') + (pet.name || '호텔링') + ' ' + (RATE_DESC[payload.booking.stay.service] || '호텔링')).slice(0, 100);
+    aiLoadSdk().then(function (TossPayments) {
+      aiDestroyPayWin();
+      var widgets = TossPayments(cfg.clientKey).widgets({ customerKey: aiCustomerKey() });
+      return widgets.setAmount({ currency: 'KRW', value: amount }).then(function () {
+        return widgets.renderPaymentWindow({ orderName: orderName });
+      }).then(function (pw) {
+        aiPayWin = pw; restore();
+        pw.on('paymentRequest', function () {
+          var orderId = aiOrderId(), base = aiHotelBaseUrl();
+          var req = { orderId: orderId, orderName: orderName, successUrl: base + 'pay/success.html', failUrl: base + 'pay/fail.html', customerName: g.name || '보호자' };
+          if (g.email) req.customerEmail = g.email;
+          try { sessionStorage.setItem('gd_hotel_pay_return', JSON.stringify({ t: shareTok || '', orderId: orderId, amount: amount, mode: cfg.mode || 'test', at: Date.now() })); } catch (e) {}
+          Promise.resolve().then(function () { return widgets.requestPayment(req); }).then(function () {
+            if (!live) showErr('');
+          }, function (err) {
+            var code = (err && err.code) || '';
+            if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED' || code === 'PAY_FAIL_CANCEL') { showErr('결제창을 닫았습니다. 다시 결제하려면 버튼을 눌러 주세요.'); return; }
+            showErr('결제를 요청하지 못했습니다' + (code ? ' (' + code + ')' : '') + (err && err.message ? ' · ' + err.message : ''));
+          });
+        });
+        pw.on('cancel', function () { showErr('결제창을 닫았습니다. 다시 결제하려면 버튼을 눌러 주세요.'); aiDestroyPayWin(); });
+      });
+    }).catch(function (err) {
+      restore();
+      var code = (err && err.code) || '';
+      if (code === 'PaymentWindowAlreadyRenderedError') { showErr('결제창이 이미 열려 있습니다. 결제창을 닫은 뒤 다시 시도해 주세요.'); return; }
+      if (String(code).indexOf('UNAUTHORIZED') >= 0 || String(code).indexOf('INVALID_API_KEY') >= 0) { showErr('결제 키가 유효하지 않습니다' + (code ? ' (' + code + ')' : '') + '. PAYMENT_CONFIG의 clientKey를 확인해 주세요.'); return; }
+      if (!code) { showErr('결제 모듈을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.'); return; }
+      showErr('결제창을 열지 못했습니다 (' + code + ')' + (err && err.message ? ' · ' + err.message : ''));
+    });
+  }
+
+  /* ---------- 모드 전환 (AI 대화형 ↔ 직접 입력 폼) · ?mode=ai / #ai 자동 오픈 ---------- */
+  function syncModeUrl(m) {
+    try {
+      if (m === 'ai') history.replaceState(null, '', location.pathname + '?mode=ai');
+      else history.replaceState(null, '', location.pathname);
+    } catch (e) {}
+  }
+  function applyMode(m) {
+    modeNow = (m === 'ai') ? 'ai' : 'form';
+    $('ai').hidden = (modeNow !== 'ai');
+    $('formSection').hidden = (modeNow === 'ai');
+    var ba = $('modeAiBtn'), bf = $('modeFormBtn'), card = document.querySelector('.entry-card');
+    if (ba) { ba.classList.toggle('is-active', modeNow === 'ai'); ba.setAttribute('aria-pressed', modeNow === 'ai' ? 'true' : 'false'); }
+    if (bf) { bf.classList.toggle('is-active', modeNow === 'form'); bf.setAttribute('aria-pressed', modeNow === 'form' ? 'true' : 'false'); }
+    if (card) card.setAttribute('data-mode', modeNow);
+  }
+  function setMode(m, opts) {
+    opts = opts || {};
+    m = (m === 'ai') ? 'ai' : 'form';
+    if (!$('successView').hidden) {
+      $('successView').hidden = true; $('aiExtra').hidden = true; $('aiExtra').innerHTML = '';
+      if (m === 'ai') resetAi(); else resetForm();
+    }
+    applyMode(m);
+    if (!opts.silent) syncModeUrl(m);
+    if (opts.scroll !== false) {
+      var t = (m === 'ai') ? $('ai') : $('formSection');
+      setTimeout(function () { try { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 50);
+    }
+  }
+  function resetForm() {
+    $('hotelForm').reset();
+    clearAllErrs();
+    syncSpecies();
+    updateCalc();
+  }
+  function bindMode() {
+    var ba = $('modeAiBtn'), bf = $('modeFormBtn');
+    if (ba) ba.addEventListener('click', function () { setMode('ai', { scroll: true }); });
+    if (bf) bf.addEventListener('click', function () { setMode('form', { scroll: true }); });
+    var log = $('aiLog');
+    if (log) log.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-aiedit]') : null;
+      if (b) aiEditTo(b.getAttribute('data-aiedit'));
+    });
+    var back = $('aiBackBtn'); if (back) back.addEventListener('click', aiGoBack);
+    var rst = $('aiResetBtn'); if (rst) rst.addEventListener('click', function () { resetAi(); });
+    window.addEventListener('hashchange', function () {
+      if ((location.hash || '').toLowerCase() === '#ai') setMode('ai', { scroll: true, silent: true });
+    });
+  }
+  function aiBoot() {
+    aiRender({ scroll: false });
+    applyMode('form');
+    var q = (location.search || '').toLowerCase(), h = (location.hash || '').toLowerCase();
+    var auto = /[?&]mode=ai(?:&|=|$)/.test(q) || h === '#ai' || h === '#ai/';
+    if (auto) {
+      setMode('ai', { scroll: false, silent: true });
+      setTimeout(function () { try { $('ai').scrollIntoView({ block: 'start' }); } catch (e) {} }, 120);
+    }
   }
 
   /* ---------- 초기화 ---------- */
@@ -1136,14 +2629,23 @@
     $('agree').addEventListener('change', function () { if (this.checked) clearErr('agree'); });
     $('hotelForm').addEventListener('submit', onSubmit);
     $('againBtn').addEventListener('click', function () {
-      $('hotelForm').reset();
       $('successView').hidden = true;
-      $('formSection').hidden = false;
-      clearAllErrs();
-      syncSpecies(); updateCalc();
-      try { $('inquiryForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      $('aiExtra').hidden = true;
+      $('aiExtra').innerHTML = '';
+      if (lastSubmitFrom === 'ai') {
+        resetAi();
+        applyMode('ai'); syncModeUrl('ai');
+        try { $('ai').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      } else {
+        resetForm();
+        applyMode('form'); syncModeUrl('form');
+        try { $('inquiryForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      }
     });
     updateCalc();
+    bindMode();
+    aiBoot();
+    promoInit();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
