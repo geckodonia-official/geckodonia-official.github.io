@@ -46,7 +46,7 @@
     spFilter: 'all', stFilter: 'all',
     saveTimer: null, busySaving: false, lastSavedAt: 0,
     syncMeta: {}, pendingDel: [], syncing: false, saving: false, saveAgain: false,
-    syncQueued: false, lastSyncAt: 0, syncErr: '', syncPromise: null, syncKind: '', syncText: '', gen: 0
+    syncQueued: false, lastSyncAt: 0, syncErr: '', syncPromise: null, syncKind: '', syncText: '', gen: 0, deleting: false
   };
   var srvTimer = null, retryTimer = null;
 
@@ -441,7 +441,7 @@
   }
   function refreshSyncBadge() {
     if (!syncOn()) { setSyncSt('offline', '오프라인(기기 저장)'); return; }
-    if (state.syncing || state.saving || state.saveTimer || srvTimer) { setSyncSt('syncing', '동기화 중…'); return; }
+    if (state.syncing || state.saving || state.deleting || state.saveTimer || srvTimer) { setSyncSt('syncing', '동기화 중…'); return; }
     if (state.syncErr === 'auth') { setSyncSt('err', '로그인 만료 · 다시 로그인'); return; }
     if (state.syncErr || state.pendingDel.length) { setSyncSt('err', '동기화 실패 · 다시 시도'); return; }
     if (state.lastSyncAt) setSyncSt('synced', '시트 동기화됨 · ' + relTime(state.lastSyncAt));
@@ -595,15 +595,19 @@
 
   function flushDeletes() {
     if (!syncOn() || !state.pendingDel.length) return Promise.resolve(true);
+    state.deleting = true;
+    setSyncSt('syncing', '동기화 중…');
     var id = state.pendingDel[0];
     return apiPost({ action: 'hoteling_delete', token: getToken(), id: id }).then(function (res) {
+      state.deleting = false;
       if (res && res.ok === true) {
         state.pendingDel = state.pendingDel.filter(function (x) { return x !== id; });
         savePendingDel();
         if (state.syncMeta[id] && !state.syncMeta[id].pending) { delete state.syncMeta[id]; saveMeta(); }
         state.lastSyncAt = Date.now(); state.syncErr = '';
+        if (state.pendingDel.length) return flushDeletes();
         refreshSyncBadge();
-        return state.pendingDel.length ? flushDeletes() : true;
+        return true;
       }
       if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) { handleAuthLost(res.error); return false; }
       state.syncErr = (res && res.error) || 'network';
