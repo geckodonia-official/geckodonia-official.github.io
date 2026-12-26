@@ -978,6 +978,29 @@
       : '<span class="mailtag">' + MAIL_ICON + '이메일 미등록</span>';
   }
 
+  /* 보호자 서명 메타 — 원격 제출(payloadJson.signatures.guardian) 또는 현장 서명 */
+  function guardianMeta(b) {
+    var s = (b && b.contract && b.contract.sign) || {};
+    var m = (b && b.signatures && b.signatures.guardian) || {};
+    var at = m.signedAt || s.guardianSignedAt || '';
+    var by = m.signedBy || s.guardianSignedBy || '';
+    return {
+      signed: !!s.guardianSign, signedAt: at, signedBy: by,
+      agreedAt: m.agreedAt || s.guardianAgreedAt || '',
+      remote: m.method === 'remote' || /원격/.test(String(by))
+    };
+  }
+  function fmtStampText(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return String(s || '');
+    return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+  }
+  function sigChipHTML(b) {
+    var g = guardianMeta(b);
+    if (g.signed) return '<span class="sigtag ok" title="' + esc((g.signedAt ? fmtStampText(g.signedAt) + (g.remote ? ' · 원격 제출' : '') : '보호자 서명')) + '">✓ 보호자 서명 완료</span>';
+    return '<span class="sigtag wait">보호자 서명 대기</span>';
+  }
+
   function cardHTML(b) {
     var sp = spOf(b), st = statusOf(b), meta = STATUS_META[st];
     var isInq = st === 'inquiry';
@@ -994,7 +1017,7 @@
     var h = '<div class="bcard' + (isInq ? ' inq' : '') + '" data-act="open" data-id="' + b.id + '" role="button" tabindex="0" aria-label="' + esc((b.pet.name || '호텔링') + ' 열기') + '">';
     h += '<div class="top"><span class="sp-tag" style="--c:' + sp.accent + '"><i></i>' + esc(sp.name) + '</span><span class="sp"></span><span class="pill ' + meta.cls + '">' + esc(meta.label) + '</span></div>';
     h += '<div class="nm">' + esc(b.pet.name || '이름 미입력') + ' <small>' + esc(b.guardian.name || '보호자 미입력') + '</small></div>';
-    h += '<div class="mailrow">' + emailChipHTML(b) + '</div>';
+    h += '<div class="mailrow">' + emailChipHTML(b) + sigChipHTML(b) + '</div>';
     h += '<dl class="meta">';
     h += '<div><dt>입실 → 퇴실</dt><dd>' + esc(fmtSlDow(b.stay.checkinDate)) + ' → ' + esc(fmtSlDow(b.stay.checkoutDate)) + '</dd></div>';
     h += '<div><dt>호텔링</dt><dd>' + (b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + billingDays(b) + '일분' + (extList(b).length ? ' <span class="exttag">연장 +' + extAddedDays(b) + '일</span>' : '') + '</dd></div>';
@@ -1151,6 +1174,23 @@
       '<div class="nm-in"><input class="in" data-b="' + namePath + '" value="' + esc(sval(namePath)) + '" placeholder="' + esc(namePh || '') + '" autocomplete="off"></div></div>';
   }
 
+  /* 보호자 서명 — 원격 제출돼 있으면 서명 이미지·제출 시각·재요청(초기화) 버튼만 보여 준다 */
+  function guardianSigBox(b) {
+    var g = guardianMeta(b);
+    if (!g.signed) {
+      return sigBox(b, '보호자 서명', 'contract.sign.guardianSign', 'guardian.name', '보호자 성명') +
+        '<div class="signote no-print">보호자가 고객 전용 링크에서 직접 서명해 제출할 수 있습니다 · 현재 <b>서명 대기</b></div>';
+    }
+    var who = (b.guardian && b.guardian.name) || '보호자 성명 미입력';
+    var meta = esc(who) + (g.signedAt ? ' · ' + esc(fmtStampText(g.signedAt)) + (g.remote ? ' · 원격 제출' : '') : '');
+    return '<div class="sigbox locked" id="gGuardianBox">' +
+      '<div class="sl"><b>보호자 서명</b><div class="acts"><span class="sigflag ok">✓ ' + (g.remote ? '원격 서명 완료' : '보호자 서명 완료') + '</span>' +
+      '<button type="button" class="btn btn-ghost btn-sm no-print" data-act="sigReset" title="보호자 서명을 비우고 고객이 다시 서명할 수 있게 합니다">서명 초기화(재요청)</button></div></div>' +
+      '<div class="simg"><img src="' + esc(b.contract.sign.guardianSign) + '" alt="보호자 서명"></div>' +
+      '<div class="smeta">' + meta + '</div>' +
+      '<div class="signote">제출된 서명은 잠겨 있습니다 · 오서명·재서명이 필요할 때만 초기화하세요</div></div>';
+  }
+
   /* 상세 화면 상단 툴바 — 고객에게 발송 · 기간 연장 */
   function custToolbarHTML(b) {
     if (!b) return '';
@@ -1249,7 +1289,7 @@
     h += '<section class="card" id="c06"><div class="sec-h"><span class="no">06</span><h3>계약 서명과 퇴실 정산</h3></div>';
     h += '<p class="lead">양측은 계약 내용과 요금 산정 기준을 확인하고 이에 동의합니다.</p>';
     h += '<div class="grid2">' + fld('계약일', ti('contract.sign.date', '', { type: 'date' })) + '</div>';
-    h += '<div class="sigrow two">' + sigBox(b, '보호자 서명', 'contract.sign.guardianSign', 'guardian.name', '보호자 성명') + sigBox(b, '수탁자 담당자 서명', 'contract.sign.handlerSign', 'contract.sign.handlerName', '담당자 성명') + '</div>';
+    h += '<div class="sigrow two">' + guardianSigBox(b) + sigBox(b, '수탁자 담당자 서명', 'contract.sign.handlerSign', 'contract.sign.handlerName', '담당자 성명') + '</div>';
     h += '<div class="divider"></div>';
     h += '<div class="grid2">' + fld('실제 퇴실', '<div class="inrow">' + ti('contract.sign.actualOutDate', '', { type: 'date' }) + ti('contract.sign.actualOutTime', '', { type: 'time' }) + '</div>') + fld('이용료 총액 직접 입력', unitin('contract.sign.totalOverride', '원', '비우면 자동 계산', { mode: 'numeric' })) + '</div>';
     h += sigBox(b, '인수자 서명', 'contract.sign.receiverSign', 'contract.sign.receiverName', '인수자 성명');
@@ -1740,6 +1780,35 @@
     saveSoon();
   }
 
+  /* 보호자 서명 초기화(재요청) — 서버(hoteling_sign_reset)에서 guardianSign 만 지운 뒤 이 기기 사본도 비운다 */
+  function clearGuardianSignature(b) {
+    if (!b) return;
+    function after(updatedAt) {
+      var lb = findLocal(b.id) || b;
+      setP(lb, 'contract.sign.guardianSign', '');
+      if (lb.signatures) delete lb.signatures.guardian;
+      if (updatedAt) {
+        lb.updatedAt = updatedAt;
+        state.syncMeta[lb.id] = { serverAt: updatedAt, pending: false };
+        saveMeta();
+      } else {
+        markPending(lb.id);
+      }
+      writeStoreNow(); saveUI();
+      renderAll();
+      toast('보호자 서명을 초기화했습니다 · 고객이 링크에서 다시 서명할 수 있습니다', 'ok');
+    }
+    if (!syncOn()) { after(''); return; }
+    var pre = (state.syncMeta[b.id] && state.syncMeta[b.id].pending) ? flushPending(true) : Promise.resolve();
+    pre.then(function () {
+      return apiPost({ action: 'hoteling_sign_reset', token: getToken(), id: b.id });
+    }).then(function (res) {
+      if (res && res.ok === true) { after(res.updatedAt || ''); return; }
+      if (res && !res.net && /로그인|만료|올바르지|계정을 찾을 수/.test(String(res.error || ''))) { handleAuthLost(res.error); return; }
+      toast((res && res.error) ? res.error : '서명을 초기화하지 못했습니다', 'err');
+    }).catch(function () { toast('서명을 초기화하지 못했습니다', 'err'); });
+  }
+
   function deleteBooking(b) {
     state.store.bookings = state.store.bookings.filter(function (x) { return x.id !== b.id; });
     state.selectedId = ''; pickDefaultBooking();
@@ -2075,6 +2144,11 @@
       }
       saveSoon(); return;
     }
+    if (act === 'sigReset') {
+      if (!b) return;
+      if (!confirm('보호자 서명을 초기화하고 고객이 다시 서명할 수 있게 할까요?\n\n지금 저장된 보호자 서명이 삭제되며, 고객이 전용 링크에서 다시 서명해 제출해야 합니다.')) return;
+      clearGuardianSignature(b); return;
+    }
     if (act === 'envsp') { state.envSpecies = el.dataset.id; saveUI(); renderEnv(); updatePrintBar(); return; }
     if (act === 'spfilter') { state.spFilter = el.dataset.id; saveUI(); renderList(); return; }
     if (act === 'stfilter') { state.stFilter = el.dataset.id; saveUI(); renderList(); return; }
@@ -2254,8 +2328,9 @@
   function pFoot(left, right) {
     return '<div class="pfoot"><span>' + esc(left) + '</span><span><b>GECKODONIA HOTELING</b> · ' + esc(right || '') + '</span></div>';
   }
-  function psig(roleLabel, who, sig) {
-    return '<div class="psig"><div class="sl"><span>' + esc(roleLabel) + '</span><b>' + esc(who || '') + '</b></div>' +
+  function psig(roleLabel, who, sig, note) {
+    return '<div class="psig"><div class="sl"><span>' + esc(roleLabel) + '</span><b>' + esc(who || '') +
+      (note ? ' <i style="font-style:normal;font-weight:500;color:#555;font-size:6.6pt">' + esc(note) + '</i>' : '') + '</b></div>' +
       '<div class="simg">' + (sig ? '<img src="' + sig + '" alt="서명">' : '<span class="blank"></span>') + '</div>' +
       '<div class="sd"><span>' + (who ? esc(who) : '성명') + '</span><span>(서명)</span></div></div>';
   }
@@ -2368,7 +2443,9 @@
     var total = totalFeeOf(b), st = settleOf(b), tDays = totalDaysOf(b);
     p2 += '<div class="psec"><div class="psec-h"><span class="no">06</span><h3>계약 서명과 퇴실 정산</h3></div>';
     p2 += '<div class="pnote">양측은 계약 내용과 요금 산정 기준을 확인하고 이에 동의합니다. &nbsp; 계약일 ' + pv(sg.date ? fmtKo(sg.date) : '년    월    일', '40mm') + '</div>';
-    p2 += '<div class="psigrow">' + psig('보호자 서명', b.guardian.name, sg.guardianSign) + psig('수탁자 담당자 서명', sg.handlerName, sg.handlerSign) + '</div>';
+    var gmetaP = guardianMeta(b);
+    var gnote = (gmetaP.signed && gmetaP.signedAt) ? (gmetaP.remote ? '원격 제출 ' : '서명 ') + fmtStampText(gmetaP.signedAt) : '';
+    p2 += '<div class="psigrow">' + psig('보호자 서명', b.guardian.name, sg.guardianSign, gnote) + psig('수탁자 담당자 서명', sg.handlerName, sg.handlerSign) + '</div>';
     p2 += '<table class="ptable" style="margin-top:1.4mm">';
     p2 += '<tr><th class="kh">실제 퇴실</th><td>' + dtKw(sg.actualOutDate, sg.actualOutTime) + '</td><th class="kh">인수자 서명</th><td>' + psigMini(sg.receiverName, sg.receiverSign) + '</td></tr>';
     p2 += '<tr><th class="kh">이용료 총액</th><td><b>' + fmtN(total) + ' 원</b> <span style="font-size:7pt;color:#444">(' + tDays + '일분(퇴실일 포함) × ' + fmtN(rate) + '원)</span></td><th class="kh">차액 정산</th><td>' + pSingle([{ v: 'add', l: '추가' }, { v: 'refund', l: '환불' }, { v: 'none', l: '없음' }], st.kind) + ' ' + fmtN(Math.abs(st.diff)) + ' 원</td></tr>';
