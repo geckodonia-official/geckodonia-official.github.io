@@ -312,7 +312,7 @@
       <ul class="hero-facts" aria-label="호텔링 안내">
         <li><span class="n">01</span><b>3종 전문 호텔링</b><span class="d">비어디드래곤 · 레오파드게코 · 크레스티드게코</span></li>
         <li><span class="n">02</span><b>일반 호텔링 1일 25,000원</b><span class="d">특별 돌봄 1일 45,000원 · 질환·회복기 개체 분리 관리</span></li>
-        <li><span class="n">03</span><b>전날 무료 입실</b><span class="d">입실 희망일은 무료 · 이용료는 다음 날(예약 시작일)부터</span></li>
+        <li><span class="n">03</span><b>전날 무료 입실</b><span class="d">입실 희망일은 무료 · 이용료는 다음 날(예약 시작일)부터 · 퇴실일 포함 과금</span></li>
         <li><span class="n">04</span><b>펫코도니아 파충류센터 6F</b><span class="d">서울 강남구 언주로 627 · 10:00 – 21:00</span></li>
       </ul>
     </div>
@@ -814,31 +814,31 @@
     var mode = checkedVal('checkMode') || 'free';
     var service = checkedVal('service') || 'general';
     var billingStart = checkin ? addDays(checkin, mode === 'same' ? 0 : 1) : '';
-    var days = (billingStart && checkout) ? Math.max(0, diffDays(billingStart, checkout)) : 0;
+    var days = (billingStart && checkout) ? Math.max(0, diffDays(billingStart, checkout) + 1) : 0;   /* 퇴실일 포함 과금 */
     return { checkin: checkin, checkout: checkout, mode: mode, service: service, billingStart: billingStart, days: days, rate: RATES[service], total: days * RATES[service] };
   }
 
   function updateCalc() {
     var m = calcModel(), box = $('calcBox'), h = '', warn = '';
     $('modeHint').textContent = m.mode === 'free'
-      ? '전날 무료 입실을 이용하시면 입실 희망일은 무료이고, 다음 날(예약 시작일)부터 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
-      : '입실일부터 이용료가 계산됩니다. 예약일 하루 전 입실(전날 무료 입실)을 원하시면 위에서 선택해 주세요.';
+      ? '전날 무료 입실을 이용하시면 입실 희망일은 무료이고, 다음 날(예약 시작일)부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
+      : '입실일부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 예약일 하루 전 입실(전날 무료 입실)을 원하시면 위에서 선택해 주세요.';
 
     if (!m.checkin || !m.checkout) {
       h += '<div class="lines">입실·퇴실 희망일을 선택하시면 <b>예상 금액</b>이 자동으로 계산됩니다.</div>';
-    } else if (diffDays(m.checkin, m.checkout) <= 0) {
-      warn = '퇴실 희망일은 입실 희망일 다음 날 이후여야 합니다.';
+    } else if (diffDays(m.checkin, m.checkout) < 0) {
+      warn = '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.';
     } else if (m.mode === 'free' && m.days < 1) {
       warn = '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 이용할 수 있어요. (또는 ‘입실일부터 과금’ 선택)';
     } else if (m.days < 1) {
-      warn = '퇴실 희망일은 입실 희망일 다음 날 이후여야 합니다.';
+      warn = '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.';
     } else {
       var freeTxt = (m.mode === 'free' && m.billingStart > m.checkin)
         ? '<b>' + esc(fmtMD(m.checkin)) + '</b>은 <b>무료 입실</b>입니다. 예약 시작일 <b>' + esc(fmtMD(m.billingStart)) + '</b>부터 과금합니다.<br>'
         : '';
-      h += '<div class="lines">' + freeTxt + '<b>' + esc(fmtMD(m.billingStart)) + ' ~ ' + esc(fmtMD(m.checkout)) + '</b> · ' + esc(RATE_DESC[m.service]) + ' <b>' + m.days + '일</b> × ' + fmtN(m.rate) + '원</div>';
+      h += '<div class="lines">' + freeTxt + '<b>' + esc(fmtMD(m.billingStart)) + ' ~ ' + esc(fmtMD(m.checkout)) + '</b> · ' + esc(RATE_DESC[m.service]) + ' <b>' + m.days + '일 (퇴실일 포함)</b> × ' + fmtN(m.rate) + '원</div>';
       h += '<div class="row total"><span>예상 금액</span><b>' + fmtN(m.total) + '원</b></div>';
-      h += '<div class="lines" style="margin-top:7px;color:#6B6B6B">담당자 확인 후 최종 요금이 확정되며, 실제 입·퇴실 일정에 따라 달라질 수 있습니다.</div>';
+      h += '<div class="lines" style="margin-top:7px;color:#6B6B6B">과금 시작일부터 퇴실일까지 양끝 포함 · 담당자 확인 후 최종 요금이 확정되며, 실제 입·퇴실 일정에 따라 달라질 수 있습니다.</div>';
     }
     if (warn) h += '<div class="warn">' + esc(warn) + '</div>';
     box.innerHTML = h;
@@ -887,14 +887,11 @@
     if (!checkin) fail('checkinDate', '입실 희망일을 선택해 주세요.');
     else if (checkin < today) fail('checkinDate', '입실 희망일은 오늘 이후 날짜로 선택해 주세요.');
     if (!checkout) fail('checkoutDate', '퇴실 희망일을 선택해 주세요.');
-    else if (checkin && checkout <= checkin) fail('checkoutDate', '퇴실 희망일은 입실 희망일 다음 날 이후여야 합니다.');
+    else if (checkin && checkout < checkin) fail('checkoutDate', '퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.');
     else if (checkin && checkout) {
-      var span = diffDays(checkin, checkout);
-      if (span > 60) fail('checkoutDate', '호텔링 기간은 최대 60일까지 문의하실 수 있습니다.');
-      else {
-        var bs = addDays(checkin, mode === 'same' ? 0 : 1);
-        if (mode === 'free' && diffDays(bs, checkout) < 1) fail('checkoutDate', '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 합니다. 또는 ‘입실일부터 과금’을 선택해 주세요.');
-      }
+      var m0 = calcModel();
+      if (m0.days > 60) fail('checkoutDate', '호텔링 기간은 최대 60일까지 문의하실 수 있습니다.');
+      else if (mode === 'free' && m0.days < 1) fail('checkoutDate', '전날 무료 입실은 퇴실 희망일이 입실일 다음 날 이후여야 합니다. 또는 ‘입실일부터 과금’을 선택해 주세요.');
     }
     if (!checkedVal('health')) fail('health', '건강 상태를 선택해 주세요.', document.querySelector('input[name="health"]'));
     if (!$('agree').checked) fail('agree', '개인정보 수집·이용에 동의해 주세요.', $('agree'));
@@ -962,7 +959,7 @@
     rows.push(['보호자', esc(b.guardian.name) + ' · ' + esc(b.guardian.phone)]);
     rows.push(['이메일', esc(b.guardian.email)]);
     rows.push(['입실 → 퇴실', esc(b.stay.checkinDate) + ' → ' + esc(b.stay.checkoutDate) + (b.stay.checkMode === 'free' ? '<small>입실 희망일은 무료 입실 · 예약 시작 ' + esc(m.billingStart) + '</small>' : '<small>입실일부터 과금</small>')]);
-    rows.push(['돌봄 유형', esc(svc) + ' · ' + m.days + '일']);
+    rows.push(['돌봄 유형', esc(svc) + ' · ' + m.days + '일 (퇴실일 포함)']);
     rows.push(['예상 금액', '<b>' + fmtN(m.total) + '원</b><small>담당자 확인 후 최종 확정</small>']);
     return rows.map(function (r) { return '<div class="r-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
   }
@@ -998,7 +995,7 @@
     var y = document.getElementById('year'); if (y) y.textContent = String(new Date().getFullYear());
     var today = todayStr();
     $('checkinDate').min = today;
-    $('checkoutDate').min = addDays(today, 1);
+    $('checkoutDate').min = today;
     $('lastMealDate').max = today;
     $('lastPoopDate').max = today;
 
@@ -1008,9 +1005,18 @@
       if (t.name === 'species') { syncSpecies(); return; }
       if (t.name === 'checkinDate' || t.name === 'checkoutDate' || t.name === 'checkMode' || t.name === 'service') {
         if (t.name === 'checkinDate' && t.value) {
-          $('checkoutDate').min = addDays(t.value, 1);
+          var ciVal = t.value;
+          $('checkoutDate').min = (checkedVal('checkMode') || 'free') === 'same' ? ciVal : addDays(ciVal, 1);
           var curOut = $('checkoutDate').value;
-          if (!curOut || curOut <= t.value) $('checkoutDate').value = addDays(t.value, 2);
+          if (!curOut || curOut < ciVal) $('checkoutDate').value = addDays(ciVal, 2);
+          else if ((checkedVal('checkMode') || 'free') === 'free' && curOut <= ciVal) $('checkoutDate').value = addDays(ciVal, 2);
+        }
+        if (t.name === 'checkMode') {
+          var ciNow = val('checkinDate');
+          if (ciNow) {
+            $('checkoutDate').min = (t.value || checkedVal('checkMode')) === 'same' ? ciNow : addDays(ciNow, 1);
+            if ((t.value || checkedVal('checkMode')) === 'free' && val('checkoutDate') && val('checkoutDate') <= ciNow) $('checkoutDate').value = addDays(ciNow, 2);
+          }
         }
         clearErr('checkinDate'); clearErr('checkoutDate');
         updateCalc();

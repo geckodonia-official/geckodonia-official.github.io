@@ -179,7 +179,14 @@
   function billingDays(b) {
     var bs = billingStart(b), co = b.stay && b.stay.checkoutDate;
     if (!bs || !co) return 0;
-    return Math.max(0, diffDays(bs, co));
+    var d = diffDays(bs, co) + 1;   /* 과금 시작일 ~ 퇴실일 양끝 포함(퇴실일 포함 과금) */
+    return d > 0 ? d : 0;
+  }
+  /* 선결제 종료일 = 퇴실일 전날(checkOut - 1일). 과금 시작일 = 퇴실일인 당일 건은 퇴실일 그대로 */
+  function prepaidEndOf(b) {
+    var bs = billingStart(b), co = (b.stay && b.stay.checkoutDate) || '';
+    if (!co) return '';
+    return (bs && co > bs) ? addDays(co, -1) : co;
   }
   function rateOf(b) { var sp = spOf(b); return sp.rates[(b.stay && b.stay.service) === 'special' ? 'special' : 'general']; }
   function prepaidFixedOf(b) {
@@ -196,8 +203,8 @@
   function totalDaysOf(b) {
     var bs = billingStart(b), out = (b.contract && b.contract.sign && b.contract.sign.actualOutDate) || b.stay.checkoutDate;
     if (!bs || !out) return billingDays(b);
-    var n = diffDays(bs, out);
-    return n < 0 ? 0 : n;
+    var n = diffDays(bs, out) + 1;   /* 퇴실일 포함 */
+    return n > 0 ? n : 0;
   }
   function totalFeeOf(b) {
     var ov = b.contract && b.contract.sign && b.contract.sign.totalOverride;
@@ -1188,7 +1195,7 @@
 
     /* 02 */
     h += '<section class="card" id="c02"><div class="sec-h"><span class="no">02</span><h3>입실과 과금 시작</h3></div>';
-    h += '<p class="lead">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약일부터 계산합니다.</p>';
+    h += '<p class="lead">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약 시작일부터 퇴실일까지(퇴실일 포함) 계산합니다.</p>';
     h += '<div class="grid2">';
     h += fld('입실 예정', '<div class="inrow">' + ti('stay.checkinDate', '', { type: 'date' }) + ti('stay.checkinTime', '', { type: 'time' }) + '</div>');
     h += fld('퇴실 예정', '<div class="inrow">' + ti('stay.checkoutDate', '', { type: 'date' }) + ti('stay.checkoutTime', '', { type: 'time' }) + '</div>');
@@ -1198,7 +1205,7 @@
     h += '<div class="calc"><div class="lines" data-out="billingLines"></div>' +
       '<div class="row"><span>선결제 기간</span><b data-out="billingDays"></b></div>' +
       '<div class="row"><span>선결제 종료</span><b data-out="prepaidEndTxt"></b></div>' +
-      '<div class="lines">이 시각까지 퇴실하면 초과 요금은 없습니다.</div></div>';
+      '<div class="lines">퇴실일을 포함해 계산합니다 · 선결제 종료일은 퇴실일 전날입니다.</div></div>';
     h += '</section>';
 
     if (extList(b).length) {
@@ -1266,26 +1273,27 @@
     var mode = s.checkMode === 'same' ? 'same' : 'free';
     var checkTxt = fmtKo(s.checkinDate), bsTxt = fmtKo(bs);
     var lines;
-    if (s.checkinDate && bs && bs > s.checkinDate) lines = checkTxt + '은 무료 입실입니다. 예약 시작일인 ' + bsTxt + (s.billingStartTime ? ' ' + s.billingStartTime : '') + '부터 과금합니다.';
-    else lines = bs ? '예약일 ' + bsTxt + '부터 과금합니다.' : '입실일·예약 시작일을 정해 주세요.';
+    if (s.checkinDate && bs && bs > s.checkinDate) lines = checkTxt + '은 무료 입실입니다. 예약 시작일인 ' + bsTxt + (s.billingStartTime ? ' ' + s.billingStartTime : '') + '부터 퇴실일까지(퇴실일 포함) 과금합니다.';
+    else lines = bs ? '예약일 ' + bsTxt + '부터 퇴실일까지(퇴실일 포함) 과금합니다.' : '입실일·예약 시작일을 정해 주세요.';
     if (extN) lines += ' 기간 연장 ' + extN + '회 (+' + extAddedDays(b) + '일 · ' + fmtN(extAddedFee(b)) + '원) 반영됨.';
-    var endTxt = s.checkoutDate ? (fmtKo(s.checkoutDate) + ' ' + (s.checkoutTime || '시 분') + '까지') : '퇴실일 미정';
+    var peEnd = prepaidEndOf(b);
+    var endTxt = peEnd ? (fmtKo(peEnd) + ' 까지') : '퇴실일 미정';
     return {
       billingLines: lines,
       billingStartTxt: bsTxt,
-      billingDays: n + '일분',
+      billingDays: n + '일분 (퇴실일 포함)',
       prepaidEndTxt: endTxt,
-      prepaidFormula: fixed !== null ? ('기존 선결제 ' + fmtN(pre) + '원 유지' + (extN ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분 × ' + fmtN(rate) + '원'),
+      prepaidFormula: fixed !== null ? ('기존 선결제 ' + fmtN(pre) + '원 유지' + (extN ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분 (퇴실일 포함) × ' + fmtN(rate) + '원'),
       prepaid: fmtN(pre) + '원',
       serviceName: s.service === 'special' ? '특별 돌봄' : '일반 호텔링',
-      overRateNote: (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' 초과 1일당 ' + fmtN(rate) + '원을 적용합니다.' + (extN ? ' · 연장 ' + extAddedDays(b) + '일 추가 요금 ' + fmtN(extAddedFee(b)) + '원' : ''),
+      overRateNote: (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' 초과 1일당 ' + fmtN(rate) + '원을 적용합니다 · 퇴실일 포함 과금' + (extN ? ' · 연장 ' + extAddedDays(b) + '일 추가 요금 ' + fmtN(extAddedFee(b)) + '원' : ''),
       rateText: fmtN(rate) + '원',
-      totalDays: totalDays + '일분',
+      totalDays: totalDays + '일분 (퇴실일 포함)',
       totalFee: fmtN(total) + '원',
       prepaid2: fmtN(pre) + '원',
       diff: fmtN(Math.abs(diff)) + '원',
       settleLabel: diff > 0 ? '차액 정산 · 추가' : diff < 0 ? '차액 정산 · 환불' : '차액 정산 · 없음',
-      settleLine: '선결제 ' + fmtN(pre) + '원 · 이용료 총액 ' + fmtN(total) + '원 (' + totalDays + '일분 × ' + fmtN(rate) + '원)' + (b.contract.sign.totalOverride ? ' · 총액 직접 입력 적용' : '')
+      settleLine: '선결제 ' + fmtN(pre) + '원 · 이용료 총액 ' + fmtN(total) + '원 (' + totalDays + '일분(퇴실일 포함) × ' + fmtN(rate) + '원)' + (b.contract.sign.totalOverride ? ' · 총액 직접 입력 적용' : '')
     };
   }
 
@@ -1306,9 +1314,8 @@
     var parts = [];
     if (bs && bs > s.checkinDate) parts.push(fmtKo(s.checkinDate) + ' 무료 입실');
     if (n > 0) {
-      var lastBill = addDays(s.checkoutDate, -1);
       var svc = s.service === 'special' ? '특별 돌봄' : '일반 호텔링';
-      parts.push(fmtMD(bs) + (n > 1 ? '~' + fmtMD(lastBill) : '') + ' ' + svc + ' ' + n + '일분');
+      parts.push(fmtMD(bs) + (n > 1 ? '~' + fmtMD(s.checkoutDate) : '') + ' ' + svc + ' ' + n + '일분(퇴실일 포함)');
     }
     parts.push(fmtMD(s.checkoutDate) + ' 퇴실');
     return parts.join('  →  ');
@@ -1330,7 +1337,7 @@
     h += fld('객실 / 담당자', '<div class="inrow">' + ti('stay.room', '예: 2층 A-3') + ti('stay.staff', '담당자') + '</div>');
     h += '</div><div class="calc" style="margin-top:2px">' +
       '<div class="row"><span>입실 → 퇴실</span><b>' + esc(fmtSlDow(s.checkinDate)) + ' → ' + esc(fmtSlDow(s.checkoutDate)) + '</b></div>' +
-      '<div class="row"><span>요금 확인</span><b>' + (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + n + '일분</b></div>' +
+      '<div class="row"><span>요금 확인</span><b>' + (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + n + '일분(퇴실일 포함)</b></div>' +
       '<div class="row"><span>선결제액</span><b>' + fmtWon(prepaidOf(b)) + '</b></div></div></section>';
 
     /* 01 */
@@ -1659,12 +1666,12 @@
     if (!s.checkinDate) return;
     if (path === 'stay.checkinDate') {
       s.billingStartDate = addDays(s.checkinDate, s.checkMode === 'same' ? 0 : 1);
-      if (!s.checkoutDate || s.checkoutDate <= s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 3);
+      if (!s.checkoutDate || s.checkoutDate < s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 3);
     } else if (path === 'stay.billingStartDate') {
-      if (s.checkoutDate && s.checkoutDate <= s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 1);
+      if (s.checkoutDate && s.checkoutDate < s.billingStartDate) s.checkoutDate = addDays(s.billingStartDate, 1);
     } else if (path === 'stay.checkoutDate') {
       var bs = billingStart(b);
-      if (bs && s.checkoutDate && s.checkoutDate <= bs) { s.checkoutDate = addDays(bs, 1); toast('퇴실일을 과금 시작 다음 날로 맞췄어요', 'ok'); }
+      if (bs && s.checkoutDate && s.checkoutDate < bs) { s.checkoutDate = bs; toast('퇴실일을 과금 시작일로 맞췄어요', 'ok'); }
     }
   }
 
@@ -1959,7 +1966,7 @@
     var newOut = extState.newDate || minDate;
     var addedDays = Math.max(0, diffDays(curOut, newOut));
     var addedFee = addedDays * rate;
-    var newTotalDays = Math.max(0, diffDays(billingStart(b), newOut));
+    var newTotalDays = Math.max(0, diffDays(billingStart(b), newOut) + 1);   /* 퇴실일 포함 과금 */
     var newTotalFee = newTotalDays * rate;
     var preBefore = prepaidOf(b);
     var diff = newTotalFee - preBefore;
@@ -2117,7 +2124,7 @@
   var nb = { species: 'bearded', checkin: '', checkout: '', checkMode: 'free', service: 'general', checkoutTouched: false };
 
   function nbBillingStart() { return nb.checkin ? addDays(nb.checkin, nb.checkMode === 'free' ? 1 : 0) : ''; }
-  function nbDays() { var bs = nbBillingStart(); var d = diffDays(bs, nb.checkout); return d > 0 ? d : 0; }
+  function nbDays() { var bs = nbBillingStart(); if (!bs || !nb.checkout) return 0; var d = diffDays(bs, nb.checkout) + 1; return d > 0 ? d : 0; }
 
   function renderNb() {
     $('nbSpecies').innerHTML = ORDER.map(function (id) { var s = SP[id]; return '<button type="button" class="opt' + (nb.species === id ? ' on' : '') + '" data-nb="species" data-val="' + id + '">' + esc(s.name) + '</button>'; }).join('');
@@ -2127,7 +2134,7 @@
     var sp = SP[nb.species], days = nbDays(), rate = sp.rates[nb.service], bs = nbBillingStart();
     var lines = (nb.checkMode === 'free' && nb.checkin) ? esc(fmtKo(nb.checkin)) + '은 <b>무료 입실</b>입니다. ' + (bs ? esc(fmtKo(bs)) + '부터 과금합니다.' : '') : '입실일부터 과금합니다.';
     $('nbCalc').innerHTML = '<div class="lines">' + lines + '</div>' +
-      '<div class="row"><span>' + esc(sp.name) + ' · ' + (nb.service === 'special' ? '특별 돌봄' : '일반 호텔링') + '</span><b>' + days + '일분</b></div>' +
+      '<div class="row"><span>' + esc(sp.name) + ' · ' + (nb.service === 'special' ? '특별 돌봄' : '일반 호텔링') + '</span><b>' + days + '일분(퇴실일 포함)</b></div>' +
       '<div class="row total"><span>선결제 예정</span><b>' + (days > 0 ? fmtN(days * rate) + '원' : '퇴실일을 정해 주세요') + '</b></div>';
   }
 
@@ -2146,7 +2153,7 @@
     var checkin = nb.checkin, checkout = nb.checkout;
     if (!checkin || !checkout) { toast('입실일과 퇴실일을 정해 주세요', 'err'); return; }
     var bs = addDays(checkin, nb.checkMode === 'free' ? 1 : 0);
-    if (diffDays(bs, checkout) < 1) { toast('퇴실일은 과금 시작일 다음 날 이후여야 합니다', 'err'); return; }
+    if (checkout < bs) { toast(nb.checkMode === 'free' ? '전날 무료 입실은 퇴실일이 입실일 다음 날 이후여야 합니다' : '퇴실일은 입실일과 같거나 그 이후여야 합니다', 'err'); return; }
     var b = createBooking({
       species: nb.species,
       guardian: { name: $('nbName').value.trim(), phone: $('nbPhone').value.trim() },
@@ -2294,15 +2301,16 @@
 
     /* 02 */
     p1 += '<div class="psec"><div class="psec-h"><span class="no">02</span><h3>입실과 과금 시작</h3></div>';
-    p1 += '<div class="pnote">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약일부터 계산합니다.</div>';
+    p1 += '<div class="pnote">예약일 하루 전 입실은 무료입니다. 입실 시각은 미리 협의하며, 이용료는 예약 시작일부터 퇴실일까지(퇴실일 포함) 계산합니다.</div>';
     p1 += '<table class="ptable"><tr><th class="kh">입실 예정</th><td>' + dtKw(s.checkinDate, s.checkinTime) + '</td><th class="kh">퇴실 예정</th><td>' + dtKw(s.checkoutDate, s.checkoutTime) + '</td></tr>';
+    var peEnd = prepaidEndOf(b);
     p1 += '<tr><th class="kh">예약 시작</th><td>' + dtKw(bs, s.billingStartTime) + ' ' + pck('전날 무료 입실', mode === 'free') + pck('예약일 입실', mode === 'same') + '</td>' +
-      '<th class="kh">선결제 종료</th><td>' + pv(s.checkoutDate ? fmtKo(s.checkoutDate) + ' ' + (s.checkoutTime || '시 분') + '까지' : '', '38mm') + ' <span style="font-size:7pt;color:#555">이 시각을 넘기면 초과 요금 적용</span></td></tr></table>';
+      '<th class="kh">선결제 종료</th><td>' + pv(peEnd ? fmtKo(peEnd) + ' 까지' : '', '38mm') + ' <span style="font-size:7pt;color:#555">퇴실일 포함 과금</span></td></tr></table>';
     if (mode === 'free' && s.checkinDate && bs && bs > s.checkinDate) {
-      p1 += '<div class="pnote">무료 입실 &nbsp;— &nbsp;' + esc(fmtKo(s.checkinDate)) + '은 무료입니다. 예약 시작일인 ' + esc(fmtKo(bs)) + ' ' + esc(s.billingStartTime || '') + '부터 과금합니다.</div>';
+      p1 += '<div class="pnote">무료 입실 &nbsp;— &nbsp;' + esc(fmtKo(s.checkinDate)) + '은 무료입니다. 예약 시작일인 ' + esc(fmtKo(bs)) + ' ' + esc(s.billingStartTime || '') + '부터 과금합니다 (퇴실일 포함).</div>';
     }
     if (s.checkoutDate) {
-      p1 += '<div class="pnote">' + n + '일분 종료 &nbsp;— &nbsp;' + esc(fmtKo(s.checkoutDate)) + ' ' + esc(s.checkoutTime || '시 분') + '까지 · 이 시각까지 퇴실하면 초과 요금은 없습니다.</div>';
+      p1 += '<div class="pnote">' + n + '일분(퇴실일 포함) &nbsp;— &nbsp;' + esc(fmtKo(bs)) + ' ~ ' + esc(fmtKo(s.checkoutDate)) + ' · 퇴실 예정일을 넘기면 초과 요금이 적용됩니다.</div>';
     }
     p1 += '</div>';
 
@@ -2310,7 +2318,7 @@
     p1 += '<div class="psec"><div class="psec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div><table class="ptable">';
     p1 += '<tr><td style="width:50%">' + pck('일반 호텔링', s.service !== 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.general) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.general) + '</span></td>' +
       '<td>' + pck('특별 돌봄', s.service === 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.special) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.special) + '</span></td></tr></table>';
-    p1 += '<div class="pcalc"><span>선결제 금액</span><span>' + (prepaidFixedOf(b) !== null ? ('기존 선결제 유지' + (extList(b).length ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분 × ' + fmtN(rate) + '원 =')) + '</span><b>' + fmtN(pre) + '원</b></div>';
+    p1 += '<div class="pcalc"><span>선결제 금액</span><span>' + (prepaidFixedOf(b) !== null ? ('기존 선결제 유지' + (extList(b).length ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분(퇴실일 포함) × ' + fmtN(rate) + '원 =')) + '</span><b>' + fmtN(pre) + '원</b></div>';
     p1 += '<table class="ptable" style="margin-top:1.4mm"><tr><th class="kh">결제 확인</th><td>' + pSingle([{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], pay.status || 'before') + ' 결제일 ' + pv(pay.paidDate ? fmtKo(pay.paidDate) : '년    월    일', '32mm') + ' 담당자 ' + pv(pay.staff, '24mm') + '</td></tr>';
     p1 += '<tr><th class="kh">초과분 후정산</th><td>초과 1일당 위에서 선택한 요금을 적용합니다. ' + pv(c.overPolicy, '105mm') + '</td></tr></table>';
     p1 += '<div class="pterms"><div class="t"><b>추가 결제</b>선결제 기간을 넘긴 경우 퇴실 시 초과분만 결제합니다. 1일 미만의 초과 요금은 입실 전에 합의하여 위 칸에 적습니다. 조기 퇴실 시 사용하지 않은 선결제액은 환불합니다.</div>' +
@@ -2363,7 +2371,7 @@
     p2 += '<div class="psigrow">' + psig('보호자 서명', b.guardian.name, sg.guardianSign) + psig('수탁자 담당자 서명', sg.handlerName, sg.handlerSign) + '</div>';
     p2 += '<table class="ptable" style="margin-top:1.4mm">';
     p2 += '<tr><th class="kh">실제 퇴실</th><td>' + dtKw(sg.actualOutDate, sg.actualOutTime) + '</td><th class="kh">인수자 서명</th><td>' + psigMini(sg.receiverName, sg.receiverSign) + '</td></tr>';
-    p2 += '<tr><th class="kh">이용료 총액</th><td><b>' + fmtN(total) + ' 원</b> <span style="font-size:7pt;color:#444">(' + tDays + '일분 × ' + fmtN(rate) + '원)</span></td><th class="kh">차액 정산</th><td>' + pSingle([{ v: 'add', l: '추가' }, { v: 'refund', l: '환불' }, { v: 'none', l: '없음' }], st.kind) + ' ' + fmtN(Math.abs(st.diff)) + ' 원</td></tr>';
+    p2 += '<tr><th class="kh">이용료 총액</th><td><b>' + fmtN(total) + ' 원</b> <span style="font-size:7pt;color:#444">(' + tDays + '일분(퇴실일 포함) × ' + fmtN(rate) + '원)</span></td><th class="kh">차액 정산</th><td>' + pSingle([{ v: 'add', l: '추가' }, { v: 'refund', l: '환불' }, { v: 'none', l: '없음' }], st.kind) + ' ' + fmtN(Math.abs(st.diff)) + ' 원</td></tr>';
     p2 += '<tr><th class="kh">선결제 금액</th><td colspan="3">' + (prepaidFixedOf(b) !== null ? ('기존 선결제 <b>' + fmtN(pre) + ' 원</b>' + (extList(b).length ? ' &nbsp; 연장 ' + extAddedDays(b) + '일 추가 ' + fmtN(extAddedFee(b)) + ' 원' : '')) : (n + '일분 × ' + fmtN(rate) + '원 = <b>' + fmtN(pre) + ' 원</b>')) + ' &nbsp; 결제 확인 ' + pSingle([{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], pay.status || 'before') + (pay.paidDate ? ' · 결제일 ' + esc(fmtKo(pay.paidDate)) : '') + (pay.staff ? ' · 담당 ' + esc(pay.staff) : '') + '</td></tr>';
     p2 += '</table></div>';
     if (extList(b).length) {
@@ -2390,7 +2398,7 @@
     h += '<tr><th class="kh">개체명 / 체중</th><td>' + pv(b.pet.name, '24mm') + ' / ' + pv(b.pet.weight, '10mm') + ' g</td><th class="kh">보호자 / 연락처</th><td>' + pv(b.guardian.name, '20mm') + ' / ' + pv(b.guardian.phone, '28mm') + '</td></tr>';
     h += '<tr><th class="kh">입실 일시</th><td>' + dtKw(s.checkinDate, s.checkinTime) + '</td><th class="kh">퇴실 예정</th><td>' + dtKw(s.checkoutDate, s.checkoutTime) + '</td></tr>';
     h += '<tr><th class="kh">연령 / 단계</th><td>' + pv(b.pet.age ? b.pet.age + ' ' + (b.pet.ageUnit || '') : '', '16mm') + ' ' + pSingle(['성장기', '성체', '확인 필요'], p.stage) + '</td><th class="kh">객실 / 담당</th><td>' + pv(s.room, '14mm') + ' / ' + pv(s.staff, '18mm') + '</td></tr>';
-    h += '<tr><th class="kh">요금 확인</th><td colspan="3">' + pSingle([{ v: 'general', l: '일반' }, { v: 'special', l: '특별 돌봄' }], s.service) + ' ' + n + '일분 ' + pv(fmtN(n * rateOf(b)), '16mm') + ' 원 &nbsp; 선결제액 ' + pv(fmtN(prepaidOf(b)), '16mm') + ' 원 &nbsp; <span style="font-size:7pt;color:#444">예약 시작 ' + esc(fmtKo(bs)) + ' · 초과분 후정산</span></td></tr>';
+    h += '<tr><th class="kh">요금 확인</th><td colspan="3">' + pSingle([{ v: 'general', l: '일반' }, { v: 'special', l: '특별 돌봄' }], s.service) + ' ' + n + '일분(퇴실일 포함) ' + pv(fmtN(n * rateOf(b)), '16mm') + ' 원 &nbsp; 선결제액 ' + pv(fmtN(prepaidOf(b)), '16mm') + ' 원 &nbsp; <span style="font-size:7pt;color:#444">예약 시작 ' + esc(fmtKo(bs)) + ' · 초과분 후정산</span></td></tr>';
     h += '</table></div>';
 
     /* 01 */
