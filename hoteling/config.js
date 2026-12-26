@@ -39,6 +39,26 @@
   /* 통신판매업 신고번호 — 예: '제 2026-서울강남-00000 호' (확보 즉시 이 한 줄만 채우면 됨) */
   var MAIL_ORDER_NO = '';
 
+  /* ---------------------------------------------------------------------
+   * 호텔링 요금표 (2026-12-26 사용자 확정 · 1일 기준)
+   *   · 케어호텔링(주력) = 입원치료·장기 관리가 필요한 아이   → stay.service 'special' 로 저장 (기존 hoteling_inquiry API 호환)
+   *   · 일반호텔링(건강한 아이 할인) = 아프지 않은 건강한 아이 → stay.service 'general' 로 저장
+   *   · 대형 = 비어디드래곤 · 유로메스틱스 / 소형 = 게코류(레오파드게코 · 크레스티드게코)
+   *   ※ 서버 hoteling_inquiry(Code.gs)·크루 화면(/crew/hoteling/)의 단가는 아직 25,000/45,000 고정값입니다.
+   *     서버·크루 반영 전까지 이 표는 고객 페이지(/hoteling/)의 요금 안내와 문의 자동계산에만 사용됩니다.
+   * --------------------------------------------------------------------- */
+  var RATES = {
+    large: { special: 45000, general: 25000 },
+    small: { special: 25000, general: 15000 }
+  };
+  var RATE_LABEL = {
+    special: { name: '케어호텔링', sub: '주력 · 입원치료·장기관리' },
+    general: { name: '일반호텔링', sub: '건강한 아이 할인' }
+  };
+  var SIZE_OF_SPECIES = { bearded: 'large', euro: 'large', leopard: 'small', crested: 'small' };
+  var SIZE_LABEL = { large: '대형', small: '소형' };
+  var SIZE_SPECIES = { large: '비어디드래곤 · 유로메스틱스', small: '레오파드게코 · 크레스티드게코' };
+
   /* 사업자 정보 (2025-09-10 사업자등록증 정본) */
   var BIZ = {
     corp: '(주)게코도니아',
@@ -74,6 +94,16 @@
     MAIL_ORDER_NO: MAIL_ORDER_NO,
     BIZ: BIZ,
     PAYMENT: PAYMENT,
+    RATES: RATES,
+    RATE_LABEL: RATE_LABEL,
+    SIZE_OF_SPECIES: SIZE_OF_SPECIES,
+    SIZE_LABEL: SIZE_LABEL,
+    SIZE_SPECIES: SIZE_SPECIES,
+    /** 체급별 1일 요금 — rateOf('leopard', 'general') → 15000 */
+    rateOf: function (species, service) {
+      var size = SIZE_OF_SPECIES[species] || 'large';
+      return RATES[size][service === 'general' ? 'general' : 'special'];
+    },
     hotelBase: hotelBase,
     /** 테스트 모드 여부 — 화면의 'TEST · 실결제 안 됨' 배지 표시 기준 */
     isTestPayment: function () { return this.PAYMENT.mode !== 'live'; }
