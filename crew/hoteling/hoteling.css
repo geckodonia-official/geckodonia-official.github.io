@@ -686,3 +686,55 @@ input[type=date].in,input[type=time].in{color-scheme:dark}
 .ext-prev .row.total b{color:var(--lime);font-family:var(--font-display);font-weight:800}
 .ext-prev .lines{font-size:11px;color:var(--dim);padding-top:4px;line-height:1.6}
 @media(max-width:420px){.ext-cur{grid-template-columns:1fr}}
+
+/* ---------- 개체 프로필 사진 · 케어시트 사진 · 라이트박스 (v1.6.0) ---------- */
+.bcard .nmrow{display:flex;align-items:center;gap:10px;margin-top:9px}
+.bcard .nmrow .nm{margin-top:0}
+.bcard .pthumb{flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden;border:1px solid var(--line-2);background:#1B1F1B;display:block}
+.bcard .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bcard .pthumb.wait{border-style:dashed;opacity:.7}
+
+.profile-card .sec-h h3 em,.photo-card .sec-h h3 em{font-style:normal;color:var(--lime);font-weight:800}
+.profile-card .sec-h{flex-wrap:wrap}
+.profile-shot{display:block;width:100%;max-width:360px;margin:2px auto 0;padding:0;border:1px solid var(--line-2);border-radius:16px;overflow:hidden;background:#0E110E;cursor:zoom-in}
+.profile-shot img{display:block;width:100%;aspect-ratio:1 / 1;max-height:360px;object-fit:cover}
+.profile-cap{margin-top:8px;font-size:12.5px;color:var(--ink-2);text-align:center;line-height:1.55}
+.profile-empty{border:1px dashed var(--line-2);border-radius:12px;padding:20px 14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+
+.photo-card .photo-add{padding:10px 11px;border:1px solid var(--line-2);border-radius:12px;background:rgba(255,255,255,.02)}
+.photo-card .photo-add-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.photo-card .photo-add-row .in{flex:1;min-width:160px}
+.photo-card .photo-lists{display:grid;gap:10px;margin-top:10px}
+.photo-card .photo-none{border:1px dashed var(--line-2);border-radius:12px;padding:16px 12px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+.photo-group .pg-h{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.photo-group .pg-h b{font-size:12.5px;font-weight:800;color:var(--ink)}
+.photo-group .pg-h span{font-size:11px;color:var(--dim)}
+.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:640px){ .photo-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
+.photo-item{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0E110E}
+.photo-item.stool{border-color:rgba(255,198,92,.35)}
+.photo-thumb{display:block;width:100%;padding:0;border:0;background:#121512;cursor:zoom-in}
+.photo-thumb img{display:block;width:100%;aspect-ratio:4 / 3;object-fit:cover}
+.photo-thumb.wait{aspect-ratio:4 / 3;display:grid;place-items:center;color:var(--dim);font-size:11px;cursor:default}
+.photo-meta{padding:7px 8px 8px;display:flex;flex-direction:column;gap:2px}
+.photo-meta span{font-family:var(--font-display);font-size:10px;font-weight:700;color:var(--dim);letter-spacing:.03em}
+.photo-meta b{font-size:11.5px;font-weight:600;color:var(--ink-2);line-height:1.45;word-break:break-word}
+.photo-del{position:absolute;top:6px;right:6px;padding:4px 8px;border-radius:999px;font-size:10.5px;font-weight:800;color:#fff;background:rgba(11,11,11,.72);border:1px solid rgba(255,255,255,.25);cursor:pointer}
+.photo-del:hover{background:rgba(255,122,107,.85);border-color:transparent;color:#1a0b0a}
+
+.lightbox{position:fixed;inset:0;z-index:120;background:rgba(5,6,5,.94);display:flex;align-items:center;justify-content:center;padding:18px 14px}
+.lightbox .lb-body{max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lightbox img{max-width:100%;max-height:78dvh;object-fit:contain;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.6);background:#111}
+.lightbox .lb-cap{color:#E6EAE4;font-size:12.5px;line-height:1.55;text-align:center;max-width:640px}
+.lightbox .lb-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;display:grid;place-items:center}
+body.lb-on{overflow:hidden}
+
+/* 인쇄 문서 안의 사진 (미리보기·출력 공통) */
+.psheet .pprofile{display:flex;align-items:center;gap:2.6mm;margin-top:1.6mm}
+.psheet .pprofile img{width:17mm;height:17mm;object-fit:cover;border-radius:2.2mm;border:0.8px solid #8A8A86;flex:none}
+.psheet .pprofile b{display:block;font-size:10.4pt;font-weight:900;letter-spacing:-.02em;line-height:1.2}
+.psheet .pprofile span{display:block;font-size:6.8pt;color:#444;margin-top:0.3mm}
+.psheet .pphotos{display:flex;gap:2mm;flex-wrap:wrap;margin-top:1.6mm}
+.psheet .pphoto{width:38mm}
+.psheet .pphoto img{display:block;width:38mm;height:22mm;object-fit:cover;border-radius:1.4mm;border:0.8px solid #8A8A86}
+.psheet .pphoto span{display:block;font-size:6.2pt;color:#333;line-height:1.35;margin-top:0.4mm;word-break:break-word}

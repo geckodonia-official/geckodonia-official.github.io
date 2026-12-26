@@ -241,10 +241,34 @@
   .site-foot a{color:rgba(255,255,255,.74)}
   .site-foot .links{display:flex;gap:14px;flex-wrap:wrap}
 
+  /* ---------- 사진 (프로필 · 케어시트) ---------- */
+  .hero-main{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .hero-photo{flex:none;width:92px;height:92px;border-radius:20px;overflow:hidden;border:2px solid rgba(119,240,82,.6);background:#191919;padding:0;cursor:zoom-in;display:block}
+  .hero-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .hero-main .hero-text{min-width:0;flex:1}
+  @media (min-width:560px){ .hero-photo{width:112px;height:112px;border-radius:24px} }
+  .photo-card .sub-h{margin-top:0}
+  .photo-gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media (min-width:520px){ .photo-gal{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (min-width:760px){ .photo-gal{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  .photo-gal.single{grid-template-columns:minmax(0,min(100%,320px))}
+  .photo-gal .pcell{display:block;width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper-soft);padding:0;cursor:zoom-in;text-align:left}
+  .photo-gal .pcell img{width:100%;aspect-ratio:4 / 3;object-fit:cover;display:block}
+  .photo-gal .pcap{display:block;padding:5px 7px 6px;font-size:11px;line-height:1.45;color:var(--gray-600);word-break:break-word}
+  .stool-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink);background:#fff;border:1px solid #CFCFCB;border-radius:999px;padding:9px 14px;cursor:pointer;min-height:42px}
+  .stool-toggle:hover{background:var(--paper-soft)}
+  .stool-toggle.on{background:var(--black);color:#fff;border-color:var(--black)}
+  .stool-box{margin-top:10px;padding:10px;border:1px dashed #C8C8C4;border-radius:10px;background:#FAFAF8}
+  .stool-box .snote{font-size:11px;color:var(--gray-600);line-height:1.6;margin-bottom:8px}
+  .lb{position:fixed;inset:0;z-index:100;background:rgba(5,5,5,.93);display:flex;align-items:center;justify-content:center;padding:18px}
+  .lb img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px;background:#111;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .lb .lcap{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-size:12.5px;line-height:1.5;padding:0 18px}
+  .lb .lx{position:absolute;top:12px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;border:0;cursor:pointer}
+
   /* ---------- print ---------- */
   @page{size:A4 portrait;margin:10mm}
   @media print{
-    .site-head,.site-foot,.tabs,.hero,.doc-bar,.daychips,.refresh-btn,.no-print{display:none !important}
+    .site-head,.site-foot,.tabs,.hero,.doc-bar,.daychips,.refresh-btn,.no-print,.stool-toggle,.stool-box{display:none !important}
     body{background:#fff !important;color:#111 !important;font-size:10.5pt}
     .wrap,.main{max-width:none;padding:0}
     .card{border:1px solid #999;border-radius:4px;padding:9px 10px;margin-top:8px;break-inside:avoid}
@@ -322,8 +346,13 @@
           <span class="sp-badge" id="spBadge"><i></i><span id="spName"></span></span>
           <span class="status-pill" id="statusPill"></span>
         </div>
-        <h1 id="petTitle"></h1>
-        <p class="owner-line" id="ownerLine"></p>
+        <div class="hero-main">
+          <button type="button" class="hero-photo" id="heroPhoto" aria-label="프로필 사진 크게 보기" hidden><img id="heroPhotoImg" alt=""></button>
+          <div class="hero-text">
+            <h1 id="petTitle"></h1>
+            <p class="owner-line" id="ownerLine"></p>
+          </div>
+        </div>
         <div class="stay-line">
           <span>입실</span><b id="ciTxt"></b><span class="arrow">→</span><span>퇴실</span><b id="coTxt"></b>
         </div>
@@ -370,6 +399,13 @@
     </div>
   </div>
 </footer>
+
+<!-- 사진 확대 라이트박스 -->
+<div class="lb" id="lightbox" hidden>
+  <button type="button" class="lx" id="lbClose" aria-label="닫기">×</button>
+  <img id="lbImg" alt="">
+  <div class="lcap" id="lbCap"></div>
+</div>
 
 <script>
 (function () {
@@ -606,7 +642,8 @@
   /* ------------------------------------------------------------------ */
   /* 상태                                                                */
   /* ------------------------------------------------------------------ */
-  var state = { token: '', item: null, tab: 'contract', careDate: '', loading: false, cred: null, authBusy: false, authHint: null };
+  var state = { token: '', item: null, tab: 'contract', careDate: '', loading: false, cred: null, authBusy: false, authHint: null,
+    photos: [], photoData: {}, photoLoading: {}, stoolOpen: {} };
   var AUTH_KEY = 'gd_hotel_view_auth';
 
   function spOf(it) { return SP[it && it.species] || SP.bearded; }
@@ -701,12 +738,107 @@
     document.head.appendChild(s);
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 사진 — 본인 확인을 통과한 응답에만 photos 메타가 오고, dataUrl 은      */
+  /* hoteling_photo_get(t + name + last4) 로 한 장씩 받는다                  */
+  /* ------------------------------------------------------------------ */
+  function applyPhotos(list) {
+    state.photos = Array.isArray(list) ? list : [];
+    var alive = {};
+    state.photos.forEach(function (p) { if (p && p.photoId) alive[p.photoId] = 1; });
+    Object.keys(state.photoData).forEach(function (id) { if (!alive[id]) delete state.photoData[id]; });
+    Object.keys(state.photoLoading).forEach(function (id) { if (!alive[id]) delete state.photoLoading[id]; });
+  }
+  function photosByCat(cat) {
+    return state.photos.filter(function (p) { return p && p.category === cat; })
+      .slice().sort(function (a, b) { return String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || '')); });
+  }
+  function photosForDate(date, cat) {
+    return photosByCat(cat).filter(function (p) { return p.date === date; });
+  }
+  function profilePhoto() {
+    var arr = photosByCat('profile');
+    return arr.length ? arr[arr.length - 1] : null;
+  }
+  function photoSrc(photoId) { return state.photoData[photoId] || ''; }
+  function loadPhotoData() {
+    var ids = state.photos.map(function (p) { return p && p.photoId; }).filter(function (id) { return id && !state.photoData[id] && !state.photoLoading[id]; });
+    if (!ids.length) return Promise.resolve();
+    var added = 0, chain = Promise.resolve();
+    ids.forEach(function (id) {
+      state.photoLoading[id] = true;
+      chain = chain.then(function () {
+        return apiPhotoGet(state.token, state.cred, id).then(function (res) {
+          if (res && res.ok === true && res.photo && res.photo.dataUrl) { state.photoData[id] = res.photo.dataUrl; added++; }
+          else delete state.photoLoading[id];
+        }).catch(function () { delete state.photoLoading[id]; });
+      });
+    });
+    return chain.then(function () { if (added && state.item) renderAll(); });
+  }
+  function apiPhotoGet(t, cred, photoId) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(r) { if (!done) { done = true; resolve(r); } }
+      var to = setTimeout(function () { fin({ ok: false, net: true }); }, 25000);
+      var payload = { action: 'hoteling_photo_get', t: t, photoId: photoId };
+      if (cred && cred.name) { payload.name = cred.name; payload.last4 = cred.last4 || ''; }
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) { clearTimeout(to); try { fin(JSON.parse(txt)); } catch (e) { fin({ ok: false, error: 'parse' }); } })
+        .catch(function () {
+          clearTimeout(to);
+          jsonpPhoto(t, cred, photoId, fin);
+        });
+    });
+  }
+  function jsonpPhoto(t, cred, photoId, fin) {
+    var cb = '__gdp' + Date.now().toString(36) + Math.floor(Math.random() * 1e5);
+    var s = document.createElement('script');
+    var finished = false;
+    var to = setTimeout(function () { cleanup(); fin({ ok: false, net: true }); }, 20000);
+    function cleanup() {
+      if (finished) return; finished = true;
+      clearTimeout(to); try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = function (r) { cleanup(); fin(r || { ok: false, net: true }); };
+    s.onerror = function () { cleanup(); fin({ ok: false, net: true }); };
+    s.src = API + '?action=hoteling_photo_get&photoId=' + encodeURIComponent(photoId) + '&t=' + encodeURIComponent(t) +
+      (cred && cred.name ? '&name=' + encodeURIComponent(cred.name) + '&last4=' + encodeURIComponent(cred.last4 || '') : '') +
+      '&callback=' + encodeURIComponent(cb);
+    document.head.appendChild(s);
+  }
+
+  function openLightbox(photoId, cap) {
+    var src = photoSrc(photoId); if (!src) return;
+    var lb = $('lightbox'), img = $('lbImg'), c = $('lbCap');
+    if (!lb || !img) return;
+    img.src = src; img.alt = cap || '사진';
+    if (c) { c.textContent = cap || ''; c.style.display = cap ? 'block' : 'none'; }
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox() {
+    var lb = $('lightbox'); if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    document.body.style.overflow = '';
+    var img = $('lbImg'); if (img) img.removeAttribute('src');
+  }
+
   function setAuthErr(msg) {
     var e = $('authErr');
     if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
   }
   function showAuth(hint, errMsg) {
     state.item = null;
+    applyPhotos(null);
+    /* 잠금·인증 해제 시 화면에 남은 사진 DOM 도 비운다 */
+    closeLightbox();
+    var hph = $('heroPhoto'), hpi = $('heroPhotoImg');
+    if (hpi) hpi.removeAttribute('src');
+    if (hph) hph.hidden = true;
+    ['tabContract', 'tabPlan', 'tabCare'].forEach(function (id) { var el = $(id); if (el) el.innerHTML = ''; });
     $('loading').hidden = true; $('view').hidden = true; $('error').hidden = true; $('auth').hidden = false;
     if (hint && hint.speciesName) {
       state.authHint = hint;
@@ -743,6 +875,7 @@
       if (res && res.ok === true && res.item) {
         if (state.cred) saveCred(state.cred);
         state.item = res.item;
+        applyPhotos(res.photos);
         if (!state.careDate) {
           var ds = careDaysOf(res.item);
           var t = ymdOf(new Date());
@@ -751,11 +884,13 @@
         }
         $('loading').hidden = true; $('error').hidden = true; $('auth').hidden = true; $('view').hidden = false;
         renderAll();
+        loadPhotoData();
         if (silent) toastMsg('최신 내용으로 새로고침했습니다');
         return;
       }
       if (res && res.ok === true && res.requiresAuth) {
         clearCred();
+        applyPhotos(null);
         showAuth({ species: res.species, speciesName: res.speciesName }, '');
         return;
       }
@@ -795,9 +930,11 @@
         state.cred = cred; saveCred(cred);
         $('auth').hidden = true;
         state.item = res.item;
+        applyPhotos(res.photos);
         state.careDate = '';
         $('loading').hidden = true; $('error').hidden = true; $('view').hidden = false;
         renderAll();
+        loadPhotoData();
         try { window.scrollTo(0, 0); } catch (e3) {}
         return;
       }
@@ -991,6 +1128,14 @@
     $('coTxt').textContent = it.stay.checkoutDate ? fmtSlDow(it.stay.checkoutDate) + (it.stay.checkoutTime ? ' ' + it.stay.checkoutTime : '') : '—';
     $('updTxt').textContent = '최종 업데이트 ' + fmtUpdated(it.updatedAt);
     $('svcTxt').textContent = (it.serviceLabel || '') + ' · ' + it.billingDays + '일';
+    /* 프로필 사진 — 본인 확인을 통과해 dataUrl 이 도착했을 때만 헤더에 보여 준다 */
+    var prof = profilePhoto();
+    var hp = $('heroPhoto'), hi = $('heroPhotoImg');
+    if (hp && hi) {
+      var psrc = prof ? photoSrc(prof.photoId) : '';
+      if (psrc) { hi.src = psrc; hi.alt = (it.pet.name || '개체') + ' 프로필 사진'; hp.hidden = false; }
+      else { hp.hidden = true; hi.removeAttribute('src'); }
+    }
     document.title = (it.pet.name || '호텔링') + ' 호텔링 현황 | GECKODONIA';
   }
 
@@ -1277,6 +1422,36 @@
   /* ------------------------------------------------------------------ */
   /* 3) 일일 케어시트                                                    */
   /* ------------------------------------------------------------------ */
+  function photoGalHTML(arr) {
+    var cls = arr.length === 1 ? ' single' : '';
+    return '<div class="photo-gal' + cls + '">' + arr.map(function (p) {
+      return '<button type="button" class="pcell" data-photo="' + esc(p.photoId) + '" data-cap="' + esc(p.caption || '') + '" aria-label="사진 크게 보기">' +
+        '<img src="' + esc(photoSrc(p.photoId)) + '" alt="' + esc(p.caption || '사진') + '">' +
+        (p.caption ? '<span class="pcap">' + esc(p.caption) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  /* 날짜별 사진 — 상태·사육장은 바로, 배변은 기본 접힘(토글 클릭 시에만 펼침) */
+  function carePhotosHTML(date) {
+    var stAll = photosForDate(date, 'status');
+    var stoolAll = photosForDate(date, 'stool');
+    var st = stAll.filter(function (p) { return photoSrc(p.photoId); });
+    var stool = stoolAll.filter(function (p) { return photoSrc(p.photoId); });
+    var pending = (stAll.length || stoolAll.length) && !st.length && !stool.length;
+    if (!st.length && !stool.length && !pending) return '';
+    var h = '<section class="card soft photo-card">';
+    h += '<div class="sec-h"><span class="no">📷</span><h3>사진 기록</h3></div>';
+    if (pending) h += '<div class="note" style="margin-top:0">사진을 불러오고 있어요…</div>';
+    if (st.length) h += '<div class="sub-h">상태 · 사육장</div>' + photoGalHTML(st);
+    if (stool.length) {
+      var open = !!state.stoolOpen[date];
+      h += '<button type="button" class="stool-toggle no-print' + (open ? ' on' : '') + '" data-stool-toggle="' + esc(date) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '💩 ' + (open ? '배변 사진 접기' : '배변 사진 보기') + ' (' + stool.length + '장)</button>';
+      if (open) h += '<div class="stool-box" id="stoolBox"><div class="snote">배변 상태 확인용 사진입니다 · 사진을 누르면 크게 볼 수 있습니다.</div>' + photoGalHTML(stool) + '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+
   function renderCare() {
     var it = state.item, sp = spOf(it), src = it.care || {};
     var days = careDaysOf(it);
@@ -1299,6 +1474,9 @@
     var c = src[curDay.date];
     var pillCls = curDay.role === 'free' ? 'free' : curDay.role === 'checkout' ? 'due' : 'stay';
     h += '<div class="care-head"><h3>' + esc(fmtKo(curDay.date)) + '</h3><span class="pill ' + pillCls + '">' + esc(curDay.label) + '</span></div>';
+
+    /* 사진은 케어 기록 유무와 상관없이 날짜별로 보여 준다 */
+    h += carePhotosHTML(curDay.date);
 
     if (!hasCareRecord(c)) {
       h += '<div class="empty"><b>기록 대기 중</b>이 날의 일일 케어시트는 아직 작성 전입니다. 돌봄이 진행되면 이 날짜에 기록이 표시됩니다.<div style="margin-top:10px;font-size:12px;color:#6B6B6B">오늘의 계획 · ' + esc(dayPlanDefault(sp, curDay.role, curDay.dayNo)) + '</div></div>';
@@ -1420,6 +1598,19 @@
   function bind() {
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
+      var lc = t.closest('#lightbox');
+      if (lc) { if (t && t.id === 'lbImg') return; closeLightbox(); return; }
+      var pc = t.closest('.pcell[data-photo]');
+      if (pc) { openLightbox(pc.getAttribute('data-photo'), pc.getAttribute('data-cap') || ''); return; }
+      var hph = t.closest('#heroPhoto');
+      if (hph) { var pf = profilePhoto(); if (pf && photoSrc(pf.photoId)) openLightbox(pf.photoId, pf.caption || ''); return; }
+      var stg = t.closest('[data-stool-toggle]');
+      if (stg) {
+        var sd = stg.getAttribute('data-stool-toggle');
+        state.stoolOpen[sd] = !state.stoolOpen[sd];
+        $('tabCare').innerHTML = renderCare();
+        return;
+      }
       var tab = t.closest('.tab[data-tab]');
       if (tab) { switchTab(tab.getAttribute('data-tab')); return; }
       var chip = t.closest('.dchip[data-date]');
@@ -1439,6 +1630,7 @@
       }
     });
     $('authForm').addEventListener('submit', submitAuth);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
     $('authLast4').addEventListener('input', function () {
       var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4);
       if (this.value !== v) this.value = v;

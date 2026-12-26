@@ -51,7 +51,9 @@
     spFilter: 'all', stFilter: 'all',
     saveTimer: null, busySaving: false, lastSavedAt: 0,
     syncMeta: {}, pendingDel: [], syncing: false, saving: false, saveAgain: false,
-    syncQueued: false, lastSyncAt: 0, syncErr: '', syncPromise: null, syncKind: '', syncText: '', gen: 0, deleting: false
+    syncQueued: false, lastSyncAt: 0, syncErr: '', syncPromise: null, syncKind: '', syncText: '', gen: 0, deleting: false,
+    photos: [], photoData: {}, photoLoading: {}, photoCat: 'status', photoCaption: '', photoUploading: false,
+    printStool: false
   };
   var srvTimer = null, retryTimer = null;
 
@@ -471,11 +473,11 @@
     else setSyncSt('syncing', '동기화 중…');
   }
 
-  function apiPost(payload) {
+  function apiPost(payload, timeoutMs) {
     return new Promise(function (resolve) {
       var done = false;
       function fin(r) { if (!done) { done = true; resolve(r); } }
-      var to = setTimeout(function () { fin({ ok: false, net: true, error: 'timeout' }); }, 20000);
+      var to = setTimeout(function () { fin({ ok: false, net: true, error: 'timeout' }); }, timeoutMs || 20000);
       fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow' })
         .then(function (r) { return r.text(); })
         .then(function (t) { clearTimeout(to); try { fin(JSON.parse(t)); } catch (e) { fin({ ok: false, net: true, error: 'parse' }); } })
@@ -757,6 +759,7 @@
           }
         }
         refreshSyncBadge();
+        loadPhotoMeta().then(function () { renderAll(); });
         if (info && info.uploaded && opts.initial) toast('이 기기의 호텔링 ' + info.uploaded + '건을 시트에 올렸습니다.', 'ok');
         else if (info && info.changed && !opts.initial) toast('시트에서 최신 내용을 불러왔습니다.', 'ok');
         else if (opts.manual) toast('시트 최신 상태입니다.', 'ok');
@@ -937,6 +940,172 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 사진 (개체 프로필 · 상태·사육장 · 배변)                               */
+  /*   · 메타 목록(hoteling_photo_list)은 가볍게, dataUrl 은 필요할 때만   */
+  /*     hoteling_photo_get 으로 받아 state.photoData 에 캐시             */
+  /* ------------------------------------------------------------------ */
+  function photoSorted(arr) {
+    return arr.slice().sort(function (a, b) { return String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || '')); });
+  }
+  function photosOfRecord(recordId) {
+    return photoSorted((state.photos || []).filter(function (p) { return p && p.recordId === recordId; }));
+  }
+  function profilePhotoOf(recordId) {
+    var arr = photosOfRecord(recordId).filter(function (p) { return p.category === 'profile'; });
+    return arr.length ? arr[arr.length - 1] : null;
+  }
+  function carePhotosOf(recordId, date, category) {
+    return photosOfRecord(recordId).filter(function (p) { return p.date === date && p.category === category; });
+  }
+  function photoSrc(photoId) { return (state.photoData && state.photoData[photoId]) || ''; }
+  function photoCatLabel(cat) { return cat === 'profile' ? '프로필' : cat === 'stool' ? '배변' : '상태·사육장'; }
+
+  function applyPhotoMeta(list) {
+    state.photos = Array.isArray(list) ? list : [];
+    var alive = {};
+    state.photos.forEach(function (p) { alive[p.photoId] = 1; });
+    Object.keys(state.photoData).forEach(function (id) { if (!alive[id]) delete state.photoData[id]; });
+    Object.keys(state.photoLoading).forEach(function (id) { if (!alive[id]) delete state.photoLoading[id]; });
+  }
+  function loadPhotoMeta() {
+    if (!syncOn()) return Promise.resolve();
+    return apiPost({ action: 'hoteling_photo_list', token: getToken() }).then(function (res) {
+      if (res && res.ok === true) applyPhotoMeta(res.photos);
+    }).catch(function () {});
+  }
+  /** 화면에 필요한 사진만 dataUrl 로 받는다 (목록=각 개체 프로필, 상세=선택 개체 전체) */
+  function neededPhotoIds() {
+    var ids = [], b = cur();
+    if (state.tab === 'list') {
+      (state.store ? state.store.bookings : []).forEach(function (x) {
+        var p = profilePhotoOf(x.id); if (p) ids.push(p.photoId);
+      });
+    } else if (state.tab !== 'env' && b) {
+      photosOfRecord(b.id).forEach(function (p) { ids.push(p.photoId); });
+    }
+    return ids;
+  }
+  function hydratePhotos() {
+    if (!syncOn()) return Promise.resolve();
+    var ids = neededPhotoIds().filter(function (id) { return id && !state.photoData[id] && !state.photoLoading[id]; });
+    if (!ids.length) return Promise.resolve();
+    var added = 0, chain = Promise.resolve();
+    ids.forEach(function (id) {
+      state.photoLoading[id] = true;
+      chain = chain.then(function () {
+        return apiPost({ action: 'hoteling_photo_get', token: getToken(), photoId: id }, 30000).then(function (res) {
+          if (res && res.ok === true && res.photo && res.photo.dataUrl) { state.photoData[id] = res.photo.dataUrl; added++; }
+          else delete state.photoLoading[id];
+        }).catch(function () { delete state.photoLoading[id]; });
+      });
+    });
+    return chain.then(function () { if (added) renderAll(); });
+  }
+
+  /* 긴 변 maxDim 으로 줄이고 JPEG 품질 0.78 → 약 250KB(base64) 넘으면 단계적으로 압축 */
+  function resizePhotoFile(file, maxDim, quality) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('파일을 읽지 못했습니다')); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || img.width || 0, hgt = img.naturalHeight || img.height || 0;
+            if (!w || !hgt) { reject(new Error('이미지 크기를 확인할 수 없습니다')); return; }
+            var scale = Math.min(1, maxDim / Math.max(w, hgt));
+            var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(hgt * scale));
+            var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            var q = quality || 0.78;
+            var out = c.toDataURL('image/jpeg', q);
+            var guard = 0;
+            while (out.length > 250000 && q > 0.5 && guard < 8) { q -= 0.06; out = c.toDataURL('image/jpeg', q); guard++; }
+            while (out.length > 250000 && guard < 16) {
+              cw = Math.max(1, Math.round(cw * 0.82)); ch = Math.max(1, Math.round(ch * 0.82));
+              var c2 = document.createElement('canvas'); c2.width = cw; c2.height = ch;
+              var x2 = c2.getContext('2d'); x2.fillStyle = '#ffffff'; x2.fillRect(0, 0, cw, ch); x2.drawImage(c, 0, 0, cw, ch);
+              c = c2; out = c.toDataURL('image/jpeg', q); guard++;
+            }
+            resolve(out);
+          } catch (err) { reject(err); }
+        };
+        img.onerror = function () { reject(new Error('이미지를 열지 못했습니다 (HEIC 등은 JPG로 변환 후 올려 주세요)')); };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  var photoPick = null;
+  function openPhotoPicker(cat, date) {
+    if (!syncOn()) { toast('크루 로그인 후 사진을 올릴 수 있습니다', 'err'); return; }
+    var b = cur(); if (!b) return;
+    if (state.photoUploading) { toast('사진을 올리는 중입니다…'); return; }
+    photoPick = { cat: (cat === 'profile' || cat === 'stool') ? cat : 'status', date: date || '' };
+    var fi = $('photoFile'); if (!fi) return;
+    fi.value = '';
+    fi.click();
+  }
+  function onPhotoFileChange() {
+    var fi = $('photoFile'); if (!fi || !fi.files || !fi.files[0] || !photoPick) return;
+    var file = fi.files[0];
+    var b = cur(); if (!b) { photoPick = null; return; }
+    var pick = photoPick; photoPick = null;
+    var cat = pick.cat, date = cat === 'profile' ? '' : pick.date;
+    var caption = cat === 'profile' ? '' : String(state.photoCaption || '').trim();
+    if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '')) { toast('이미지 파일만 올릴 수 있습니다', 'err'); return; }
+    state.photoUploading = true;
+    toast(photoCatLabel(cat) + ' 사진을 압축해서 올리는 중…');
+    resizePhotoFile(file, cat === 'profile' ? 900 : 1000, 0.78).then(function (dataUrl) {
+      if (dataUrl.length > 300000) throw new Error('사진 용량이 너무 큽니다');
+      return apiPost({ action: 'hoteling_photo_upload', token: getToken(), recordId: b.id, date: date, category: cat,
+        caption: caption, dataUrl: dataUrl, requestId: uid() }, 60000).then(function (res) { return { res: res, dataUrl: dataUrl }; });
+    }).then(function (o) {
+      state.photoUploading = false;
+      var res = o.res;
+      if (res && res.ok === true && res.photo) {
+        state.photoData[res.photo.photoId] = o.dataUrl;
+        if (cat !== 'profile') state.photoCaption = '';
+        toast(photoCatLabel(cat) + ' 사진을 올렸습니다', 'ok');
+        return loadPhotoMeta().then(function () { renderAll(); });
+      }
+      toast((res && res.error) || '사진을 올리지 못했습니다', 'err');
+    }).catch(function (err) {
+      state.photoUploading = false;
+      toast('사진을 올리지 못했습니다' + (err && err.message ? ' · ' + err.message : ''), 'err');
+    });
+  }
+  function deletePhoto(photoId) {
+    if (!photoId) return;
+    if (!confirm('이 사진을 삭제할까요?\n삭제한 사진은 고객 전용 링크에서도 보이지 않게 됩니다.')) return;
+    apiPost({ action: 'hoteling_photo_delete', token: getToken(), photoId: photoId, requestId: uid() }).then(function (res) {
+      if (res && res.ok === true) {
+        state.photos = state.photos.filter(function (p) { return p.photoId !== photoId; });
+        delete state.photoData[photoId]; delete state.photoLoading[photoId];
+        toast('사진을 삭제했습니다', 'ok');
+        renderAll();
+      } else toast((res && res.error) || '사진을 삭제하지 못했습니다', 'err');
+    }).catch(function () { toast('사진을 삭제하지 못했습니다', 'err'); });
+  }
+
+  function openLightbox(photoId, cap) {
+    var src = photoSrc(photoId); if (!src) return;
+    var lb = $('lightbox'), img = $('lbImg'), c = $('lbCap');
+    if (!lb || !img) return;
+    img.src = src; img.alt = cap || '사진';
+    if (c) { c.textContent = cap || ''; c.hidden = !cap; }
+    lb.hidden = false;
+    document.body.classList.add('lb-on');
+  }
+  function closeLightbox() {
+    var lb = $('lightbox'); if (lb) lb.hidden = true;
+    document.body.classList.remove('lb-on');
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 목록(대시보드)                                                      */
   /* ------------------------------------------------------------------ */
   function renderAll() {
@@ -947,6 +1116,7 @@
     else if (state.tab === 'env') renderEnv();
     else renderDoc(state.tab, cur());
     updatePrintBar();
+    hydratePhotos();
   }
 
   function switchTab(tab, opts) {
@@ -1016,7 +1186,11 @@
 
     var h = '<div class="bcard' + (isInq ? ' inq' : '') + '" data-act="open" data-id="' + b.id + '" role="button" tabindex="0" aria-label="' + esc((b.pet.name || '호텔링') + ' 열기') + '">';
     h += '<div class="top"><span class="sp-tag" style="--c:' + sp.accent + '"><i></i>' + esc(sp.name) + '</span><span class="sp"></span><span class="pill ' + meta.cls + '">' + esc(meta.label) + '</span></div>';
-    h += '<div class="nm">' + esc(b.pet.name || '이름 미입력') + ' <small>' + esc(b.guardian.name || '보호자 미입력') + '</small></div>';
+    var prof = profilePhotoOf(b.id);
+    var profSrc = prof ? photoSrc(prof.photoId) : '';
+    h += '<div class="nmrow">';
+    if (prof) h += '<span class="pthumb' + (profSrc ? '' : ' wait') + '">' + (profSrc ? '<img src="' + esc(profSrc) + '" alt="' + esc(b.pet.name || '개체') + ' 프로필 사진">' : '') + '</span>';
+    h += '<div class="nm">' + esc(b.pet.name || '이름 미입력') + ' <small>' + esc(b.guardian.name || '보호자 미입력') + '</small></div></div>';
     h += '<div class="mailrow">' + emailChipHTML(b) + sigChipHTML(b) + '</div>';
     h += '<dl class="meta">';
     h += '<div><dt>입실 → 퇴실</dt><dd>' + esc(fmtSlDow(b.stay.checkinDate)) + ' → ' + esc(fmtSlDow(b.stay.checkoutDate)) + '</dd></div>';
@@ -1103,6 +1277,7 @@
     tagGen($('listWrap'));
     var fi = $('importFile');
     if (fi) fi.addEventListener('change', function () { if (fi.files && fi.files[0]) importJSONFile(fi.files[0]); });
+    hydratePhotos();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1200,6 +1375,31 @@
     return h;
   }
 
+  /* 개체 프로필 사진 카드 — 개체당 최신 1장(교체 시 기존 사진은 서버에서 소프트 삭제) */
+  function profilePhotoCardHTML(b) {
+    var prof = profilePhotoOf(b.id);
+    var src = prof ? photoSrc(prof.photoId) : '';
+    var h = '<section class="card profile-card no-print" id="profileCard">';
+    h += '<div class="sec-h"><span class="no">📷</span><h3>개체 프로필 사진</h3><span class="sp"></span>';
+    if (prof) {
+      h += '<button type="button" class="btn btn-ghost btn-sm" data-act="photoPick" data-cat="profile">사진 교체</button>';
+      h += '<button type="button" class="btn btn-ghost btn-sm" data-act="photoDel" data-id="' + esc(prof.photoId) + '">삭제</button>';
+    } else {
+      h += '<button type="button" class="btn btn-lime btn-sm" data-act="photoPick" data-cat="profile">📷 사진 찍기 / 올리기</button>';
+    }
+    h += '</div>';
+    if (prof && src) {
+      h += '<button type="button" class="profile-shot" data-act="lightbox" data-photo="' + esc(prof.photoId) + '" data-cap="' + esc(prof.caption || '') + '" aria-label="프로필 사진 확대"><img src="' + esc(src) + '" alt="' + esc(b.pet.name || '개체') + ' 프로필 사진"></button>';
+      if (prof.caption) h += '<div class="profile-cap">' + esc(prof.caption) + '</div>';
+    } else if (prof) {
+      h += '<div class="profile-empty">프로필 사진을 불러오는 중…</div>';
+    } else {
+      h += '<div class="profile-empty">아직 등록된 프로필 사진이 없습니다.<br>개체 얼굴이 잘 보이는 사진 1장을 올려 주세요. 프로필은 개체당 최신 1장만 유지됩니다.</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+
   function renderContract(b) {
     var sp = spOf(b);
     var h = '';
@@ -1216,6 +1416,7 @@
     }
 
     /* 01 */
+    h += profilePhotoCardHTML(b);
     h += '<section class="card" id="c01"><div class="sec-h"><span class="no">01</span><h3>계약 당사자와 위탁 개체</h3><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm no-print" data-act="resetHost">센터 기본값</button></div>';
     h += '<div class="grid2">';
     h += fld('수탁자 상호', ti('contract.host.brand', ''));
@@ -1455,6 +1656,47 @@
     }
   }
 
+  /* 일일 케어시트 사진 영역 — 유형 칩(상태·사육장 / 배변) + 한 줄 메모 + 📷 사진 추가 + 날짜별 썸네일 */
+  function photoGroupHTML(label, arr, cat) {
+    if (!arr.length) return '';
+    var h = '<div class="photo-group"><div class="pg-h"><b>' + esc(label) + '</b><span>' + arr.length + '장</span></div><div class="photo-grid">';
+    arr.forEach(function (p) {
+      var src = photoSrc(p.photoId);
+      h += '<div class="photo-item' + (cat === 'stool' ? ' stool' : '') + '">';
+      h += src
+        ? '<button type="button" class="photo-thumb" data-act="lightbox" data-photo="' + esc(p.photoId) + '" data-cap="' + esc(p.caption || '') + '" aria-label="사진 확대"><img src="' + esc(src) + '" alt="' + esc(p.caption || label) + '"></button>'
+        : '<div class="photo-thumb wait"><span>불러오는 중…</span></div>';
+      h += '<div class="photo-meta"><span>' + esc(fmtSl(p.date)) + '</span>' + (p.caption ? '<b>' + esc(p.caption) + '</b>' : '') + '</div>';
+      h += '<button type="button" class="photo-del" data-act="photoDel" data-id="' + esc(p.photoId) + '" title="사진 삭제">삭제</button>';
+      h += '</div>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+
+  function carePhotoBlockHTML(b) {
+    var date = state.careDate;
+    if (!date) return '';
+    var st = carePhotosOf(b.id, date, 'status');
+    var stool = carePhotosOf(b.id, date, 'stool');
+    var h = '<section class="card photo-card no-print" id="carePhotoCard">';
+    h += '<div class="sec-h"><span class="no">📷</span><h3>사진 기록 <em>· ' + esc(fmtSl(date)) + '</em></h3><span class="sp"></span></div>';
+    h += '<div class="photo-add">';
+    h += '<div class="fchips" style="margin-bottom:8px">' + ['status', 'stool'].map(function (c) {
+      return '<button type="button" class="chip' + (state.photoCat === c ? ' on' : '') + '" data-act="photoCat" data-cat="' + c + '">' + (c === 'status' ? '상태·사육장' : '💩 배변') + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="photo-add-row"><input class="in" id="photoCaption" maxlength="200" value="' + esc(state.photoCaption) + '" placeholder="한 줄 메모 (선택) — 예: 입실 당일 사육장 세팅" autocomplete="off" aria-label="사진 한 줄 메모">' +
+      '<button type="button" class="btn btn-lime btn-sm" data-act="photoPick" data-cat="' + esc(state.photoCat) + '" data-date="' + esc(date) + '">📷 사진 추가</button></div>';
+    h += '</div>';
+    h += '<div class="photo-lists">';
+    h += photoGroupHTML('상태·사육장', st, 'status');
+    h += photoGroupHTML('💩 배변', stool, 'stool');
+    if (!st.length && !stool.length) h += '<div class="photo-none">이 날짜에 올린 사진이 없습니다. 사육장 세팅 · 상태 · 배변 사진을 남겨 보세요.</div>';
+    h += '</div>';
+    h += '</section>';
+    return h;
+  }
+
   function renderCare(b) {
     var sp = spOf(b); ensureCareDate(b);
     var days = careDays(b), curDay = null;
@@ -1464,14 +1706,17 @@
       '<div class="page-h" style="margin:0;flex-wrap:wrap"><h2>일일 케어시트 <em>· ' + esc(sp.name) + '</em></h2><span class="sp"></span>' +
       '<button type="button" class="btn btn-ghost btn-sm only-pc" data-act="preview" data-kind="care">미리보기</button><button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="care">🖨 선택일 인쇄</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="print" data-kind="careall">🖨 전체 ' + days.length + '장 묶음</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="sendMail" data-type="feedback" title="선택한 날짜의 돌봄 기록을 보호자 이메일로 보냅니다">✉ 돌봄 피드백 메일</button>' + custToolbarHTML(b) + '</div>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="sendMail" data-type="feedback" title="선택한 날짜의 돌봄 기록을 보호자 이메일로 보냅니다">✉ 돌봄 피드백 메일</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-act="togglePrintStool" title="인쇄 시 배변 사진을 포함할지 선택합니다">💩 배변 사진 인쇄: ' + (state.printStool ? '포함' : '제외') + '</button>' +
+      custToolbarHTML(b) + '</div>' +
       '<p>입실일부터 퇴실일까지 날짜별로 기록합니다 · 입력하면 자동 저장됩니다.</p></div>';
 
     h += '<div class="daytabs">';
     days.forEach(function (d) {
       var prog = careProgress(b, d.date);
+      var pcnt = carePhotosOf(b.id, d.date, 'status').length + carePhotosOf(b.id, d.date, 'stool').length;
       h += '<button type="button" class="daytab' + (d.date === state.careDate ? ' on' : '') + (d.date === todayStr() ? ' today' : '') + '" data-act="day" data-date="' + d.date + '">' +
-        '<b>' + esc(fmtSl(d.date)) + '</b><span>' + esc(d.label) + (prog >= 4 ? ' ●' : '') + '</span></button>';
+        '<b>' + esc(fmtSl(d.date)) + '</b><span>' + esc(d.label) + (prog >= 4 ? ' ●' : '') + (pcnt ? ' 📷' + pcnt : '') + '</span></button>';
     });
     h += '</div>';
     if (!curDay) return h + '<div class="empty"><b>날짜가 없습니다</b>계약서 02에서 입실일·퇴실일을 먼저 정해 주세요.</div>';
@@ -1485,6 +1730,9 @@
     h += '<div class="grid2" style="margin-top:8px">' + fld('개체명', ti('pet.name', '개체 이름')) + fld('객실 / 담당', '<div class="inrow">' + ti(base + 'room', '객실') + ti(base + 'staff', '담당') + '</div>') + '</div>';
     h += fld('오늘의 계획', ta(base + 'plan', sp.care.feedPlanPh, { rows: 2 }));
     h += '</section>';
+
+    /* 사진 기록 (선택) */
+    h += carePhotoBlockHTML(b);
 
     /* 01 사육환경 */
     h += '<section class="card"><div class="sec-h"><span class="no">01</span><h3>사육환경 실측</h3></div>';
@@ -1686,6 +1934,7 @@
     tagGen(wrapEl);
     if (tab === 'contract') { initSigs(wrapEl); updateDerived(); }
     updatePrintBar();
+    hydratePhotos();
   }
 
   /* ------------------------------------------------------------------ */
@@ -2111,6 +2360,11 @@
       return;
     }
     if (act === 'day') { state.careDate = el.dataset.date; renderDoc('care', cur()); return; }
+    if (act === 'photoCat') { state.photoCat = el.dataset.cat === 'stool' ? 'stool' : 'status'; renderDoc('care', cur()); return; }
+    if (act === 'photoPick') { openPhotoPicker(el.dataset.cat, el.dataset.date || ''); return; }
+    if (act === 'photoDel') { deletePhoto(el.dataset.id); return; }
+    if (act === 'lightbox') { openLightbox(el.dataset.photo, el.dataset.cap || ''); return; }
+    if (act === 'togglePrintStool') { state.printStool = !state.printStool; renderDoc('care', cur()); return; }
     if (act === 'print') { doPrint(el.dataset.kind); return; }
     if (act === 'preview') { openPreview(el.dataset.kind); return; }
     if (act === 'printNow') { window.print(); return; }
@@ -2291,6 +2545,11 @@
     $('nbCancel').addEventListener('click', closeSheet);
     $('nbClose').addEventListener('click', closeSheet);
     $('sheetBg').addEventListener('click', closeSheet);
+    $('photoFile').addEventListener('change', onPhotoFileChange);
+    $('lightbox').addEventListener('click', function (e) { if (e.target && e.target.id === 'lbImg') return; closeLightbox(); });
+    $('lbClose').addEventListener('click', closeLightbox);
+    document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'photoCaption') state.photoCaption = t.value; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('lightbox') && !$('lightbox').hidden) closeLightbox(); } });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('extSheet').classList.contains('on')) closeExtSheet(); else if ($('sendSheet').classList.contains('on')) closeSendSheet(); else if ($('sheet').classList.contains('on')) closeSheet(); else if ($('printRoot').classList.contains('preview')) closePreview(); } });
     // 다른 기기·직원이 바로 수정해도 다시 열었을 때 최신 상태를 받는다
     document.addEventListener('visibilitychange', function () {
@@ -2354,6 +2613,10 @@
     p1 += pHead('파충류 호텔링 위탁계약서', '계약일 ' + (sg.date ? fmtKo(sg.date) : '—') + ' · 1 / 2');
     p1 += '<div class="ptitle"><h2>파충류 호텔링 위탁계약서 <em>· ' + esc(sp.name) + '</em></h2>' +
       '<p>보호자는 아래 개체를 맡기고, 수탁자는 합의한 기간과 방법에 따라 개체를 안전하게 돌봅니다.</p></div>';
+    var profP = profilePhotoOf(b.id);
+    if (profP && photoSrc(profP.photoId)) {
+      p1 += '<div class="pprofile"><img src="' + esc(photoSrc(profP.photoId)) + '" alt="프로필 사진"><div><b>' + esc(b.pet.name || '개체') + '</b><span>' + esc(sp.name) + ' · 개체 프로필 사진</span></div></div>';
+    }
 
     /* 01 */
     p1 += '<div class="psec"><div class="psec-h"><span class="no">01</span><h3>계약 당사자와 위탁 개체</h3></div><table class="ptable">';
@@ -2546,6 +2809,14 @@
     h += pHead(sp.name + ' 일일 케어시트', fmtSl(info.date) + ' · ' + info.label + ' · 1 / 1');
     h += '<div class="ptitle"><h2>' + esc(sp.name) + ' 일일 케어시트 <em>· ' + esc(info.label) + '</em></h2>' +
       '<p>기록일 ' + esc(fmtKo(info.date)) + ' &nbsp;·&nbsp; 개체명 ' + esc(b.pet.name || '—') + ' &nbsp;·&nbsp; 객실 / 담당 ' + esc(d.room || b.stay.room || '—') + ' / ' + esc(d.staff || b.stay.staff || '—') + '</p></div>';
+    var photoArr = carePhotosOf(b.id, info.date, 'status');
+    if (state.printStool) photoArr = photoArr.concat(carePhotosOf(b.id, info.date, 'stool'));
+    photoArr = photoArr.filter(function (p) { return photoSrc(p.photoId); });
+    if (photoArr.length) {
+      h += '<div class="pphotos">' + photoArr.map(function (p) {
+        return '<div class="pphoto"><img src="' + esc(photoSrc(p.photoId)) + '" alt=""><span>' + esc(photoCatLabel(p.category)) + (p.caption ? ' · ' + esc(p.caption) : '') + '</span></div>';
+      }).join('') + '</div>';
+    }
     h += '<div class="psec" style="margin-top:1.8mm;padding:1.6mm 2.4mm"><div class="pfld" style="margin:0"><i>오늘의 계획</i> ' + pv(d.plan, '145mm') + '</div></div>';
 
     /* 01 */
