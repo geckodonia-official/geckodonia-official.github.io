@@ -1477,7 +1477,7 @@
     h += '<section class="card" id="c03"><div class="sec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div>';
     var sp03 = spOf(b), sz03 = sizeLabelOfSp(sp03);
     h += choiceGroup('stay.service', [
-      { v: 'special', l: svcName('special') + ' · 주력', desc: CM.rateDesc.special, price: sz03 + ' 1일 ' + fmtN(sp03.rates.special) + '원' },
+      { v: 'special', l: svcName('special'), desc: CM.rateDesc.special, price: sz03 + ' 1일 ' + fmtN(sp03.rates.special) + '원' },
       { v: 'general', l: svcName('general') + ' · 건강한 아이 할인', desc: CM.rateDesc.general, price: sz03 + ' 1일 ' + fmtN(sp03.rates.general) + '원' }
     ], { big: true });
     h += '<div class="calc" style="margin-top:10px"><div class="row"><span>선결제 금액</span><b data-out="prepaidFormula"></b></div>' +
@@ -2523,7 +2523,7 @@
     var spN = SP[nb.species] || SP.bearded, szN = sizeLabelOfSp(spN);
     $('nbSpecies').innerHTML = ORDER.map(function (id) { var s = SP[id]; return '<button type="button" class="opt' + (nb.species === id ? ' on' : '') + '" data-nb="species" data-val="' + id + '">' + esc(s.name) + ' <small style="opacity:.6;font-size:10.5px">' + esc(sizeLabelOfSp(s)) + '</small></button>'; }).join('');
     $('nbFree').innerHTML = '<button type="button" class="opt' + (nb.checkMode === 'free' ? ' on' : '') + '" data-nb="checkMode" data-val="free">전날 무료 입실</button><button type="button" class="opt' + (nb.checkMode === 'same' ? ' on' : '') + '" data-nb="checkMode" data-val="same">예약일 입실</button>';
-    $('nbService').innerHTML = '<button type="button" class="opt' + (nb.service === 'special' ? ' on' : '') + '" data-nb="service" data-val="special">' + svcName('special') + ' · 주력 · ' + szN + ' 1일 ' + fmtN(spN.rates.special) + '원</button><button type="button" class="opt' + (nb.service === 'general' ? ' on' : '') + '" data-nb="service" data-val="general">' + svcName('general') + ' · 건강한 아이 할인 · ' + szN + ' 1일 ' + fmtN(spN.rates.general) + '원</button>';
+    $('nbService').innerHTML = '<button type="button" class="opt' + (nb.service === 'special' ? ' on' : '') + '" data-nb="service" data-val="special">' + svcName('special') + ' · ' + szN + ' 1일 ' + fmtN(spN.rates.special) + '원</button><button type="button" class="opt' + (nb.service === 'general' ? ' on' : '') + '" data-nb="service" data-val="general">' + svcName('general') + ' · 건강한 아이 할인 · ' + szN + ' 1일 ' + fmtN(spN.rates.general) + '원</button>';
     $('nbCheckin').value = nb.checkin; $('nbCheckout').value = nb.checkout;
     var sp = SP[nb.species], days = nbDays(), rate = sp.rates[nb.service], bs = nbBillingStart();
     var lines = (nb.checkMode === 'free' && nb.checkin) ? esc(fmtKo(nb.checkin)) + '은 <b>무료 입실</b>입니다. ' + (bs ? esc(fmtKo(bs)) + '부터 과금합니다.' : '') : '입실일부터 과금합니다.';

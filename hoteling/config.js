@@ -41,7 +41,7 @@
 
   /* ---------------------------------------------------------------------
    * 호텔링 요금표 (2026-12-26 사용자 확정 · 1일 기준)
-   *   · 케어호텔링(주력) = 입원치료·장기 관리가 필요한 아이   → stay.service 'special' 로 저장 (기존 hoteling_inquiry API 호환)
+   *   · 케어호텔링 = 입원치료·장기 관리가 필요한 아이   → stay.service 'special' 로 저장 (기존 hoteling_inquiry API 호환)
    *   · 일반호텔링(건강한 아이 할인) = 아프지 않은 건강한 아이 → stay.service 'general' 로 저장
    *   · 대형 = 비어디드래곤 · 유로메스틱스 / 소형 = 게코류(레오파드게코 · 크레스티드게코)
    *   ※ 2026-12-27 서버 hoteling_inquiry(Code.gs v1.7.0)·크루 화면(/crew/hoteling/)·고객 전용 뷰(/hoteling/view/)
@@ -52,7 +52,7 @@
     small: { special: 25000, general: 15000 }
   };
   var RATE_LABEL = {
-    special: { name: '케어호텔링', sub: '주력 · 입원치료·장기관리' },
+    special: { name: '케어호텔링', sub: '입원치료·장기관리' },
     general: { name: '일반호텔링', sub: '건강한 아이 할인' }
   };
   var SIZE_OF_SPECIES = { bearded: 'large', euro: 'large', leopard: 'small', crested: 'small' };
