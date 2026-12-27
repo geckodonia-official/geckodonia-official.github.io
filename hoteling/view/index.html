@@ -1232,14 +1232,10 @@
     var rate = rateOf(it), n = it.billingDays, bs = billingStartOf(it);
     var mode = s.checkMode === 'same' ? 'same' : 'free';
     var preFixed = Number(pay.prepaidAmount) || 0;
-    var savedTotal = Number(it.totalAmount) || 0;
-    var ov = digits(sg.totalOverride);
+    var pre = preFixed > 0 ? preFixed : n * rate;
     var tDays = sg.actualOutDate ? Math.max(0, diffDays(bs, sg.actualOutDate) + 1) : n;   /* 퇴실일 포함 과금 */
-    var calcTotal = tDays * rate;
-    /* 레거시 저장값(옛 단가로 이미 저장된 금액 포함)은 그대로 유지 — 임의 재계산하지 않는다 */
-    var legacyFixed = ov === '' && savedTotal > 0 && savedTotal !== calcTotal;
-    var total = ov !== '' ? Number(ov) : (legacyFixed ? savedTotal : calcTotal);
-    var pre = preFixed > 0 ? preFixed : (legacyFixed ? (tDays === n ? savedTotal : Math.round(savedTotal * n / Math.max(1, tDays))) : n * rate);
+    var ov = digits(sg.totalOverride);
+    var total = ov !== '' ? Number(ov) : tDays * rate;
     var diff = total - pre;
     var szLabel = SIZE_LABEL[sizeOfIt(it)] || '';
     var exts = Array.isArray(it.extensions) ? it.extensions : [];
@@ -1307,7 +1303,7 @@
     h += '<span class="ck' + (it.serviceType !== 'special' ? ' on' : '') + '"><i>' + (it.serviceType !== 'special' ? '☑' : '☐') + '</i>' + serviceNameOf({ serviceType: 'general' }) + ' · 1일 ' + fmtN(RATES[sizeOfIt(it)].general) + '원</span></div>';
     h += '<div class="terms"><div class="t"><b>선택한 돌봄 유형 · ' + esc(szLabel) + '</b>' + esc(RATE_DESC[it.serviceType === 'special' ? 'special' : 'general']) + '</div></div>';
     h += '<div class="calc">' +
-      '<div class="row"><span>선결제 금액</span><b>' + (preFixed > 0 ? '기존 선결제 ' + fmtN(pre) + '원 유지' + (exts.length ? ' · 연장 +' + exts.reduce(function (a, x) { return a + (Number(x.addedDays) || 0); }, 0) + '일' : '') : (legacyFixed ? '기존 저장 금액 ' + fmtN(pre) + '원 유지' : n + '일분 (퇴실일 포함) × ' + fmtN(rate) + '원 = ' + fmtN(pre) + '원')) + '</b></div>' +
+      '<div class="row"><span>선결제 금액</span><b>' + (preFixed > 0 ? '기존 선결제 ' + fmtN(pre) + '원 유지' + (exts.length ? ' · 연장 +' + exts.reduce(function (a, x) { return a + (Number(x.addedDays) || 0); }, 0) + '일' : '') : n + '일분 (퇴실일 포함) × ' + fmtN(rate) + '원 = ' + fmtN(pre) + '원') + '</b></div>' +
       '<div class="row"><span>결제 확인</span><b>' + (pay.status === 'paid' ? '수납 완료' : '결제 전') + (pay.paidDate ? ' · ' + esc(fmtKo(pay.paidDate)) : '') + '</b></div>' +
       '<div class="row total"><span>선결제 합계 · ' + esc(serviceNameOf(it)) + '</span><b>' + fmtWon(pre) + '</b></div></div>';
     h += testPayBoxHTML(pre, '선결제');
@@ -1590,13 +1586,9 @@
   function renderPlan() {
     var it = state.item, sp = spOf(it), p = it.plan || {}, s = it.stay || {}, g = it.guardian || {}, pet = it.pet || {};
     var n = it.billingDays, rate = rateOf(it), bs = billingStartOf(it);
-    var savedTotalP = Number(it.totalAmount) || 0;
-    var calcTotalP = n * rate;
-    var ovP = digits(((it.contract || {}).sign || {}).totalOverride);
-    var legacyFixedP = ovP === '' && savedTotalP > 0 && savedTotalP !== calcTotalP;
-    var shownTotalP = ovP !== '' ? Number(ovP) : (legacyFixedP ? savedTotalP : calcTotalP);
     var preFixedP = Number(((it.contract || {}).payment || {}).prepaidAmount) || 0;
-    var shownPreP = preFixedP > 0 ? preFixedP : (legacyFixedP ? savedTotalP : calcTotalP);
+    var shownTotalP = n * rate;
+    var shownPreP = preFixedP > 0 ? preFixedP : n * rate;
     var ci = s.checkinDate || it.checkIn, co = s.checkoutDate || it.checkOut;
     var chk = p.checkin || {}, envSet = p.envSet || {}, out = p.out || {};
     var days = [];
@@ -1618,7 +1610,7 @@
     h += kvRow('객실 / 담당', (s.room || '—') + ' / ' + (s.staff || '—'));
     h += '<div class="calc">' +
       '<div class="row"><span>입실 → 퇴실</span><b>' + esc(fmtSlDow(ci)) + ' → ' + esc(fmtSlDow(co)) + '</b></div>' +
-      '<div class="row"><span>요금 확인</span><b>' + esc(serviceNameOf(it)) + ' · ' + n + '일분(퇴실일 포함) · ' + fmtWon(shownTotalP) + (it.serviceType !== 'special' && !legacyFixedP ? ' <span style="font-size:11px;color:#6B6B6B">건강한 아이 할인</span>' : '') + '</b></div>' +
+      '<div class="row"><span>요금 확인</span><b>' + esc(serviceNameOf(it)) + ' · ' + n + '일분(퇴실일 포함) · ' + fmtWon(shownTotalP) + (it.serviceType !== 'special' ? ' <span style="font-size:11px;color:#6B6B6B">건강한 아이 할인</span>' : '') + '</b></div>' +
       '<div class="row"><span>선결제액</span><b>' + fmtWon(shownPreP) + '</b></div></div>';
     h += '</section>';
 
