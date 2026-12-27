@@ -44,8 +44,8 @@
    *   · 케어호텔링(주력) = 입원치료·장기 관리가 필요한 아이   → stay.service 'special' 로 저장 (기존 hoteling_inquiry API 호환)
    *   · 일반호텔링(건강한 아이 할인) = 아프지 않은 건강한 아이 → stay.service 'general' 로 저장
    *   · 대형 = 비어디드래곤 · 유로메스틱스 / 소형 = 게코류(레오파드게코 · 크레스티드게코)
-   *   ※ 서버 hoteling_inquiry(Code.gs)·크루 화면(/crew/hoteling/)의 단가는 아직 25,000/45,000 고정값입니다.
-   *     서버·크루 반영 전까지 이 표는 고객 페이지(/hoteling/)의 요금 안내와 문의 자동계산에만 사용됩니다.
+   *   ※ 2026-12-27 서버 hoteling_inquiry(Code.gs v1.7.0)·크루 화면(/crew/hoteling/)·고객 전용 뷰(/hoteling/view/)
+   *     모두 이 요금표(RATES)와 동일한 체급별 단가로 동기화되었습니다.
    * --------------------------------------------------------------------- */
   var RATES = {
     large: { special: 45000, general: 25000 },

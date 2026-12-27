@@ -3,20 +3,30 @@
    ※ 모든 수치·문구는 게코도니아 파충류 호텔링 3종 원본 서식(계약서·3일 계획서·
      일일 케어시트)과 비어디드래곤 환경관리 A5 기준표에서 추출해 게코도니아 BX로
      다시 쓴 것입니다. 요금 단가는 3종 원본 docx 모두 동일합니다.
-      · 일반 호텔링 1일 25,000원 — 개별 사육장 관리, 급수와 급여, 배변 및 활동 관찰
-      · 특별 돌봄   1일 45,000원 — 질환 또는 회복기 개체의 분리 관리와 추가 관찰 기록
+      · 케어호텔링(주력 · special) — 대형(비어디드래곤·유로메스틱스) 45,000원 / 소형(게코류) 25,000원
+        입원치료·장기 관리가 필요한 아이 — 질환·회복기 개체 분리 관리, 추가 관찰 기록
+      · 일반호텔링(건강한 아이 할인 · general) — 대형 25,000원 / 소형 15,000원
+        아프지 않은 건강한 아이 — 개별 사육장 관리, 급수·급여, 배변 및 활동 관찰
+      ※ hoteling/config.js 요금표(RATES)와 100% 동일하게 유지합니다.
    ===================================================================== */
 (function () {
   'use strict';
 
-  var RATES = {
-    general: 25000,
-    special: 45000
+  var SIZE_RATES = {
+    large: { special: 45000, general: 25000 },
+    small: { special: 25000, general: 15000 }
+  };
+  var RATE_LABEL = {
+    special: { name: '케어호텔링', sub: '주력 · 입원치료·장기관리' },
+    general: { name: '일반호텔링', sub: '건강한 아이 할인' }
   };
   var RATE_DESC = {
-    general: '개별 사육장 관리, 급수와 급여, 배변 및 활동 관찰',
-    special: '질환 또는 회복기 개체의 분리 관리와 추가 관찰 기록'
+    general: '아프지 않은 건강한 아이 — 개별 사육장 관리, 급수·급여, 배변 및 활동 관찰',
+    special: '입원치료·장기 관리가 필요한 아이 — 질환·회복기 개체 분리 관리, 추가 관찰 기록'
   };
+  var SIZE_OF_SPECIES = { bearded: 'large', euro: 'large', leopard: 'small', crested: 'small' };
+  var SIZE_LABEL = { large: '대형', small: '소형' };
+  var SIZE_SPECIES = { large: '비어디드래곤 · 유로메스틱스', small: '레오파드게코 · 크레스티드게코' };
 
   /* 공통 돌봄 약정 문구 (원본 계약서 05조) */
   var CARE_COMMON = {
@@ -47,7 +57,8 @@
       accent: '#F0A03C',
       ageUnits: ['개월', '세'],
       ageDefaultUnit: '세',
-      rates: RATES,
+      size: 'large',
+      rates: SIZE_RATES.large,
       rateDesc: RATE_DESC,
 
       /* ---- 계약서 01 : 위탁 개체 ---- */
@@ -156,7 +167,8 @@
       accent: '#E9C96A',
       ageUnits: ['개월', '세'],
       ageDefaultUnit: '세',
-      rates: RATES,
+      size: 'small',
+      rates: SIZE_RATES.small,
       rateDesc: RATE_DESC,
 
       /* A5 가로 카드 (crew/hoteling/cards/ · 크루앱·고객뷰 공용) */
@@ -296,7 +308,8 @@
       accent: '#B9C7A8',
       ageUnits: ['개월', '세'],
       ageDefaultUnit: '세',
-      rates: RATES,
+      size: 'small',
+      rates: SIZE_RATES.small,
       rateDesc: RATE_DESC,
 
       /* A5 가로 카드 (crew/hoteling/cards/ · 크루앱·고객뷰 공용) */
@@ -429,8 +442,12 @@
 
   /* 계약서 04조·일일 케어시트 공통 문구 */
   var COMMON = {
-    rates: RATES,
+    rates: SIZE_RATES,
     rateDesc: RATE_DESC,
+    rateLabel: RATE_LABEL,
+    sizeOfSpecies: SIZE_OF_SPECIES,
+    sizeLabel: SIZE_LABEL,
+    sizeSpecies: SIZE_SPECIES,
     care: CARE_COMMON,
     dailyRules: DAILY_RULES,
     sheetFoot: SHEET_FOOT,

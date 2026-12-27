@@ -128,6 +128,15 @@
   /* 모델                                                                */
   /* ------------------------------------------------------------------ */
   function spOf(b) { return (b && SP[b.species]) || SP.bearded; }
+  function svcOf(b) { return (b && b.stay && b.stay.service) === 'special' ? 'special' : 'general'; }
+  function svcName(s) {
+    var k = s === 'special' ? 'special' : 'general';
+    return (CM.rateLabel && CM.rateLabel[k] && CM.rateLabel[k].name) || (k === 'special' ? '케어호텔링' : '일반호텔링');
+  }
+  function sizeLabelOfSp(sp) {
+    var sz = (sp && sp.size) || 'large';
+    return (CM.sizeLabel && CM.sizeLabel[sz]) || (sz === 'small' ? '소형' : '대형');
+  }
   function defaultHost() { return copyObj(CENTER_DEFAULT); }
   function newId() { return uid(); }
 
@@ -1198,7 +1207,7 @@
     h += '<div class="mailrow">' + emailChipHTML(b) + sigChipHTML(b) + '</div>';
     h += '<dl class="meta">';
     h += '<div><dt>입실 → 퇴실</dt><dd>' + esc(fmtSlDow(b.stay.checkinDate)) + ' → ' + esc(fmtSlDow(b.stay.checkoutDate)) + '</dd></div>';
-    h += '<div><dt>호텔링</dt><dd>' + (b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + billingDays(b) + '일분' + (extList(b).length ? ' <span class="exttag">연장 +' + extAddedDays(b) + '일</span>' : '') + '</dd></div>';
+    h += '<div><dt>호텔링</dt><dd>' + svcName(b.stay.service) + ' · ' + billingDays(b) + '일분' + (extList(b).length ? ' <span class="exttag">연장 +' + extAddedDays(b) + '일</span>' : '') + '</dd></div>';
     h += '<div><dt>' + (isInq ? '예상 금액' : '선결제') + '</dt><dd class="money">' + fmtWon(prepaidOf(b)) + '</dd></div>';
     h += '<div><dt>' + (isInq ? '접수' : '오늘') + '</dt><dd>' + (isInq ? esc(inqAtText(b) || '—') : esc(todayNote)) + '</dd></div>';
     h += '</dl>';
@@ -1466,9 +1475,10 @@
 
     /* 03 */
     h += '<section class="card" id="c03"><div class="sec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div>';
+    var sp03 = spOf(b), sz03 = sizeLabelOfSp(sp03);
     h += choiceGroup('stay.service', [
-      { v: 'general', l: '일반 호텔링', desc: CM.rateDesc.general, price: '1일 ' + fmtN(SP.bearded.rates.general) + '원' },
-      { v: 'special', l: '특별 돌봄', desc: CM.rateDesc.special, price: '1일 ' + fmtN(SP.bearded.rates.special) + '원' }
+      { v: 'special', l: svcName('special') + ' · 주력', desc: CM.rateDesc.special, price: sz03 + ' 1일 ' + fmtN(sp03.rates.special) + '원' },
+      { v: 'general', l: svcName('general') + ' · 건강한 아이 할인', desc: CM.rateDesc.general, price: sz03 + ' 1일 ' + fmtN(sp03.rates.general) + '원' }
     ], { big: true });
     h += '<div class="calc" style="margin-top:10px"><div class="row"><span>선결제 금액</span><b data-out="prepaidFormula"></b></div>' +
       '<div class="row total"><span>선결제 합계 · <span data-out="serviceName"></span></span><b data-out="prepaid"></b></div>' +
@@ -1476,7 +1486,7 @@
     h += '<div class="grid2" style="margin-top:6px">' + fld('결제 확인', choiceGroup('contract.payment.status', [{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], { tight: true })) + fld('결제일', ti('contract.payment.paidDate', '', { type: 'date' })) + fld('담당자', ti('contract.payment.staff', '수납 담당자')) + '</div>';
     h += fld('초과분 후정산 — 1일 미만 초과 시 계산 방법', ta('contract.overPolicy', '예: 12시간 초과 시 1일 요금의 50% · 초과 1일당 위에서 선택한 요금을 적용합니다.', { rows: 2 }));
     h += '<div class="terms"><div class="t"><b>추가 결제</b>선결제 기간을 넘긴 경우 퇴실 시 초과분만 결제합니다. 1일 미만의 초과 요금은 입실 전에 합의하여 위 칸에 적습니다. 조기 퇴실 시 사용하지 않은 선결제액은 환불합니다.</div>' +
-      '<div class="t"><b>요금 변경</b>특별 돌봄으로 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div></div>';
+      '<div class="t"><b>요금 변경</b>케어호텔링·일반호텔링을 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div></div>';
     h += fld('별도 합의 사항', ta('contract.extraAgree', '예: 지참품, 추가 요청, 합의한 종료 시각', { rows: 2 }));
     h += '</section>';
 
@@ -1530,8 +1540,8 @@
       prepaidEndTxt: endTxt,
       prepaidFormula: fixed !== null ? ('기존 선결제 ' + fmtN(pre) + '원 유지' + (extN ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분 (퇴실일 포함) × ' + fmtN(rate) + '원'),
       prepaid: fmtN(pre) + '원',
-      serviceName: s.service === 'special' ? '특별 돌봄' : '일반 호텔링',
-      overRateNote: (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' 초과 1일당 ' + fmtN(rate) + '원을 적용합니다 · 퇴실일 포함 과금' + (extN ? ' · 연장 ' + extAddedDays(b) + '일 추가 요금 ' + fmtN(extAddedFee(b)) + '원' : ''),
+      serviceName: svcName(s.service),
+      overRateNote: svcName(s.service) + ' 초과 1일당 ' + fmtN(rate) + '원을 적용합니다 · 퇴실일 포함 과금' + (extN ? ' · 연장 ' + extAddedDays(b) + '일 추가 요금 ' + fmtN(extAddedFee(b)) + '원' : ''),
       rateText: fmtN(rate) + '원',
       totalDays: totalDays + '일분 (퇴실일 포함)',
       totalFee: fmtN(total) + '원',
@@ -1559,7 +1569,7 @@
     var parts = [];
     if (bs && bs > s.checkinDate) parts.push(fmtKo(s.checkinDate) + ' 무료 입실');
     if (n > 0) {
-      var svc = s.service === 'special' ? '특별 돌봄' : '일반 호텔링';
+      var svc = svcName(s.service);
       parts.push(fmtMD(bs) + (n > 1 ? '~' + fmtMD(s.checkoutDate) : '') + ' ' + svc + ' ' + n + '일분(퇴실일 포함)');
     }
     parts.push(fmtMD(s.checkoutDate) + ' 퇴실');
@@ -1582,7 +1592,7 @@
     h += fld('객실 / 담당자', '<div class="inrow">' + ti('stay.room', '예: 2층 A-3') + ti('stay.staff', '담당자') + '</div>');
     h += '</div><div class="calc" style="margin-top:2px">' +
       '<div class="row"><span>입실 → 퇴실</span><b>' + esc(fmtSlDow(s.checkinDate)) + ' → ' + esc(fmtSlDow(s.checkoutDate)) + '</b></div>' +
-      '<div class="row"><span>요금 확인</span><b>' + (s.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · ' + n + '일분(퇴실일 포함)</b></div>' +
+      '<div class="row"><span>요금 확인</span><b>' + svcName(s.service) + ' · ' + n + '일분(퇴실일 포함)</b></div>' +
       '<div class="row"><span>선결제액</span><b>' + fmtWon(prepaidOf(b)) + '</b></div></div></section>';
 
     /* 01 */
@@ -2343,7 +2353,7 @@
     var preBefore = prepaidOf(b);
     var diff = newTotalFee - preBefore;
     var h = '';
-    h += '<div class="ext-cur"><div><span>현재 퇴실일</span><b>' + esc(fmtKo(curOut)) + '</b></div><div><span>돌봄 유형</span><b>' + (b.stay.service === 'special' ? '특별 돌봄' : '일반 호텔링') + ' · 1일 ' + fmtWon(rate) + '</b></div></div>';
+    h += '<div class="ext-cur"><div><span>현재 퇴실일</span><b>' + esc(fmtKo(curOut)) + '</b></div><div><span>돌봄 유형</span><b>' + svcName(b.stay.service) + ' · 1일 ' + fmtWon(rate) + '</b></div></div>';
     h += '<div class="fld"><label>연장 기간 <span class="hint">빠른 선택</span></label><div class="opts" id="extQuick">';
     EXT_QUICK.forEach(function (n) {
       var target = addDays(curOut, n);
@@ -2504,26 +2514,27 @@
   /* ------------------------------------------------------------------ */
   /* 새 호텔링 등록 시트                                                 */
   /* ------------------------------------------------------------------ */
-  var nb = { species: 'bearded', checkin: '', checkout: '', checkMode: 'free', service: 'general', checkoutTouched: false };
+  var nb = { species: 'bearded', checkin: '', checkout: '', checkMode: 'free', service: 'special', checkoutTouched: false };
 
   function nbBillingStart() { return nb.checkin ? addDays(nb.checkin, nb.checkMode === 'free' ? 1 : 0) : ''; }
   function nbDays() { var bs = nbBillingStart(); if (!bs || !nb.checkout) return 0; var d = diffDays(bs, nb.checkout) + 1; return d > 0 ? d : 0; }
 
   function renderNb() {
-    $('nbSpecies').innerHTML = ORDER.map(function (id) { var s = SP[id]; return '<button type="button" class="opt' + (nb.species === id ? ' on' : '') + '" data-nb="species" data-val="' + id + '">' + esc(s.name) + '</button>'; }).join('');
+    var spN = SP[nb.species] || SP.bearded, szN = sizeLabelOfSp(spN);
+    $('nbSpecies').innerHTML = ORDER.map(function (id) { var s = SP[id]; return '<button type="button" class="opt' + (nb.species === id ? ' on' : '') + '" data-nb="species" data-val="' + id + '">' + esc(s.name) + ' <small style="opacity:.6;font-size:10.5px">' + esc(sizeLabelOfSp(s)) + '</small></button>'; }).join('');
     $('nbFree').innerHTML = '<button type="button" class="opt' + (nb.checkMode === 'free' ? ' on' : '') + '" data-nb="checkMode" data-val="free">전날 무료 입실</button><button type="button" class="opt' + (nb.checkMode === 'same' ? ' on' : '') + '" data-nb="checkMode" data-val="same">예약일 입실</button>';
-    $('nbService').innerHTML = '<button type="button" class="opt' + (nb.service === 'general' ? ' on' : '') + '" data-nb="service" data-val="general">일반 호텔링 · 1일 ' + fmtN(SP.bearded.rates.general) + '원</button><button type="button" class="opt' + (nb.service === 'special' ? ' on' : '') + '" data-nb="service" data-val="special">특별 돌봄 · 1일 ' + fmtN(SP.bearded.rates.special) + '원</button>';
+    $('nbService').innerHTML = '<button type="button" class="opt' + (nb.service === 'special' ? ' on' : '') + '" data-nb="service" data-val="special">' + svcName('special') + ' · 주력 · ' + szN + ' 1일 ' + fmtN(spN.rates.special) + '원</button><button type="button" class="opt' + (nb.service === 'general' ? ' on' : '') + '" data-nb="service" data-val="general">' + svcName('general') + ' · 건강한 아이 할인 · ' + szN + ' 1일 ' + fmtN(spN.rates.general) + '원</button>';
     $('nbCheckin').value = nb.checkin; $('nbCheckout').value = nb.checkout;
     var sp = SP[nb.species], days = nbDays(), rate = sp.rates[nb.service], bs = nbBillingStart();
     var lines = (nb.checkMode === 'free' && nb.checkin) ? esc(fmtKo(nb.checkin)) + '은 <b>무료 입실</b>입니다. ' + (bs ? esc(fmtKo(bs)) + '부터 과금합니다.' : '') : '입실일부터 과금합니다.';
     $('nbCalc').innerHTML = '<div class="lines">' + lines + '</div>' +
-      '<div class="row"><span>' + esc(sp.name) + ' · ' + (nb.service === 'special' ? '특별 돌봄' : '일반 호텔링') + '</span><b>' + days + '일분(퇴실일 포함)</b></div>' +
+      '<div class="row"><span>' + esc(sp.name) + ' · ' + svcName(nb.service) + '</span><b>' + days + '일분(퇴실일 포함)</b></div>' +
       '<div class="row total"><span>선결제 예정</span><b>' + (days > 0 ? fmtN(days * rate) + '원' : '퇴실일을 정해 주세요') + '</b></div>';
   }
 
   function openSheet() {
     var t = todayStr();
-    nb.species = 'bearded'; nb.checkin = t; nb.checkMode = 'free'; nb.service = 'general'; nb.checkoutTouched = false;
+    nb.species = 'bearded'; nb.checkin = t; nb.checkMode = 'free'; nb.service = 'special'; nb.checkoutTouched = false;
     nb.checkout = addDays(nbBillingStart(), 3);
     $('nbName').value = ''; $('nbPhone').value = ''; $('nbPet').value = ''; $('nbWeight').value = '';
     renderNb();
@@ -2709,13 +2720,13 @@
 
     /* 03 */
     p1 += '<div class="psec"><div class="psec-h"><span class="no">03</span><h3>서비스 선택과 결제</h3></div><table class="ptable">';
-    p1 += '<tr><td style="width:50%">' + pck('일반 호텔링', s.service !== 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.general) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.general) + '</span></td>' +
-      '<td>' + pck('특별 돌봄', s.service === 'special') + ' <b>1일 ' + fmtN(SP.bearded.rates.special) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.special) + '</span></td></tr></table>';
+    p1 += '<tr><td style="width:50%">' + pck('케어호텔링', s.service === 'special') + ' <b>1일 ' + fmtN(sp.rates.special) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.special) + '</span></td>' +
+      '<td>' + pck('일반호텔링', s.service !== 'special') + ' <b>1일 ' + fmtN(sp.rates.general) + '원</b><br><span style="font-size:7pt;color:#333">' + esc(CM.rateDesc.general) + '</span></td></tr></table>';
     p1 += '<div class="pcalc"><span>선결제 금액</span><span>' + (prepaidFixedOf(b) !== null ? ('기존 선결제 유지' + (extList(b).length ? ' · 연장 +' + extAddedDays(b) + '일' : '')) : (n + '일분(퇴실일 포함) × ' + fmtN(rate) + '원 =')) + '</span><b>' + fmtN(pre) + '원</b></div>';
     p1 += '<table class="ptable" style="margin-top:1.4mm"><tr><th class="kh">결제 확인</th><td>' + pSingle([{ v: 'before', l: '결제 전' }, { v: 'paid', l: '수납 완료' }], pay.status || 'before') + ' 결제일 ' + pv(pay.paidDate ? fmtKo(pay.paidDate) : '년    월    일', '32mm') + ' 담당자 ' + pv(pay.staff, '24mm') + '</td></tr>';
     p1 += '<tr><th class="kh">초과분 후정산</th><td>초과 1일당 위에서 선택한 요금을 적용합니다. ' + pv(c.overPolicy, '105mm') + '</td></tr></table>';
     p1 += '<div class="pterms"><div class="t"><b>추가 결제</b>선결제 기간을 넘긴 경우 퇴실 시 초과분만 결제합니다. 1일 미만의 초과 요금은 입실 전에 합의하여 위 칸에 적습니다. 조기 퇴실 시 사용하지 않은 선결제액은 환불합니다.</div>' +
-      '<div class="t"><b>요금 변경</b>특별 돌봄으로 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div>' +
+      '<div class="t"><b>요금 변경</b>케어호텔링·일반호텔링을 변경할 때는 보호자에게 사유와 적용 시점, 금액을 알리고 사전 동의를 받습니다. 같은 이용일에 두 요금을 중복해서 부과하지 않습니다.</div>' +
       '<div class="t box"><b>별도 합의 사항</b> ' + pv(c.extraAgree, '148mm') + '</div></div>';
     p1 += '</div>';
     p1 += pFoot('게코도니아 파충류센터 · ' + addr + phone, '파충류 호텔링 위탁계약서 · 1 / 2');
@@ -2793,7 +2804,7 @@
     h += '<tr><th class="kh">개체명 / 체중</th><td>' + pv(b.pet.name, '24mm') + ' / ' + pv(b.pet.weight, '10mm') + ' g</td><th class="kh">보호자 / 연락처</th><td>' + pv(b.guardian.name, '20mm') + ' / ' + pv(b.guardian.phone, '28mm') + '</td></tr>';
     h += '<tr><th class="kh">입실 일시</th><td>' + dtKw(s.checkinDate, s.checkinTime) + '</td><th class="kh">퇴실 예정</th><td>' + dtKw(s.checkoutDate, s.checkoutTime) + '</td></tr>';
     h += '<tr><th class="kh">연령 / 단계</th><td>' + pv(b.pet.age ? b.pet.age + ' ' + (b.pet.ageUnit || '') : '', '16mm') + ' ' + pSingle(['성장기', '성체', '확인 필요'], p.stage) + '</td><th class="kh">객실 / 담당</th><td>' + pv(s.room, '14mm') + ' / ' + pv(s.staff, '18mm') + '</td></tr>';
-    h += '<tr><th class="kh">요금 확인</th><td colspan="3">' + pSingle([{ v: 'general', l: '일반' }, { v: 'special', l: '특별 돌봄' }], s.service) + ' ' + n + '일분(퇴실일 포함) ' + pv(fmtN(n * rateOf(b)), '16mm') + ' 원 &nbsp; 선결제액 ' + pv(fmtN(prepaidOf(b)), '16mm') + ' 원 &nbsp; <span style="font-size:7pt;color:#444">예약 시작 ' + esc(fmtKo(bs)) + ' · 초과분 후정산</span></td></tr>';
+    h += '<tr><th class="kh">요금 확인</th><td colspan="3">' + pSingle([{ v: 'special', l: '케어호텔링' }, { v: 'general', l: '일반호텔링' }], s.service) + ' ' + n + '일분(퇴실일 포함) ' + pv(fmtN(n * rateOf(b)), '16mm') + ' 원 &nbsp; 선결제액 ' + pv(fmtN(prepaidOf(b)), '16mm') + ' 원 &nbsp; <span style="font-size:7pt;color:#444">예약 시작 ' + esc(fmtKo(bs)) + ' · 초과분 후정산</span></td></tr>';
     h += '</table></div>';
 
     /* 01 */
