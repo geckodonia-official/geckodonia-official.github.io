@@ -1,0 +1,884 @@
+/***********************************************************************
+ * 하양목장 반려견 체험 체크인 (2027-01-10) · Step 2 서버 프록시 API
+ *   - action=ping         : 상태 확인
+ *   - action=animalCheck  : 농림축산검역본부 동물등록 정보조회(animalInfo_v3) 실시간 프록시
+ *   - action=vaccineCheck : 예방접종 증빙 사진 1장 → Gemini Vision 판별 (🟢 / 🟡 / 🔴)
+ *   - action=roster       : 톡켓 실제 신청자·매출 시트의 반려견명단(B48:H78) · 예약별 접수 요약(B39:J44) · 당일 체험권(C20) 읽기 전용 조회
+ *
+ * 키는 Script Properties 에만 둔다. 코드·응답·로그에 원문을 절대 남기지 않는다.
+ *   DATA_GO_KR_ANIMAL_API_KEY : 공공데이터포털 동물등록 조회 인증키(디코딩 키)
+ *   GEMINI_API_KEY            : Gemini API 키 — 없으면 vaccineCheck 는 pending_key 를 반환한다(가짜 판별 금지)
+ *
+ * 배포: 웹 앱 · 다음 사용자로 실행 = 나(eunseok.ji@petkodonia.com) · 액세스 권한 = 모든 사용자
+ * 소유: eunseok.ji@petkodonia.com (게코도니아) — 원본은 work/hayang-ranch-proxy/Code.gs
+ ***********************************************************************/
+
+var PROXY_VERSION = '1.2.0';
+var PROXY_SERVICE = 'hayang-ranch-proxy';
+/* 톡켓 실제 신청자·매출 시트 (eunseok.ji@petkodonia.com 열람 권한 · 읽기 전용으로만 접근) */
+var ROSTER_SHEET_ID = '13kLMfpRB7R2Spnr5DkeIISmYo62GXF1Er2fnP_sbNVs';
+var ROSTER_TAB_NAME = '매출 및 지출';
+var ROSTER_SUMMARY_RANGE = 'B39:J44';   // 예약자명 · 객실 유형 · 참가 인원 · 반려견 수 · 기본 정보 접수 · 미접수 · 중성화 확인 · 추가 확인 사항
+var ROSTER_TABLE_RANGE = 'B48:H78';     // 반려견명단 (B48:H48 헤더 · 49행~)
+var ROSTER_DAY_TICKET_RANGE = 'B20:E20'; // 당일 체험권 매출 | 건수(C20) | 총금액(D20) | 확인 상태(E20)
+var ROSTER_COMPANION_TAB = '동반자명단'; // A:팀ID B:예약자명 C:객실유형 D:구분(대표/동반자) E:이름 F:연락처 G:체크인 H:비고
+var MDR1_BREED_PATTERNS = ['보더콜리', '쉽독', '콜리', '오시', '셰퍼드'];
+var ANIMAL_API_URL = 'https://apis.data.go.kr/1543061/animalInfoSrvc_v3/animalInfo_v3';
+var GEMINI_MODEL_CANDIDATES = [
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash'        // 최후 폴백(느림)
+];
+var VACCINE_DAILY_LIMIT = 400;      // 하루 AI 사진 판별 상한(소프트 캡)
+var MAX_IMAGE_CHARS = 2500000;      // base64 문자열 상한(약 1.8MB 이미지)
+
+
+/* ---------------------------------------------------------------------
+ * 웹 앱 진입점
+ * ------------------------------------------------------------------- */
+function doGet(e) {
+  return handleRequest_(e, 'GET');
+}
+
+function doPost(e) {
+  return handleRequest_(e, 'POST');
+}
+
+/**
+ * 편집기에서 [실행]으로 OAuth 권한 승인 + 배포 상태를 확인할 때 쓰는 함수.
+ * (응답에 키 원문은 포함되지 않는다)
+ */
+function authCheck() {
+  var out = apiPing_();
+  out.animalApiProbe = probeAnimalApi_();
+  var rp = apiRoster_({});
+  out.rosterProbe = rp.ok ? {
+    ok: true, teamCount: rp.summary.teamCount, people: rp.summary.people, dogCount: rp.summary.dogCount,
+    submittedDogs: rp.summary.submittedDogs, pendingDogs: rp.summary.pendingDogs, mdr1Sensitive: rp.summary.mdr1Sensitive
+  } : { ok: false, message: rp.message };
+  console.log(JSON.stringify(out));
+  return out;
+}
+
+function handleRequest_(e, method) {
+  var params = {};
+  try {
+    if (e && e.parameter) {
+      for (var k in e.parameter) params[k] = e.parameter[k];
+    }
+  } catch (err1) {}
+  try {
+    if (e && e.postData && e.postData.contents) {
+      var parsed = JSON.parse(e.postData.contents);
+      if (parsed && typeof parsed === 'object') {
+        for (var k2 in parsed) params[k2] = parsed[k2];
+      }
+    }
+  } catch (err2) {}
+
+  var action = String(params.action || '').trim();
+  var out;
+  try {
+    if (action === 'ping') out = apiPing_();
+    else if (action === 'animalCheck') out = apiAnimalCheck_(params);
+    else if (action === 'vaccineCheck') out = apiVaccineCheck_(params);
+    else if (action === 'roster') out = apiRoster_(params);
+    else if (action === 'companionSave') out = apiCompanionSave_(params);
+    else out = { ok: false, action: action, status: 'error', badge: 'red', message: '알 수 없는 요청(action)입니다.' };
+  } catch (err) {
+    out = {
+      ok: false, action: action, status: 'error', badge: 'red',
+      message: '프록시 처리 중 오류가 발생했습니다: ' + String(err && err.message ? err.message : err).slice(0, 180)
+    };
+  }
+  out.service = PROXY_SERVICE;
+  out.version = PROXY_VERSION;
+  out.serverTime = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  return respond_(out, params.callback);
+}
+
+function respond_(obj, callback) {
+  var json = JSON.stringify(obj);
+  var cb = String(callback || '').trim();
+  if (cb && /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(cb)) {
+    // JSONP (GET + <script>) 폴백
+    return ContentService.createTextOutput(cb + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------------------------------------------------------------
+ * ping
+ * ------------------------------------------------------------------- */
+function apiPing_() {
+  var props = PropertiesService.getScriptProperties();
+  return {
+    ok: true, action: 'ping', status: 'ok', badge: 'green',
+    animalApiKeyConfigured: !!String(props.getProperty('DATA_GO_KR_ANIMAL_API_KEY') || '').trim(),
+    geminiKeyConfigured: !!String(props.getProperty('GEMINI_API_KEY') || '').trim()
+  };
+}
+
+function probeAnimalApi_() {
+  try {
+    var key = String(PropertiesService.getScriptProperties().getProperty('DATA_GO_KR_ANIMAL_API_KEY') || '').trim();
+    var url = ANIMAL_API_URL +
+      '?serviceKey=' + encodeURIComponent(key || 'probe') +
+      '&dog_reg_no=410000000000000&owner_nm=' + encodeURIComponent('홍길동') + '&_type=json';
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    return {
+      http: res.getResponseCode(),
+      hasKey: !!key,
+      preview: String(res.getContentText() || '').slice(0, 160)
+    };
+  } catch (err) {
+    return { error: String(err).slice(0, 200) };
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * roster : 톡켓 실제 신청자·매출 시트 → 크루앱 실시간 명단 (읽기 전용)
+ *   매출 및 지출 탭의 B39:J44 · B48:H78 · C20 만 읽는다. 어떤 셀도 쓰지 않는다.
+ * ------------------------------------------------------------------- */
+function apiRoster_(p) {
+  var t0 = Date.now();
+  try {
+    var ss = SpreadsheetApp.openById(ROSTER_SHEET_ID);
+    var sh = ss.getSheetByName(ROSTER_TAB_NAME);
+    if (!sh) {
+      return { ok: false, action: 'roster', status: 'error', badge: 'red', message: '시트에서 「' + ROSTER_TAB_NAME + '」 탭을 찾지 못했습니다.' };
+    }
+    var summaryValues = sh.getRange(ROSTER_SUMMARY_RANGE).getDisplayValues();
+    var rosterValues = sh.getRange(ROSTER_TABLE_RANGE).getDisplayValues();
+    var dayRow = (sh.getRange(ROSTER_DAY_TICKET_RANGE).getDisplayValues() || [])[0] || [];
+    var compTab = ss.getSheetByName(ROSTER_COMPANION_TAB);
+    var compValues = compTab ? compTab.getDataRange().getDisplayValues() : null;
+    var built = buildRosterFromValues_(summaryValues, rosterValues, dayRow, compValues);
+    var s = built.summary;
+    return {
+      ok: true, action: 'roster', status: 'ok', badge: 'green',
+      message: '시트 명단 ' + s.teamCount + '팀 · ' + s.people + '명 · ' + s.dogCount + '마리 (접수 ' + s.submittedDogs + ' / 미접수 ' + s.pendingDogs + ') · MDR1 주의 ' + s.mdr1Sensitive + '마리' + (s.companionSlots ? ' · 동반자 이름 ' + s.companionsNamed + '/' + s.companionSlots + '명' : ''),
+      source: built.source,
+      summary: s,
+      teams: built.teams,
+      warnings: built.warnings,
+      elapsedMs: Date.now() - t0
+    };
+  } catch (err) {
+    return {
+      ok: false, action: 'roster', status: 'error', badge: 'red',
+      message: '톡켓 시트를 읽지 못했습니다: ' + String(err && err.message ? err.message : err).slice(0, 180),
+      elapsedMs: Date.now() - t0
+    };
+  }
+}
+
+/**
+ * 동반자명단 탭의 이름·연락처·체크인·비고만 수정한다 (동반자명단 탭 외 어떤 셀도 쓰지 않음).
+ * body: { action:'companionSave', teamId:'R01', slot:'동반자 1', name?, phone?, checkedIn?, note? }
+ */
+function apiCompanionSave_(p) {
+  var teamId = String(p.teamId || '').trim();
+  var slot = String(p.slot || '').trim();
+  if (!teamId || !slot) {
+    return { ok: false, action: 'companionSave', status: 'invalid', badge: 'yellow', message: 'teamId 와 slot(대표 / 동반자 1 …)이 필요합니다.' };
+  }
+  try {
+    var ss = SpreadsheetApp.openById(ROSTER_SHEET_ID);
+    var sh = ss.getSheetByName(ROSTER_COMPANION_TAB);
+    if (!sh) {
+      return { ok: false, action: 'companionSave', status: 'error', badge: 'red', message: '「' + ROSTER_COMPANION_TAB + '」 탭이 없습니다.' };
+    }
+    var values = sh.getDataRange().getDisplayValues();
+    var rowIdx = -1;
+    for (var i = 1; i < values.length; i++) {
+      var r = values[i] || [];
+      if (String(r[0] || '').trim() === teamId && String(r[3] || '').trim() === slot) { rowIdx = i + 1; break; }
+    }
+    if (rowIdx < 0) {
+      return { ok: false, action: 'companionSave', status: 'not_found', badge: 'yellow', message: '동반자명단에서 ' + teamId + ' · ' + slot + ' 행을 찾지 못했습니다.' };
+    }
+    var writes = [];
+    if (p.name !== undefined) writes.push([5, String(p.name == null ? '' : p.name).trim()]);
+    if (p.phone !== undefined) writes.push([6, String(p.phone == null ? '' : p.phone).trim()]);
+    if (p.checkedIn !== undefined) {
+      var ci = p.checkedIn === true || p.checkedIn === 'true' || p.checkedIn === 'O' || p.checkedIn === '체크인';
+      writes.push([7, ci ? 'O' : '']);
+    }
+    if (p.note !== undefined) writes.push([8, String(p.note == null ? '' : p.note).trim()]);
+    if (!writes.length) {
+      return { ok: false, action: 'companionSave', status: 'invalid', badge: 'yellow', message: '저장할 값(name/phone/checkedIn/note)이 없습니다.' };
+    }
+    writes.forEach(function (w) {
+      var cell = sh.getRange(rowIdx, w[0]);
+      cell.setNumberFormat('@');
+      cell.setValue(w[1]);
+    });
+    return {
+      ok: true, action: 'companionSave', status: 'ok', badge: 'green',
+      message: '동반자명단에 저장했습니다 (' + teamId + ' · ' + slot + ')',
+      teamId: teamId, slot: slot, row: rowIdx,
+      values: { name: p.name !== undefined ? String(p.name || '').trim() : undefined, phone: p.phone !== undefined ? String(p.phone || '').trim() : undefined, checkedIn: p.checkedIn !== undefined ? (p.checkedIn === true || p.checkedIn === 'true' || p.checkedIn === 'O') : undefined }
+    };
+  } catch (err) {
+    return {
+      ok: false, action: 'companionSave', status: 'error', badge: 'red',
+      message: '동반자명단에 저장하지 못했습니다: ' + String(err && err.message ? err.message : err).slice(0, 180)
+    };
+  }
+}
+
+function parseRosterCount_(s) {
+  var m = String(s == null ? '' : s).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+}
+
+function parseRosterWeight_(s) {
+  var v = String(s == null ? '' : s).replace(/,/g, '').trim();
+  if (!v) return null;
+  var m = v.match(/-?\d+(\.\d+)?/);
+  if (!m) return null;
+  var n = Number(m[0]);
+  return isFinite(n) ? n : null;
+}
+
+function normalizeNeuter_(s) {
+  var v = String(s == null ? '' : s).trim().toUpperCase();
+  if (v === 'O' || v === 'Y' || v === '중성화 O' || v === '예' || v === '완료') return 'O';
+  if (v === 'X' || v === 'N' || v === '중성화 X' || v === '아니오' || v === '미완료') return 'X';
+  return null;
+}
+
+function isMdr1Breed_(breed) {
+  var b = String(breed || '').replace(/\s+/g, '');
+  if (!b) return false;
+  for (var i = 0; i < MDR1_BREED_PATTERNS.length; i++) {
+    if (b.indexOf(MDR1_BREED_PATTERNS[i]) >= 0) return true;
+  }
+  return false;
+}
+
+function pad2Roster_(n) { return (n < 10 ? '0' : '') + n; }
+
+/**
+ * 시트 값(표시 문자열) → roster JSON. 순수 함수(테스트용).
+ * @param {Array} summaryValues  B39:J44 표시값
+ * @param {Array} rosterValues   B48:H78 표시값 (1행 헤더)
+ * @param {Array} dayRow         B20:E20 표시값 한 줄
+ */
+function buildRosterFromValues_(summaryValues, rosterValues, dayRow, compValues) {
+  summaryValues = summaryValues || [];
+  rosterValues = rosterValues || [];
+  dayRow = dayRow || [];
+  compValues = compValues || null;
+  var warnings = [];
+
+  // 1) 예약별 접수 요약 (B39:J44)
+  var summaryByName = {};
+  var summaryRows = [];
+  var totalRow = null;
+  for (var i = 1; i < summaryValues.length; i++) {
+    var r = summaryValues[i] || [];
+    var nm = String(r[0] || '').trim();
+    if (!nm) continue;
+    if (nm === '합계') { totalRow = r; continue; }
+    var row = {
+      name: nm,
+      roomType: String(r[1] || '').trim(),
+      people: parseRosterCount_(r[2]),
+      dogCount: parseRosterCount_(r[3]),
+      submitted: parseRosterCount_(r[4]),
+      pending: parseRosterCount_(r[5]),
+      neuteredConfirmed: parseRosterCount_(r[6]),
+      note: String(r[8] || '').trim()
+    };
+    summaryByName[nm] = row;
+    summaryRows.push(row);
+  }
+
+  // 2) 반려견 명단 (B48:H78 · 49행~)
+  var teams = [];
+  var byName = {};
+  for (var j = 1; j < rosterValues.length; j++) {
+    var rv = rosterValues[j] || [];
+    var name = String(rv[0] || '').trim();
+    if (!name) continue;
+    var t = byName[name];
+    if (!t) {
+      var sr = summaryByName[name] || null;
+      t = {
+        key: '', orderId: '', orderIdSource: 'roster-index',
+        index: teams.length + 1,
+        name: name, ownerName: name,
+        roomType: sr ? sr.roomType : '',
+        stayType: '1박 2일', stayLabel: '', serviceLabel: '',
+        people: sr ? sr.people : 0,
+        dogCount: sr ? sr.dogCount : 0,
+        note: sr ? sr.note : '',
+        summarySubmitted: sr ? sr.submitted : 0,
+        summaryPending: sr ? sr.pending : 0,
+        summaryNeuteredConfirmed: sr ? sr.neuteredConfirmed : 0,
+        hasSummary: !!sr,
+        dogs: [], submittedDogs: 0, pendingDogs: 0, pending: false,
+        mdr1Sensitive: 0, neuteredFromNote: 0, neuteredUnknown: 0,
+        status: ''
+      };
+      t._rosterPeople = 0;
+      t._rosterDogCount = 0;
+      byName[name] = t;
+      teams.push(t);
+    }
+    var ppl = parseRosterCount_(rv[1]);
+    if (ppl && !t._rosterPeople) t._rosterPeople = ppl;
+    var dc = parseRosterCount_(rv[2]);
+    if (dc && !t._rosterDogCount) t._rosterDogCount = dc;
+    var dogName = String(rv[3] || '').trim();
+    var breed = String(rv[4] || '').trim();
+    var weight = parseRosterWeight_(rv[5]);
+    var neut = normalizeNeuter_(rv[6]);
+    if (dogName || breed || weight !== null || neut) {
+      t.dogs.push({
+        name: dogName, breed: breed, weightKg: weight,
+        neutered: neut, neuteredSource: neut ? 'sheet' : null,
+        mdr1: false, mdr1Reason: ''
+      });
+    }
+  }
+
+  // 3) 예약팀 마감: 비고(중성화 O/X) 폴백 · MDR1 · 접수/미접수 집계
+  var totals = { teamCount: teams.length, people: 0, dogCount: 0, submittedDogs: 0, pendingDogs: 0, neuteredConfirmed: 0, neuteredFromNote: 0, neuteredUnknown: 0, mdr1Sensitive: 0 };
+  teams.forEach(function (t, idx) {
+    if (!t.people) t.people = t._rosterPeople;
+    if (!t.dogCount) t.dogCount = t._rosterDogCount;
+    delete t._rosterPeople; delete t._rosterDogCount;
+    t.key = 'R' + pad2Roster_(idx + 1);
+    t.orderId = t.key;
+    t.stayLabel = '1박 2일 패키지' + (t.roomType ? ' · ' + t.roomType : '');
+    t.serviceLabel = t.stayLabel;
+    var mn = /중성화\s*([OX])/i.exec(t.note || '');
+    var noteNeuter = mn ? mn[1].toUpperCase() : '';
+    t.dogs.forEach(function (d) {
+      if (!d.neutered && noteNeuter) { d.neutered = noteNeuter; d.neuteredSource = 'note'; }
+      if (isMdr1Breed_(d.breed)) { d.mdr1 = true; d.mdr1Reason = d.breed; }
+    });
+    t.submittedDogs = t.dogs.length;
+    t.pendingDogs = Math.max(0, t.dogCount - t.submittedDogs);
+    t.pending = t.pendingDogs > 0;
+    t.status = t.pending ? 'pending' : 'submitted';
+    t.mdr1Sensitive = t.dogs.filter(function (d) { return d.mdr1; }).length;
+    t.neuteredFromNote = t.dogs.filter(function (d) { return d.neuteredSource === 'note'; }).length;
+    t.neuteredUnknown = t.dogs.filter(function (d) { return !d.neutered; }).length;
+    if (t.hasSummary && t.summaryPending !== t.pendingDogs) {
+      warnings.push(t.name + ': 요약 미접수 ' + t.summaryPending + '마리 ≠ 명단 기준 ' + t.pendingDogs + '마리');
+    }
+    if (t.hasSummary && t.summarySubmitted !== t.submittedDogs) {
+      warnings.push(t.name + ': 요약 접수 ' + t.summarySubmitted + '마리 ≠ 명단 기준 ' + t.submittedDogs + '마리');
+    }
+    totals.people += t.people;
+    totals.dogCount += t.dogCount;
+    totals.submittedDogs += t.submittedDogs;
+    totals.pendingDogs += t.pendingDogs;
+    totals.mdr1Sensitive += t.mdr1Sensitive;
+    totals.neuteredFromNote += t.neuteredFromNote;
+    totals.neuteredUnknown += t.neuteredUnknown;
+    t.dogs.forEach(function (d) { if (d.neuteredSource === 'sheet') totals.neuteredConfirmed++; });
+  });
+
+  // 4) 시트 합계 행과 교차검증 (있으면)
+  var sheetTotals = null;
+  if (totalRow) {
+    sheetTotals = {
+      people: parseRosterCount_(totalRow[2]),
+      dogCount: parseRosterCount_(totalRow[3]),
+      submitted: parseRosterCount_(totalRow[4]),
+      pending: parseRosterCount_(totalRow[5]),
+      neuteredConfirmed: parseRosterCount_(totalRow[6]),
+      note: String(totalRow[8] || '').trim()
+    };
+    if (sheetTotals.people !== totals.people) warnings.push('합계 인원 ' + sheetTotals.people + '명 ≠ 명단 ' + totals.people + '명');
+    if (sheetTotals.dogCount !== totals.dogCount) warnings.push('합계 반려견 ' + sheetTotals.dogCount + '마리 ≠ 명단 ' + totals.dogCount + '마리');
+    if (sheetTotals.submitted !== totals.submittedDogs) warnings.push('합계 접수 ' + sheetTotals.submitted + '마리 ≠ 명단 ' + totals.submittedDogs + '마리');
+    if (sheetTotals.pending !== totals.pendingDogs) warnings.push('합계 미접수 ' + sheetTotals.pending + '마리 ≠ 명단 ' + totals.pendingDogs + '마리');
+  }
+
+  // 5) 당일 체험권 (B20:E20)
+  var dayTicket = {
+    label: String(dayRow[0] || '').trim() || '당일 체험권 매출',
+    countRaw: String(dayRow[1] || '').trim(),
+    count: parseRosterCount_(dayRow[1]),
+    amountRaw: String(dayRow[2] || '').trim(),
+    amount: parseRosterCount_(dayRow[2]),
+    amountLabel: String(dayRow[2] || '').trim(),
+    status: String(dayRow[3] || '').trim(),
+    rosterIncluded: false,
+    note: '개별 명단 미기재'
+  };
+
+  // 5-1) 동반자명단 탭 (있으면): 팀별 companions (대표 1 + 동반자 N)
+  var companionRows = [];
+  var companionByTeam = {};
+  if (compValues && compValues.length) {
+    for (var k = 1; k < compValues.length; k++) {
+      var cv = compValues[k] || [];
+      var tid = String(cv[0] || '').trim();
+      if (!tid) continue;
+      var roleRaw = String(cv[3] || '').trim();
+      var isLeader = roleRaw === '대표';
+      var slotLab = roleRaw || (isLeader ? '대표' : '동반자');
+      var cname = String(cv[4] || '').trim();
+      var cphone = String(cv[5] || '').trim();
+      var cchk = String(cv[6] || '').trim();
+      var entry = {
+        teamId: tid, ownerName: String(cv[1] || '').trim(), roomType: String(cv[2] || '').trim(),
+        role: isLeader ? 'leader' : 'companion', slot: slotLab,
+        name: cname, phone: cphone,
+        checkedIn: /^(O|✓|✔|Y|YES|TRUE|1|체크|체크인|입장|완료)$/i.test(cchk),
+        note: String(cv[7] || '').trim()
+      };
+      companionByTeam[tid] = companionByTeam[tid] || [];
+      companionByTeam[tid].push(entry);
+      companionRows.push(entry);
+    }
+  }
+  var compTotals = { slots: 0, named: 0, checkedIn: 0 };
+  teams.forEach(function (t) {
+    var list = companionByTeam[t.key];
+    if (!compValues) {
+      t.companionSource = 'none';
+      t.companions = [];
+    } else {
+      t.companionSource = 'sheet';
+      t.companions = (list || []).map(function (c) {
+        return { slot: c.slot, role: c.role, name: c.name, phone: c.phone, checkedIn: c.checkedIn, note: c.note };
+      });
+      if (t.companions.length && t.companions.length !== t.people) {
+        warnings.push(t.name + ': 동반자명단 ' + t.companions.length + '칸 ≠ 참가 인원 ' + t.people + '명');
+      }
+    }
+    t.companionCount = t.companions.length;
+    t.companionNamed = t.companions.filter(function (c) { return !!c.name; }).length;
+    t.companionCheckedIn = t.companions.filter(function (c) { return !!c.checkedIn; }).length;
+    compTotals.slots += t.companionCount;
+    compTotals.named += t.companionNamed;
+    compTotals.checkedIn += t.companionCheckedIn;
+  });
+
+  var summary = {
+    teamCount: totals.teamCount, people: totals.people, dogCount: totals.dogCount,
+    submittedDogs: totals.submittedDogs, pendingDogs: totals.pendingDogs,
+    neuteredConfirmed: totals.neuteredConfirmed, neuteredFromNote: totals.neuteredFromNote, neuteredUnknown: totals.neuteredUnknown,
+    mdr1Sensitive: totals.mdr1Sensitive,
+    companionSource: compValues ? 'sheet' : 'none',
+    companionSlots: compTotals.slots, companionsNamed: compTotals.named, companionsCheckedIn: compTotals.checkedIn,
+    headline: '1박 2일 ' + totals.teamCount + '팀 · ' + totals.people + '명 · ' + totals.dogCount + '마리 (접수 ' + totals.submittedDogs + ' / 미접수 ' + totals.pendingDogs + ')',
+    dayTicket: dayTicket,
+    note: sheetTotals ? sheetTotals.note : '',
+    reservations: summaryRows,
+    sheetTotals: sheetTotals
+  };
+
+  return {
+    source: {
+      spreadsheetId: ROSTER_SHEET_ID,
+      tab: ROSTER_TAB_NAME,
+      summaryRange: ROSTER_SUMMARY_RANGE,
+      rosterRange: ROSTER_TABLE_RANGE,
+      dayTicketRange: ROSTER_DAY_TICKET_RANGE,
+      dayTicketCell: 'C20',
+      companionTab: ROSTER_COMPANION_TAB,
+      readOnly: true
+    },
+    summary: summary,
+    teams: teams,
+    warnings: warnings
+  };
+}
+
+/* ---------------------------------------------------------------------
+ * animalCheck : 국가동물보호정보시스템 동물등록 실시간 조회
+ * ------------------------------------------------------------------- */
+function apiAnimalCheck_(p) {
+  var t0 = Date.now();
+  var props = PropertiesService.getScriptProperties();
+  var key = String(props.getProperty('DATA_GO_KR_ANIMAL_API_KEY') || '').trim();
+  if (!key) {
+    return {
+      ok: false, action: 'animalCheck', status: 'error', badge: 'red', matched: false,
+      message: '조회 인증키가 서버에 아직 연결되지 않았습니다. 현장 스캐너 확인으로 진행해 주세요.',
+      elapsedMs: Date.now() - t0
+    };
+  }
+
+  var regNo = digitsOnly_(p.dog_reg_no || p.dogRegNo || '');
+  var rfid = String(p.rfid_cd || p.rfidCd || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  var ownerNm = String(p.owner_nm || p.ownerNm || '').trim();
+  var ownerBirth = digitsOnly_(p.owner_birth || p.ownerBirth || '');
+
+  if (!regNo && !rfid) {
+    return {
+      ok: false, action: 'animalCheck', status: 'invalid', badge: 'yellow', matched: false,
+      message: '동물등록번호(15자리) 또는 RFID 번호를 입력해 주세요.', elapsedMs: Date.now() - t0
+    };
+  }
+  if (regNo && regNo.length !== 15) {
+    return {
+      ok: false, action: 'animalCheck', status: 'invalid', badge: 'yellow', matched: false,
+      message: '동물등록번호는 15자리 숫자입니다. 자리수를 확인해 주세요.', elapsedMs: Date.now() - t0
+    };
+  }
+  if (!ownerNm && ownerBirth.length !== 6 && ownerBirth.length !== 8) {
+    return {
+      ok: false, action: 'animalCheck', status: 'invalid', badge: 'yellow', matched: false,
+      message: '소유자 성함(또는 생년월일 6자리)을 입력해 주세요.', elapsedMs: Date.now() - t0
+    };
+  }
+
+  var q = ['serviceKey=' + encodeURIComponent(key), '_type=json'];
+  if (regNo) q.push('dog_reg_no=' + encodeURIComponent(regNo));
+  if (rfid) q.push('rfid_cd=' + encodeURIComponent(rfid));
+  if (ownerNm) q.push('owner_nm=' + encodeURIComponent(ownerNm));
+  if (ownerBirth) q.push('owner_birth=' + encodeURIComponent(ownerBirth));
+
+  var res, body;
+  try {
+    res = UrlFetchApp.fetch(ANIMAL_API_URL + '?' + q.join('&'), { muteHttpExceptions: true });
+    body = String(res.getContentText() || '');
+  } catch (err) {
+    return {
+      ok: false, action: 'animalCheck', status: 'error', badge: 'red', matched: false,
+      message: '국가DB 조회 중 연결 오류가 발생했습니다. 잠시 후 다시 시도하거나 현장 스캐너로 확인해 주세요.',
+      detail: String(err).slice(0, 160), elapsedMs: Date.now() - t0
+    };
+  }
+
+  var http = res.getResponseCode();
+  var j = null;
+  try { j = JSON.parse(body); } catch (e1) { j = null; }
+
+  if (!j) {
+    // 인증키/트래픽 오류 등은 XML(OpenAPI_ServiceResponse)로 내려온다.
+    var authMsg = (body.match(/<returnAuthMsg>([^<]*)<\/returnAuthMsg>/) || [])[1] || '';
+    var reason = (body.match(/<returnReasonCode>([^<]*)<\/returnReasonCode>/) || [])[1] || '';
+    return {
+      ok: false, action: 'animalCheck', status: 'error', badge: 'red', matched: false,
+      http: http, resultCode: reason || ('HTTP_' + http), resultMsg: authMsg || '국가DB 응답을 해석할 수 없습니다.',
+      message: '국가DB 조회 오류 (HTTP ' + http + (reason ? ' · ' + reason : '') + '). 번호·성함을 확인하거나 현장 스캐너로 확인해 주세요.',
+      elapsedMs: Date.now() - t0
+    };
+  }
+
+  var resp = j.response || {};
+  var header = resp.header || {};
+  var resultCode = String(header.resultCode || '');
+  var resultMsg = String(header.resultMsg || '');
+  var item = pickFirstItem_(resp.body || {});
+
+  if (resultCode === '00' || resultCode === '03') {
+    if (item) {
+      var dog = normalizeAnimalItem_(item);
+      var bits = [dog.dogNm, dog.kindNm, dog.sexNm].filter(function (x) { return !!x; }).join(' · ');
+      return {
+        ok: true, action: 'animalCheck', status: 'matched', badge: 'green', matched: true,
+        resultCode: resultCode, resultMsg: resultMsg,
+        message: '국가DB 확인됨' + (bits ? ' · ' + bits : ''),
+        dog: dog, elapsedMs: Date.now() - t0
+      };
+    }
+    return {
+      ok: true, action: 'animalCheck', status: 'not_found', badge: 'yellow', matched: false,
+      resultCode: resultCode, resultMsg: resultMsg,
+      message: '일치 정보 없음 · 번호·성함 확인 또는 현장 스캐너 확인',
+      elapsedMs: Date.now() - t0
+    };
+  }
+
+  return {
+    ok: false, action: 'animalCheck', status: 'error', badge: 'red', matched: false,
+    resultCode: resultCode || ('HTTP_' + http), resultMsg: resultMsg,
+    message: '국가DB 조회 오류 (' + (resultCode || ('HTTP ' + http)) + '). 번호·성함을 확인하거나 현장 스캐너로 확인해 주세요.',
+    elapsedMs: Date.now() - t0
+  };
+}
+
+function pickFirstItem_(bodyObj) {
+  if (!bodyObj) return null;
+  var items = bodyObj.items;
+  if (items) {
+    if (Array.isArray(items)) return items.length ? items[0] : null;
+    if (typeof items === 'object') {
+      var it = items.item !== undefined ? items.item : items.Item;
+      if (Array.isArray(it)) return it.length ? it[0] : null;
+      if (it && typeof it === 'object' && Object.keys(it).length) return it;
+    }
+  }
+  var it2 = bodyObj.item !== undefined ? bodyObj.item : bodyObj.Item;
+  if (Array.isArray(it2)) return it2.length ? it2[0] : null;
+  if (it2 && typeof it2 === 'object' && Object.keys(it2).length) return it2;
+  return null;
+}
+
+function normalizeAnimalItem_(it) {
+  var gubun = String(pickField_(it, ['rfidGubun', 'rfid_gubun']) || '').trim();
+  var gubunMap = { 'Y': '내장형 칩', 'M': '외장형 인식표', 'N': '인식표' };
+  return {
+    dogRegNo: pickField_(it, ['dogRegNo', 'dog_reg_no']),
+    rfidCd: pickField_(it, ['rfidCd', 'rfid_cd']),
+    rfidGubun: gubun,
+    rfidGubunNm: gubunMap[gubun] || gubun,
+    dogNm: pickField_(it, ['dogNm', 'dog_nm']),
+    kindNm: pickField_(it, ['kindNm', 'kind_nm']),
+    sexNm: pickField_(it, ['sexNm', 'sex_nm']),
+    neuterYn: pickField_(it, ['neuterYn', 'neuter_yn']),
+    birthDt: pickField_(it, ['birthDt', 'birth_dt']),
+    orgNm: pickField_(it, ['orgNm', 'org_nm']),
+    officeTel: pickField_(it, ['officeTel', 'office_tel']),
+    regTm: pickField_(it, ['regTm', 'reg_tm']),
+    aprTm: pickField_(it, ['aprTm', 'apr_tm']),
+    aprGbNm: pickField_(it, ['aprGbNm', 'apr_gb_nm'])
+  };
+}
+
+function pickField_(obj, names) {
+  for (var i = 0; i < names.length; i++) {
+    var v = obj[names[i]];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+  }
+  return '';
+}
+
+function digitsOnly_(s) {
+  return String(s || '').replace(/\D/g, '');
+}
+
+/* ---------------------------------------------------------------------
+ * vaccineCheck : 예방접종 증빙 사진 1장 → Gemini Vision 판별
+ * ------------------------------------------------------------------- */
+function apiVaccineCheck_(p) {
+  var t0 = Date.now();
+  var props = PropertiesService.getScriptProperties();
+  var gkey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
+  var image = String(p.image || p.imageData || '').trim();
+
+  if (!image) {
+    return { ok: false, action: 'vaccineCheck', status: 'error', badge: 'red', message: '증빙 사진 데이터가 비어 있습니다.', elapsedMs: Date.now() - t0 };
+  }
+  if (image.length > MAX_IMAGE_CHARS) {
+    return { ok: false, action: 'vaccineCheck', status: 'error', badge: 'red', message: '사진이 너무 커서 AI 판별로 보낼 수 없습니다. 더 작은 사진으로 다시 시도해 주세요.', elapsedMs: Date.now() - t0 };
+  }
+
+  var mime = 'image/jpeg';
+  var b64 = image;
+  var m = /^data:([^;]+);base64,(.+)$/i.exec(image);
+  if (m) {
+    if (/^image\//i.test(m[1])) mime = String(m[1]).toLowerCase();
+    b64 = m[2];
+  }
+  if (mime === 'image/jpg') mime = 'image/jpeg';
+  b64 = b64.replace(/\s+/g, '');
+
+  if (!gkey) {
+    // 키가 없을 때는 가짜 판별을 만들지 않는다 — 정직한 대기 상태만 반환
+    return {
+      ok: true, action: 'vaccineCheck', status: 'pending_key', badge: 'yellow',
+      label: '사진 첨부 완료 · AI 판별 준비 중',
+      message: '사진 첨부 완료 · AI 자동 판별 키 연결 대기 중 (현장 확인 가능)',
+      elapsedMs: Date.now() - t0
+    };
+  }
+
+  // 하루 판별 상한(소프트 캡)
+  var cache = CacheService.getScriptCache();
+  var dkey = 'vac_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd');
+  var used = Number(cache.get(dkey) || '0');
+  if (used >= VACCINE_DAILY_LIMIT) {
+    return {
+      ok: false, action: 'vaccineCheck', status: 'limit', badge: 'yellow',
+      message: '오늘 AI 사진 판별 한도를 넘었습니다. 현장 확인으로 진행해 주세요.', elapsedMs: Date.now() - t0
+    };
+  }
+  cache.put(dkey, String(used + 1), 21600);
+
+  var g = geminiVaccineJudge_(gkey, mime, b64);
+  if (!g.ok) {
+    return {
+      ok: false, action: 'vaccineCheck', status: 'error', badge: 'yellow',
+      message: 'AI 사진 판별 응답을 받지 못했습니다. 현장에서 접종 증빙을 확인해 주세요.',
+      detail: String(g.error || '').slice(0, 200), elapsedMs: Date.now() - t0
+    };
+  }
+
+  var v = mapVaccineVerdict_(g.data || {});
+  v.ok = true;
+  v.action = 'vaccineCheck';
+  v.model = g.model;
+  v.elapsedMs = Date.now() - t0;
+  return v;
+}
+
+function geminiVaccineJudge_(key, mime, b64) {
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  var prompt = [
+    '너는 반려견 예방접종 증빙 사진 판별기다. 오늘 날짜는 ' + today + ' (한국시간)이다.',
+    '이미지는 예방접종 수첩, 접종 확인서·증명서, 동물병원 영수증, 접종 앱 화면 캡처 중 하나다.',
+    '이미지에서 실제로 읽을 수 있는 접종 기록만 판별한다. 보이지 않거나 읽을 수 없으면 추측하지 말고 found=false 로 둔다.',
+    '- rabies: 광견병 접종 기록(백신명·접종일·병원명)',
+    '- comprehensive: 종합백신(DHPPL, DHPPi, 코로나 등) 접종 기록',
+    '- latest_date: 찾은 접종 기록 중 가장 최근 접종일(YYYY-MM-DD). 날짜를 못 읽으면 빈 문자열.',
+    '- within_1y: latest_date 기준 오늘로부터 1년 이내면 "yes", 1년을 넘었으면 "no", 알 수 없으면 "unknown".',
+    '- hospital: 사진에 적힌 동물병원명(없으면 빈 문자열).',
+    '- readable: 사진이 접종 증빙으로 판독 가능한 상태면 true.',
+    '- confidence: 판독 확신도 high / medium / low.',
+    '- summary: 한국어 한 줄 요약(근거 포함, 예: "광견병 2026-03-15 접종 · 1년 이내").',
+    '접종과 무관한 사진이거나 글자가 흐리면 readable=false, confidence="low" 로 둔다.'
+  ].join('\n');
+
+  var schema = {
+    type: 'object',
+    properties: {
+      readable: { type: 'boolean' },
+      rabies: { type: 'object', properties: { found: { type: 'boolean' }, date: { type: 'string' }, hospital: { type: 'string' } }, required: ['found', 'date', 'hospital'] },
+      comprehensive: { type: 'object', properties: { found: { type: 'boolean' }, date: { type: 'string' }, hospital: { type: 'string' } }, required: ['found', 'date', 'hospital'] },
+      latest_date: { type: 'string' },
+      within_1y: { type: 'string', enum: ['yes', 'no', 'unknown'] },
+      hospital: { type: 'string' },
+      confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+      summary: { type: 'string' }
+    },
+    required: ['readable', 'rabies', 'comprehensive', 'latest_date', 'within_1y', 'hospital', 'confidence', 'summary']
+  };
+
+  var basePayload = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: prompt },
+        { inline_data: { mime_type: mime, data: b64 } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: 800,
+      responseMimeType: 'application/json',
+      responseSchema: schema
+    }
+  };
+  var loosePayload = {
+    contents: basePayload.contents,
+    generationConfig: { temperature: 0, maxOutputTokens: 800, responseMimeType: 'application/json' }
+  };
+
+  var lastErr = '';
+  for (var i = 0; i < GEMINI_MODEL_CANDIDATES.length; i++) {
+    var model = GEMINI_MODEL_CANDIDATES[i];
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var payload = attempt === 0 ? basePayload : loosePayload;
+      var res;
+      try {
+        res = UrlFetchApp.fetch(url, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { 'x-goog-api-key': key },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true
+        });
+      } catch (err) {
+        lastErr = 'fetch_error:' + String(err).slice(0, 120);
+        break; // 네트워크 오류 — 다음 모델 시도
+      }
+      var code = res.getResponseCode();
+      var text = String(res.getContentText() || '');
+      if (code === 200) {
+        var parsed = parseGeminiJson_(text);
+        if (parsed.ok) return { ok: true, model: model, data: parsed.data };
+        lastErr = 'parse_error:' + parsed.error;
+        break;
+      }
+      if (code === 404) { lastErr = 'model_not_found:' + model; break; }
+      if (code === 400 && attempt === 0) { lastErr = 'http_400_schema_retry'; continue; }
+      lastErr = 'http_' + code + ':' + text.slice(0, 140);
+      break;
+    }
+  }
+  return { ok: false, error: lastErr };
+}
+
+function parseGeminiJson_(text) {
+  var j;
+  try { j = JSON.parse(text); } catch (e) { return { ok: false, error: 'bad_response_json' }; }
+  var cand = (j.candidates || [])[0] || {};
+  var parts = (cand.content && cand.content.parts) || [];
+  var outText = '';
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i] && parts[i].text) outText += parts[i].text;
+  }
+  if (!outText) {
+    var blocked = (j.promptFeedback && j.promptFeedback.blockReason) || '';
+    return { ok: false, error: 'empty_text' + (blocked ? ':' + blocked : '') };
+  }
+  outText = outText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+  try {
+    return { ok: true, data: JSON.parse(outText) };
+  } catch (e2) {
+    var s = outText.indexOf('{');
+    var t = outText.lastIndexOf('}');
+    if (s >= 0 && t > s) {
+      try { return { ok: true, data: JSON.parse(outText.slice(s, t + 1)) }; } catch (e3) {}
+    }
+    return { ok: false, error: 'model_text_not_json' };
+  }
+}
+
+function mapVaccineVerdict_(d) {
+  var rabiesRaw = d.rabies || {};
+  var compRaw = d.comprehensive || {};
+  var rabies = {
+    found: rabiesRaw.found === true,
+    date: String(rabiesRaw.date || '').trim(),
+    hospital: String(rabiesRaw.hospital || '').trim()
+  };
+  var comp = {
+    found: compRaw.found === true,
+    date: String(compRaw.date || '').trim(),
+    hospital: String(compRaw.hospital || '').trim()
+  };
+  var within = String(d.within_1y || 'unknown').toLowerCase();
+  if (within !== 'yes' && within !== 'no') within = 'unknown';
+  var conf = String(d.confidence || 'low').toLowerCase();
+  if (conf !== 'high' && conf !== 'medium' && conf !== 'low') conf = 'low';
+  var readable = d.readable === true;
+  var anyFound = rabbitOrComp(rabies.found, comp.found);
+  var latest = String(d.latest_date || '').trim();
+  var hospital = String(d.hospital || rabies.hospital || comp.hospital || '').trim();
+  var summary = String(d.summary || '').trim();
+
+  var badge, status, label, message;
+  if (!readable) {
+    badge = 'yellow'; status = 'unreadable'; label = '판독 보류 · 재확인 필요';
+    message = '사진에서 접종 기록을 또렷하게 읽지 못했어요. 현장에서 접종 수첩·증명서를 확인해 주세요.';
+  } else if (anyFound && within === 'yes' && conf !== 'low') {
+    badge = 'green'; status = 'ok'; label = '접종 확인됨';
+    message = '1년 이내 접종 기록 확인' + (latest ? ' · ' + latest : '') + (hospital ? ' · ' + hospital : '');
+  } else if (anyFound && within === 'no') {
+    badge = 'red'; status = 'expired'; label = '기한 초과 · 1년 이상 경과';
+    message = '최근 접종일이 1년을 넘었어요' + (latest ? ' (' + latest + ')' : '') + '. 재접종·현장 확인이 필요합니다.';
+  } else if (!anyFound) {
+    badge = 'red'; status = 'not_found'; label = '접종 기록 미확인';
+    message = '사진에서 광견병·종합백신 접종 기록을 찾지 못했어요. 다른 사진이나 현장 확인이 필요합니다.';
+  } else {
+    badge = 'yellow'; status = 'check'; label = '재확인 필요';
+    message = '접종 기록은 보이지만 최근 접종일(1년 내) 확인이 애매해요. 현장 확인으로 진행해 주세요.';
+  }
+
+  return {
+    status: status, badge: badge, label: label, message: message, summary: summary,
+    detail: {
+      rabies: rabies, comprehensive: comp, latest_date: latest, within_1y: within,
+      hospital: hospital, confidence: conf, readable: readable
+    }
+  };
+}
+
+function rabbitOrComp(a, b) { return !!(a || b); }
