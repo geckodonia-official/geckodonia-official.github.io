@@ -3,7 +3,7 @@
  *   - action=ping         : 상태 확인
  *   - action=animalCheck  : 농림축산검역본부 동물등록 정보조회(animalInfo_v3) 실시간 프록시
  *   - action=vaccineCheck : 예방접종 증빙 사진 1장 → Gemini Vision 판별 (🟢 / 🟡 / 🔴)
- *   - action=roster       : 톡켓 실제 신청자·매출 시트의 반려견명단(B48:H78) · 예약별 접수 요약(B39:J44) · 당일 체험권(C20) 읽기 전용 조회
+ *   - action=roster       : 톡켓 실제 신청자·매출 시트의 반려견명단(B48:H78) · 예약별 접수 요약(B39:J44) · 당일 체험권(C20) 읽기 전용 조회 (시트 쓰기 0건)
  *
  * 키는 Script Properties 에만 둔다. 코드·응답·로그에 원문을 절대 남기지 않는다.
  *   DATA_GO_KR_ANIMAL_API_KEY : 공공데이터포털 동물등록 조회 인증키(디코딩 키)
@@ -13,7 +13,7 @@
  * 소유: eunseok.ji@petkodonia.com (게코도니아) — 원본은 work/hayang-ranch-proxy/Code.gs
  ***********************************************************************/
 
-var PROXY_VERSION = '1.2.0';
+var PROXY_VERSION = '1.3.0';
 var PROXY_SERVICE = 'hayang-ranch-proxy';
 /* 톡켓 실제 신청자·매출 시트 (eunseok.ji@petkodonia.com 열람 권한 · 읽기 전용으로만 접근) */
 var ROSTER_SHEET_ID = '13kLMfpRB7R2Spnr5DkeIISmYo62GXF1Er2fnP_sbNVs';
@@ -21,7 +21,7 @@ var ROSTER_TAB_NAME = '매출 및 지출';
 var ROSTER_SUMMARY_RANGE = 'B39:J44';   // 예약자명 · 객실 유형 · 참가 인원 · 반려견 수 · 기본 정보 접수 · 미접수 · 중성화 확인 · 추가 확인 사항
 var ROSTER_TABLE_RANGE = 'B48:H78';     // 반려견명단 (B48:H48 헤더 · 49행~)
 var ROSTER_DAY_TICKET_RANGE = 'B20:E20'; // 당일 체험권 매출 | 건수(C20) | 총금액(D20) | 확인 상태(E20)
-var ROSTER_COMPANION_TAB = '동반자명단'; // A:팀ID B:예약자명 C:객실유형 D:구분(대표/동반자) E:이름 F:연락처 G:체크인 H:비고
+var ROSTER_COMPANION_TAB = '동반자명단'; // (읽기 전용 선택) 탭이 있으면 팀별 companions 로함께 반환 — 이 프록시는 시트에 어떤 쓰기도 하지 않는다
 var MDR1_BREED_PATTERNS = ['보더콜리', '쉽독', '콜리', '오시', '셰퍼드'];
 var ANIMAL_API_URL = 'https://apis.data.go.kr/1543061/animalInfoSrvc_v3/animalInfo_v3';
 var GEMINI_MODEL_CANDIDATES = [
@@ -84,7 +84,6 @@ function handleRequest_(e, method) {
     else if (action === 'animalCheck') out = apiAnimalCheck_(params);
     else if (action === 'vaccineCheck') out = apiVaccineCheck_(params);
     else if (action === 'roster') out = apiRoster_(params);
-    else if (action === 'companionSave') out = apiCompanionSave_(params);
     else out = { ok: false, action: action, status: 'error', badge: 'red', message: '알 수 없는 요청(action)입니다.' };
   } catch (err) {
     out = {
@@ -171,68 +170,6 @@ function apiRoster_(p) {
       ok: false, action: 'roster', status: 'error', badge: 'red',
       message: '톡켓 시트를 읽지 못했습니다: ' + String(err && err.message ? err.message : err).slice(0, 180),
       elapsedMs: Date.now() - t0
-    };
-  }
-}
-
-/**
- * 동반자명단 탭의 이름·연락처·체크인·비고만 수정한다 (동반자명단 탭 외 어떤 셀도 쓰지 않음).
- * body: { action:'companionSave', teamId:'R01', slot:'동반자 1', name?, phone?, checkedIn?, note? }
- */
-function apiCompanionSave_(p) {
-  var teamId = String(p.teamId || '').trim();
-  var slot = String(p.slot || '').trim();
-  var batch = Array.isArray(p.companions) ? p.companions : null;
-  if (!teamId || (!slot && !batch)) {
-    return { ok: false, action: 'companionSave', status: 'invalid', badge: 'yellow', message: 'teamId 와 slot(대표 / 동반자 1 …) 또는 companions 배열이 필요합니다.' };
-  }
-  try {
-    var ss = SpreadsheetApp.openById(ROSTER_SHEET_ID);
-    var sh = ss.getSheetByName(ROSTER_COMPANION_TAB);
-    if (!sh) {
-      return { ok: false, action: 'companionSave', status: 'error', badge: 'red', message: '「' + ROSTER_COMPANION_TAB + '」 탭이 없습니다.' };
-    }
-    var values = sh.getDataRange().getDisplayValues();
-    var rowBySlot = {};
-    for (var i = 1; i < values.length; i++) {
-      var r = values[i] || [];
-      if (String(r[0] || '').trim() !== teamId) continue;
-      rowBySlot[String(r[3] || '').trim()] = i + 1;
-    }
-    var items = batch || [{ slot: slot, name: p.name, phone: p.phone, checkedIn: p.checkedIn, note: p.note }];
-    var updated = [];
-    var skipped = [];
-    items.forEach(function (it) {
-      var sl = String(it && it.slot || '').trim();
-      var rowIdx = rowBySlot[sl];
-      if (!rowIdx) { skipped.push(sl || '(빈 slot)'); return; }
-      var writes = [];
-      if (it.name !== undefined) writes.push([5, String(it.name == null ? '' : it.name).trim()]);
-      if (it.phone !== undefined) writes.push([6, String(it.phone == null ? '' : it.phone).trim()]);
-      if (it.checkedIn !== undefined) {
-        var ci = it.checkedIn === true || it.checkedIn === 'true' || it.checkedIn === 'O' || it.checkedIn === '체크인';
-        writes.push([7, ci ? 'O' : '']);
-      }
-      if (it.note !== undefined) writes.push([8, String(it.note == null ? '' : it.note).trim()]);
-      writes.forEach(function (w) {
-        var cell = sh.getRange(rowIdx, w[0]);
-        cell.setNumberFormat('@');
-        cell.setValue(w[1]);
-      });
-      updated.push(sl);
-    });
-    if (!updated.length) {
-      return { ok: false, action: 'companionSave', status: 'not_found', badge: 'yellow', message: '동반자명단에서 ' + teamId + ' 행을 찾지 못했습니다.', skipped: skipped };
-    }
-    return {
-      ok: true, action: 'companionSave', status: 'ok', badge: 'green',
-      message: '동반자명단에 저장했습니다 (' + teamId + ' · ' + updated.join(', ') + ')',
-      teamId: teamId, updated: updated, skipped: skipped
-    };
-  } catch (err) {
-    return {
-      ok: false, action: 'companionSave', status: 'error', badge: 'red',
-      message: '동반자명단에 저장하지 못했습니다: ' + String(err && err.message ? err.message : err).slice(0, 180)
     };
   }
 }
