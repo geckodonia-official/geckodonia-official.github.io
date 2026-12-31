@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>파충류 호텔링 문의 | GECKODONIA IN 펫코도니아 파충류센터</title>
-<meta name="description" content="게코도니아(GECKODONIA) 파충류 호텔링 사전 문의 — 케어호텔링(입원치료·장기관리), 건강한 아이는 일반호텔링 할인. 비어디드래곤·유로메스틱스·레오파드게코·크레스티드게코 4종 호텔링. 입실·퇴실 희망일과 개체 정보, 사육 조건을 미리 남겨 주시면 담당자가 확인 후 안내드립니다.">
+<meta name="description" content="게코도니아(GECKODONIA) 파충류 호텔링 사전 문의 — 케어호텔링(입원치료·장기관리), 건강한 아이는 일반호텔링 할인. 비어디드래곤·유로메스틱스·레오파드게코·크레스티드게코 4종 호텔링. 바쁜 직장인 전용 월 구독 호텔링(일반 150,000원/월 · 케어 300,000원/월 · 최소 3개월 유지 조건). 입실·퇴실 희망일과 개체 정보, 사육 조건을 미리 남겨 주시면 담당자가 확인 후 안내드립니다.">
 <meta name="theme-color" content="#0B0B0B">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
@@ -892,6 +892,168 @@
     .rate-tier .rt-head h3{font-size:18px}
     .rate-table{display:none}   /* 모바일에서는 바로 위 소형·대형 요금 카드가 같은 내용을 모두 담으므로 4열 표는 숨김(가로 넘침 방지) */
   }
+
+  /* ===== 2026-12-31 월 구독 호텔링 (바쁜 직장인 전용 · 최소 3개월 유지 조건 · 자동결제/빌링 준비 중) ===== */
+  .monthly{background:#080909;padding:clamp(30px,5vw,56px) 0 clamp(10px,2vw,18px);scroll-margin-top:96px}
+  .monthly-head{max-width:700px;margin-bottom:clamp(16px,2.6vw,24px)}
+  .monthly-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:10.5px;font-weight:800;letter-spacing:.18em;color:#8E9390;text-transform:uppercase;margin-bottom:10px}
+  .monthly-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:#77F052}
+  .monthly-head h2{font-size:clamp(23px,3.6vw,32px);font-weight:700;letter-spacing:-.04em;margin-bottom:8px;word-break:keep-all;color:#F4F4F0}
+  .monthly-head h2 em{font-style:normal;color:#77F052}
+  .monthly-sub{font-size:13.5px;color:#8E9390;font-weight:300;line-height:1.75;word-break:keep-all}
+  .monthly-sub b{color:#E6E7E3;font-weight:600}
+  .monthly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .monthly-card{display:flex;flex-direction:column;border:1px solid var(--hair-2);border-radius:20px;background:#101211;padding:22px 20px 20px;position:relative}
+  .monthly-card.is-care{border-color:rgba(119,240,82,.42);background:linear-gradient(180deg,rgba(119,240,82,.07) 0%,#101211 46%)}
+  .monthly-card .mc-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+  .mc-tag{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.18em;color:#8E9390}
+  .mc-term{margin-left:auto;font-size:10.5px;font-weight:800;color:#06110A;background:#77F052;border-radius:999px;padding:3px 9px;white-space:nowrap;letter-spacing:-.01em}
+  .monthly-card h3{font-size:21px;font-weight:700;letter-spacing:-.03em;color:#F4F4F0}
+  .monthly-card .mc-desc{margin-top:6px;font-size:12px;line-height:1.6;color:#8E9390;font-weight:300;word-break:keep-all}
+  .mc-price{margin-top:16px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px dashed rgba(255,255,255,.14)}
+  .mc-price b{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-.02em;color:#F4F4F0;line-height:1}
+  .monthly-card.is-care .mc-price b{color:#77F052}
+  .mc-price span{font-size:13px;font-weight:600;color:#8E9390}
+  .mc-save{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+  .mc-save li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.55;color:#C4C7C2;font-weight:300;word-break:keep-all}
+  .mc-save li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#77F052;opacity:.8}
+  .mc-save s{color:#8E9390}
+  .mc-save b{color:#F4F4F0;font-weight:700}
+  .monthly-card .mc-cta{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:14px 18px;border-radius:999px;border:1px solid var(--hair-2);background:transparent;color:#F4F4F0;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease;-webkit-tap-highlight-color:transparent}
+  .monthly-card .mc-cta:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.32);transform:translateY(-1px)}
+  .monthly-card.is-care .mc-cta{background:#77F052;border-color:#77F052;color:#06110A}
+  .monthly-card.is-care .mc-cta:hover{filter:brightness(1.05);background:#77F052}
+  .monthly-card .mc-cta:focus-visible{outline:2px solid #77F052;outline-offset:3px}
+  .monthly-notice{margin-top:14px;display:flex;gap:10px;align-items:flex-start;padding:13px 15px;border:1px solid rgba(119,240,82,.35);border-radius:14px;background:rgba(119,240,82,.05);font-size:12.5px;line-height:1.65;color:#C4C7C2;word-break:keep-all}
+  .monthly-notice b{display:block;color:#F4F4F0;font-weight:700;font-size:13px;margin-bottom:2px}
+  .monthly-notice .mn-ic{flex:none;font-size:16px;line-height:1.3}
+  .monthly-policy{margin-top:14px;padding:18px 18px 16px;border:1px solid var(--hair);border-radius:18px;background:#0C0E0D}
+  .monthly-policy h3{font-size:15.5px;font-weight:700;letter-spacing:-.02em;color:#F4F4F0;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .monthly-policy h3 .mp-badge{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#080909;background:#77F052;border-radius:999px;padding:3px 8px}
+  .monthly-policy ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:mp}
+  .monthly-policy li{position:relative;padding-left:26px;font-size:12.5px;line-height:1.7;color:#C4C7C2;font-weight:300;word-break:keep-all;counter-increment:mp}
+  .monthly-policy li::before{content:counter(mp);position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;border:1px solid rgba(119,240,82,.55);color:#77F052;font-family:var(--font-display);font-size:10px;font-weight:800;display:grid;place-items:center;line-height:1}
+  .monthly-policy li b{color:#F4F4F0;font-weight:700}
+  .monthly-policy .mp-more{margin-top:12px;font-size:11.5px;color:#8E9390;font-weight:300}
+  .monthly-policy .mp-more a{color:#D4D6D2;font-weight:600;border-bottom:1px solid rgba(244,244,240,.3);padding-bottom:1px}
+  .monthly-policy .mp-more a:hover{color:#F4F4F0;border-color:#77F052}
+
+  /* 선택한 월 구독 — 문의 폼 배너 */
+  .subplan{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px;padding:14px 16px;border:1px solid rgba(119,240,82,.5);border-radius:16px;background:rgba(119,240,82,.07)}
+  .subplan-body{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+  .subplan-tag{flex:none;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#06110A;background:#77F052;border-radius:999px;padding:4px 8px;margin-top:2px;white-space:nowrap}
+  .subplan-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+  .subplan-txt b{font-size:15px;font-weight:800;color:#F4F4F0;letter-spacing:-.02em}
+  .subplan-txt span{font-family:var(--font-display);font-size:15px;font-weight:800;color:#77F052}
+  .subplan-txt small{display:block;width:100%;font-size:11.5px;color:#8E9390;font-weight:300;line-height:1.55;word-break:keep-all}
+  .subplan-clear{flex:none;font-family:inherit;font-size:12px;font-weight:600;color:#C4C7C2;background:transparent;border:1px solid var(--hair-2);border-radius:999px;padding:8px 13px;min-height:38px;cursor:pointer}
+  .subplan-clear:hover{border-color:rgba(255,255,255,.34);color:#F4F4F0}
+  .calc .sub-plan-chip{display:inline-block;font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#06110A;background:#77F052;border-radius:999px;padding:3px 8px;vertical-align:1px;margin-right:4px}
+  .calc a{color:#F4F4F0;font-weight:600;border-bottom:1px solid rgba(244,244,240,.35);padding-bottom:1px}
+  .calc a:hover{border-color:#77F052}
+  .calc .lines.plan-note{color:#8E9390;margin-top:7px}
+  .ai-plan-note{margin:0 0 10px;padding:10px 12px;border:1px solid rgba(119,240,82,.42);border-radius:12px;background:rgba(119,240,82,.07);color:#D9E7D3;font-size:12px;font-weight:500;line-height:1.6;word-break:keep-all}
+  .ai-plan-note b{color:#77F052;font-weight:800}
+
+  /* 월 구독 계약 해지 · 자동결산 미리보기 버튼 + 모달 (클라이언트 계산 전용) */
+  .mp-actions{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .mp-cancel-btn{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 18px;border-radius:999px;border:1px solid rgba(119,240,82,.55);background:rgba(119,240,82,.08);color:#F4F4F0;font-size:13px;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+  .mp-cancel-btn:hover{background:rgba(119,240,82,.16);border-color:#77F052}
+  .mp-cancel-btn:focus-visible{outline:2px solid #77F052;outline-offset:3px}
+  body.sc-lock{overflow:hidden}
+  .sc-modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sc-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.74);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .sc-dialog{position:relative;width:100%;max-width:600px;max-height:calc(100vh - 32px);overflow-y:auto;background:#101211;border:1px solid var(--hair-2);border-radius:22px;padding:22px 20px 18px;color:#F4F4F0;box-shadow:0 30px 80px rgba(0,0,0,.6);-webkit-overflow-scrolling:touch}
+  .sc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .sc-eyebrow{font-family:var(--font-display);font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#77F052;text-transform:uppercase;margin-bottom:6px}
+  .sc-head h2{font-size:clamp(18px,3vw,22px);font-weight:700;letter-spacing:-.035em;line-height:1.3;word-break:keep-all}
+  .sc-close{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--hair-2);background:transparent;color:#C4C7C2;font-size:14px;line-height:1;cursor:pointer}
+  .sc-close:hover{border-color:rgba(255,255,255,.34);color:#F4F4F0}
+  .sc-lead{margin-top:10px;font-size:12.5px;line-height:1.7;color:#8E9390;font-weight:300;word-break:keep-all}
+  .sc-lead b{color:#E6E7E3;font-weight:600}
+  .sc-fields{margin-top:16px;display:grid;gap:14px}
+  .sc-label{display:block;font-size:12.5px;font-weight:700;color:#EDEDE9;margin-bottom:7px}
+  .sc-seg{display:flex;flex-wrap:wrap;gap:6px}
+  .sc-seg label{position:relative;display:inline-flex;cursor:pointer}
+  .sc-seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .sc-seg span{display:inline-flex;align-items:center;min-height:42px;padding:10px 14px;border-radius:999px;border:1px solid var(--hair-2);background:#0B0D0C;color:#C4C7C2;font-size:12.5px;font-weight:600;line-height:1.25;-webkit-tap-highlight-color:transparent}
+  .sc-seg input:checked + span{background:#77F052;border-color:#77F052;color:#06110A;font-weight:800}
+  .sc-seg input:focus-visible + span{outline:2px solid #77F052;outline-offset:2px}
+  .sc-inrow{display:flex;align-items:center;gap:8px;max-width:200px}
+  .sc-inrow input{flex:1;min-width:0;background:#0B0D0C;color:#F4F4F0;border:1px solid var(--hair-2);border-radius:12px;min-height:46px;padding:10px 12px;font-family:inherit;font-size:15px;color-scheme:dark}
+  .sc-unit{font-size:13px;font-weight:700;color:#8E9390}
+  .sc-hint{margin-top:6px;font-size:11.5px;color:#8E9390;font-weight:300;line-height:1.55}
+  .sc-result{margin-top:16px;display:grid;gap:10px}
+  .sc-status{padding:12px 13px;border-radius:14px;border:1px solid var(--hair-2);background:#0B0D0C;font-size:12.5px;line-height:1.6}
+  .sc-status b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.02em;margin-bottom:3px}
+  .sc-status span{color:#8E9390;font-weight:300;word-break:keep-all}
+  .sc-status.is-warn{border-color:rgba(255,140,124,.5);background:rgba(255,140,124,.07)}
+  .sc-status.is-warn b{color:#FF9C8E}
+  .sc-status.is-ok{border-color:rgba(119,240,82,.45);background:rgba(119,240,82,.06)}
+  .sc-status.is-ok b{color:#77F052}
+  .sc-rows{border:1px solid var(--hair);border-radius:14px;overflow:hidden;background:#0C0E0D}
+  .sc-r{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 13px;border-top:1px solid var(--hair);font-size:12.5px;line-height:1.5}
+  .sc-r:first-child{border-top:0}
+  .sc-r span{color:#8E9390;font-weight:400}
+  .sc-r span small{display:block;font-size:11px;color:#666B68}
+  .sc-r b{font-family:var(--font-display);font-size:14px;font-weight:700;color:#F4F4F0;white-space:nowrap}
+  .sc-r b.neg{color:#FF9C8E}
+  .sc-r b.ok{color:#77F052}
+  .sc-r.total{border-top:1px dashed rgba(255,255,255,.18);background:#131514}
+  .sc-r.total span{color:#F4F4F0;font-weight:700}
+  .sc-r.total b{font-size:19px;font-weight:800;color:#77F052}
+  .sc-agree{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:12px 13px;border:1px solid var(--hair-2);border-radius:14px;background:#0C0E0D;cursor:pointer}
+  .sc-agree input{-webkit-appearance:none;appearance:none;width:19px;height:19px;flex:0 0 19px;margin:2px 0 0;border:1.5px solid rgba(255,255,255,.32);border-radius:4px;background:transparent;cursor:pointer;position:relative}
+  .sc-agree input:checked{background:#77F052;border-color:#77F052}
+  .sc-agree input:checked::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid #06110A;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .sc-agree span{font-size:12.5px;line-height:1.6;color:#C4C7C2;word-break:keep-all}
+  .sc-agree span b{color:#F4F4F0;font-weight:700}
+  .sc-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .sc-submit{flex:1;min-width:160px;min-height:50px;padding:13px 18px;border-radius:999px;border:0;background:#77F052;color:#06110A;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+  .sc-submit:disabled{opacity:.35;cursor:not-allowed}
+  .sc-cancel{min-height:50px;padding:13px 18px;border-radius:999px;border:1px solid var(--hair-2);background:transparent;color:#C4C7C2;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .sc-cancel:hover{border-color:rgba(255,255,255,.32);color:#F4F4F0}
+  .sc-footnote{margin-top:10px;font-size:11.5px;line-height:1.6;color:#8E9390;font-weight:300}
+  .sc-footnote b{color:#F4F4F0;font-weight:700}
+  .sc-footnote a{color:#D4D6D2;border-bottom:1px solid rgba(244,244,240,.3)}
+  .sc-done{margin-top:14px}
+  .sc-done-box{padding:14px 14px 12px;border:1px solid rgba(119,240,82,.5);border-radius:16px;background:rgba(119,240,82,.07)}
+  .sc-done-t{display:block;font-size:14px;font-weight:800;color:#77F052;margin-bottom:6px;letter-spacing:-.02em}
+  .sc-done-box p{font-size:12px;line-height:1.65;color:#C4C7C2;font-weight:300;word-break:keep-all;margin-bottom:10px}
+  .sc-done-box p b{color:#F4F4F0;font-weight:700}
+  .sc-done-note{margin-top:10px}
+  .sc-receipt-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .sc-dl,.sc-print{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:999px;border:1px solid var(--hair-2);background:transparent;color:#F4F4F0;font-size:12.5px;font-weight:700;cursor:pointer}
+  .sc-dl{background:#77F052;border-color:#77F052;color:#06110A}
+  .sc-dl:hover{filter:brightness(1.05)}
+  .sc-print:hover{border-color:rgba(255,255,255,.34)}
+  @media print{
+    body.print-receipt{overflow:visible !important}
+    body.print-receipt > *:not(#subCancelModal){display:none !important}
+    body.print-receipt #subCancelModal{position:static;display:block !important;padding:0}
+    body.print-receipt .sc-backdrop,
+    body.print-receipt .sc-head,body.print-receipt .sc-lead,body.print-receipt .sc-fields,
+    body.print-receipt .sc-result,body.print-receipt .sc-agree,body.print-receipt .sc-actions,
+    body.print-receipt .sc-footnote{display:none !important}
+    body.print-receipt .sc-dialog{max-width:none;max-height:none;border:0;background:#fff;color:#000;box-shadow:none;padding:0;overflow:visible}
+    body.print-receipt .sc-done-box{border:1px solid #999;background:#fff;color:#000}
+    body.print-receipt .sc-done-t{color:#000}
+    body.print-receipt .sc-done-box p,body.print-receipt .sc-r span{color:#333}
+    body.print-receipt .sc-r,body.print-receipt .sc-rows{border-color:#bbb;background:#fff}
+    body.print-receipt .sc-r b{color:#000}
+    body.print-receipt .sc-r.total{background:#f3f3f3}
+    body.print-receipt .sc-receipt-actions{display:none !important}
+  }
+  @media (max-width:760px){
+    .monthly-grid{grid-template-columns:1fr}
+    .monthly-card{padding:20px 16px 16px}
+    .mc-price b{font-size:30px}
+    .monthly-policy{padding:16px 14px 14px}
+  }
+  @media (max-width:560px){
+    .sc-modal{padding:10px;align-items:flex-end}
+    .sc-dialog{max-height:calc(100dvh - 20px);border-radius:20px 20px 18px 18px;padding:18px 14px 16px}
+  }
 </style>
 </head>
 <body id="top">
@@ -1110,11 +1272,66 @@
         <li><b>일반호텔링 · 건강한 아이 할인</b> — 아프지 않은 건강한 아이에게 적용되는 할인 요금입니다. 소형 정가 25,000원 → 15,000원(−10,000원) · 대형 정가 45,000원 → 25,000원(−20,000원)</li>
         <li><b>입실 방문 시 보호자 신분증(실거주지 확인용) 지참 필수</b> — 접수 시 적은 실거주지 주소와 신분증 주소를 현장에서 확인합니다.</li>
         <li><b>입실 예정일 전날부터 입실 가능</b> — 전날 미리 입실 시 과금 제외 · 피딩 미제공(적응 기간), 이용료는 예약 시작일부터(퇴실일 포함 과금)</li>
+        <li><b>월 구독 호텔링</b> — 바쁜 직장인 전용 월 정액 구독 (일반 150,000원/월 · 케어 300,000원/월 · 소형 게코 기준 · 최소 3개월 유지 조건) · <a href="#monthly">월 구독 안내 보기</a></li>
         <li><b>결제 수단</b> — 신용·체크카드(온라인 결제: 토스페이먼츠) · 현장 결제</li>
-        <li><b>약관 안내</b> — <a href="terms/#terms">이용약관</a> · <a href="terms/#privacy">개인정보처리방침</a> · <a href="terms/#refund">취소·환불 규정</a></li>
+        <li><b>약관 안내</b> — <a href="terms/#terms">이용약관</a> · <a href="terms/#privacy">개인정보처리방침</a> · <a href="terms/#refund">취소·환불 규정</a> · <a href="terms/#monthly">월 구독 이용·환불 규정</a></li>
       </ul>
     </div>
   </section>
+
+  <!-- 바쁜 직장인 전용 · 월 구독 호텔링 (최소 3개월 유지 조건 · 자동결제/빌링 준비 중 · 지금은 사전 신청·상담만 접수) -->
+  <section class="monthly" id="monthly" aria-labelledby="monthlyTitle">
+    <div class="wrap">
+      <div class="monthly-head">
+        <p class="monthly-eyebrow">Monthly Hoteling · 바쁜 직장인 전용</p>
+        <h2 id="monthlyTitle">월 구독 호텔링으로,<br>한 달 내내 <em>맡기세요.</em></h2>
+        <p class="monthly-sub">매일 챙기기 어려운 <b>바쁜 직장인</b>을 위한 정기 돌봄입니다. 한 달 내내 개별 사육장에서 1:1로 돌보고, 요금은 월 정액으로 간단하게. <b>소형 게코 기준 · 대형 별도 문의 · 선착순 정원제</b></p>
+      </div>
+      <div class="monthly-grid">
+        <article class="monthly-card">
+          <div class="mc-top"><span class="mc-tag">GENERAL</span><span class="badge badge-tier">일반호텔링 · 건강한 아이</span><span class="mc-term">최소 3개월 유지 조건</span></div>
+          <h3>일반 월 구독</h3>
+          <p class="mc-desc">아프지 않은 건강한 아이 — 개별 사육장 관리, 급수·급여, 배변 및 활동 관찰</p>
+          <div class="mc-price"><b>150,000</b><span>원 / 월</span></div>
+          <ul class="mc-save">
+            <li>1일 15,000원 × 30일 = <s>450,000원</s> → <b>67% 절약</b></li>
+            <li><b>10일</b>만 맡겨도 본전</li>
+          </ul>
+          <button type="button" class="mc-cta" data-sub-plan="general">일반 월 구독 사전 신청 · 상담 <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="monthly-card is-care">
+          <div class="mc-top"><span class="mc-tag">CARE</span><span class="badge badge-care">케어호텔링</span><span class="mc-term">최소 3개월 유지 조건</span></div>
+          <h3>케어 월 구독</h3>
+          <p class="mc-desc">입원치료·장기 관리가 필요한 아이 — 질환·회복기 개체 분리 관리, 추가 관찰 기록</p>
+          <div class="mc-price"><b>300,000</b><span>원 / 월</span></div>
+          <ul class="mc-save">
+            <li>1일 25,000원 × 30일 = <s>750,000원</s> → <b>60% 절약</b></li>
+            <li><b>12일</b>만 맡겨도 본전</li>
+          </ul>
+          <button type="button" class="mc-cta" data-sub-plan="special">케어 월 구독 사전 신청 · 상담 <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+      <div class="monthly-notice">
+        <span class="mn-ic" aria-hidden="true">⏳</span>
+        <div><b>자동결제(빌링) 준비 중 — 지금은 사전 신청·상담만 접수합니다.</b>카드 자동결제(빌링)는 2027년 1월 6일 이후 토스페이먼츠 빌링 승인 후 오픈 예정이에요. 지금 신청하시면 카드 결제 없이 담당자가 확인 후 안내드립니다.</div>
+      </div>
+      <div class="monthly-policy" aria-labelledby="monthlyPolicyTitle">
+        <h3 id="monthlyPolicyTitle">월 구독 이용 · 환불 안내 <span class="mp-badge">최소 3개월 유지 조건</span></h3>
+        <ol>
+          <li><b>결제 후 7일 이내 미입실</b> — 결제 금액 전액 환불</li>
+          <li><b>최소 3개월 미만 조기 해지</b> — 약정 할인 혜택으로 이용한 기간을 <b>단일 정상가(소형 일반 15,000원/일 · 케어 25,000원/일)</b> 기준으로 재정산하여, 기납부한 구독료와의 차액(<b>할인반환금</b>)을 정산·청구합니다. 전자상거래법·방문판매법의 계속거래 규정에 따라 합리적 범위에서 적용하며, 결제 전에 사전 고지하고 동의를 받습니다.</li>
+          <li><b>입실 개시 후 중도 해지 (최소 3개월 유지 후)</b> — 실제 이용일수 × 단일 정상가(일반 15,000원 · 케어 25,000원) + 잔여금액 10% 위약금을 차감한 잔액을 환불합니다. 차감액이 월 구독료를 넘으면 환불액은 0원입니다. (일반은 10일, 케어는 12일 이상 이용 시 환불액 0원)</li>
+          <li><b>자동결제(빌링) 해지</b> — 신청 시 이번 달 남은 기간은 정상 이용하고, 다음 달 자동결제만 중지됩니다. 최소 3개월을 채운 뒤 해지하면 추가 할인반환금은 0원입니다.</li>
+          <li><b>환불 처리</b> — 해지 신청 접수 후 <b>영업일 기준 5일 이내</b> 원결제 수단 부분취소(불가 시 계좌 입금) 처리합니다.</li>
+        </ol>
+        <div class="mp-actions">
+          <button type="button" class="mp-cancel-btn" id="subCancelOpen">계약 해지 · 자동결산 미리보기 <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="mp-more">자세한 내용은 <a href="terms/#monthly">월 구독 호텔링 이용·환불 규정</a>에서 확인하세요.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="form-section" id="formSection">
     <div class="wrap">
       <div class="form-card" id="inquiryForm">
@@ -1127,7 +1344,20 @@
           <div class="idnotice form-idnotice"><span class="ic" aria-hidden="true">🪪</span><div><b>입실 방문 시 보호자 신분증(실거주지 확인용) 지참 필수</b>접수 시 적어 주신 실거주지 주소와 신분증 주소를 입실 당일 현장에서 확인합니다.</div></div>
         </div>
 
+        <!-- 선택한 월 구독 안내 — 월 구독 카드의 CTA를 누르면 여기에 표시됩니다 -->
+        <div class="subplan" id="subPlanBanner" role="status" aria-live="polite" hidden>
+          <div class="subplan-body">
+            <span class="subplan-tag">월 구독 사전 신청</span>
+            <div class="subplan-txt">
+              <b id="subPlanName">일반 월 구독</b><span id="subPlanPrice">150,000원/월</span>
+              <small id="subPlanNote">소형 게코 기준 · 대형 별도 문의 · 최소 3개월 유지 조건 · 자동결제(빌링) 오픈 전 사전 상담 접수</small>
+            </div>
+          </div>
+          <button type="button" class="subplan-clear" id="subPlanClear">선택 해제</button>
+        </div>
+
         <form id="hotelForm" novalidate autocomplete="off">
+          <input type="hidden" id="subPlan" name="subPlan" value="">
 
           <!-- 01 종 선택 -->
           <div class="sec">
@@ -1494,6 +1724,61 @@
   </section>
 </main>
 
+<!-- 월 구독 계약 해지 · 자동결산 미리보기 (클라이언트 계산 전용 · 서버 전송 없음 · 자동결제/빌링 오픈 전 미리보기) -->
+<div class="sc-modal" id="subCancelModal" hidden>
+  <div class="sc-backdrop" id="subCancelBackdrop"></div>
+  <div class="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="subCancelTitle">
+    <div class="sc-head">
+      <div>
+        <p class="sc-eyebrow">Monthly Subscription · Cancellation Preview</p>
+        <h2 id="subCancelTitle">월 구독 계약 해지 · 자동결산 미리보기</h2>
+      </div>
+      <button type="button" class="sc-close" id="subCancelClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="sc-lead">플랜 · 납부 개월 수 · 실제 이용일수를 고르시면 <b>할인반환금</b>과 <b>예상 환불액</b>이 바로 계산됩니다. 자동결제(빌링) 오픈 전 <b>미리보기</b>이며, 이 화면에서는 어떤 정보도 센터로 전송되지 않습니다.</p>
+
+    <div class="sc-fields">
+      <div class="sc-field">
+        <span class="sc-label" id="scPlanLabel">플랜</span>
+        <div class="sc-seg" role="radiogroup" aria-labelledby="scPlanLabel">
+          <label><input type="radio" name="scPlan" value="general" checked><span>일반 월 구독 150,000원</span></label>
+          <label><input type="radio" name="scPlan" value="special"><span>케어 월 구독 300,000원</span></label>
+        </div>
+      </div>
+      <div class="sc-field">
+        <span class="sc-label" id="scMonthsLabel">납부 개월 수</span>
+        <div class="sc-seg" role="radiogroup" aria-labelledby="scMonthsLabel">
+          <label><input type="radio" name="scMonths" value="1" checked><span>1개월</span></label>
+          <label><input type="radio" name="scMonths" value="2"><span>2개월</span></label>
+          <label><input type="radio" name="scMonths" value="3"><span>3개월 이상</span></label>
+        </div>
+      </div>
+      <div class="sc-field">
+        <label class="sc-label" for="scDays">실제 이용일수</label>
+        <div class="sc-inrow">
+          <input type="number" id="scDays" inputmode="numeric" min="0" max="365" step="1" value="30" aria-describedby="scDaysHint">
+          <span class="sc-unit">일</span>
+        </div>
+        <p class="sc-hint" id="scDaysHint">호텔링을 실제로 이용하신 일수를 입력해 주세요. (오늘까지)</p>
+      </div>
+    </div>
+
+    <div class="sc-result" id="scResult" aria-live="polite"></div>
+
+    <label class="sc-agree" id="scAgreeBox" for="scAgree">
+      <input type="checkbox" id="scAgree">
+      <span>위 정산 내역(<b>할인반환금 · 예상 환불액</b>)을 확인했으며 동의합니다.</span>
+    </label>
+
+    <div class="sc-actions">
+      <button type="button" class="sc-submit" id="scSubmit" disabled>해지 신청 접수</button>
+      <button type="button" class="sc-cancel" id="scCancelBtn">닫기</button>
+    </div>
+    <p class="sc-footnote">해지 신청 접수 후 <b>영업일 기준 5일 이내 원결제 수단 부분취소(불가 시 계좌 입금)</b> 처리됩니다. · <a href="terms/#monthly" target="_blank" rel="noopener">월 구독 이용·환불 규정</a></p>
+    <div class="sc-done" id="scDone" hidden></div>
+  </div>
+</div>
+
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">
@@ -1518,6 +1803,7 @@
       <a href="terms/#terms">이용약관</a>
       <a href="terms/#privacy">개인정보처리방침</a>
       <a href="terms/#refund">취소·환불 규정</a>
+      <a href="terms/#monthly">월 구독 이용·환불</a>
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> GECKODONIA · IN 펫코도니아 파충류센터</span>
@@ -1645,6 +1931,191 @@
   function checkedVal(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
   function val(id) { var el = $(id); return el ? String(el.value || '').trim() : ''; }
 
+  /* ---------- 월 구독 호텔링 (바쁜 직장인 전용 · 최소 3개월 유지 조건 · 사전 신청) ---------- */
+  var SUB_PLANS = {
+    general: { key: 'general', name: '일반 월 구독', service: 'general', price: 150000, daily: 15000 },
+    special: { key: 'special', name: '케어 월 구독', service: 'special', price: 300000, daily: 25000 }
+  };
+  function subPlanKey() { var el = $('subPlan'); var v = el ? el.value : ''; return SUB_PLANS[v] ? v : ''; }
+  function subPlanNote(k) {
+    var p = SUB_PLANS[k]; if (!p) return '';
+    return '월 구독 사전 신청: ' + p.name + ' ' + fmtN(p.price) + '원/월 (소형 게코 기준 · 최소 3개월 유지 · 자동결제 오픈 전 상담)';
+  }
+  function renderSubPlan() {
+    var k = subPlanKey(), b = $('subPlanBanner');
+    if (!k) { if (b) b.hidden = true; return; }
+    var p = SUB_PLANS[k];
+    if ($('subPlanName')) $('subPlanName').textContent = p.name;
+    if ($('subPlanPrice')) $('subPlanPrice').textContent = fmtN(p.price) + '원/월';
+    if ($('subPlanNote')) $('subPlanNote').textContent = '소형 게코 기준 · 대형 별도 문의 · 최소 3개월 유지 조건 · 자동결제(빌링) 오픈 전 사전 상담 접수';
+    if (b) b.hidden = false;
+  }
+  function clearSubPlan() {
+    var el = $('subPlan'); if (el) el.value = '';
+    renderSubPlan(); updateCalc();
+  }
+  function applySubPlan(k) {
+    if (!SUB_PLANS[k]) k = 'general';
+    var el = $('subPlan'); if (el) el.value = k;
+    var p = SUB_PLANS[k];
+    var svc = document.querySelector('input[name="service"][value="' + p.service + '"]');
+    if (svc) svc.checked = true;
+    if (!$('successView').hidden) { $('successView').hidden = true; $('aiExtra').hidden = true; $('aiExtra').innerHTML = ''; }
+    if (modeNow === 'ai') { applyMode('form'); syncModeUrl('form'); }
+    renderSubPlan(); updateServiceLabels(); clearErr('service'); updateCalc();
+    var target = $('inquiryForm') || $('formSection');
+    setTimeout(function () { try { (target || $('formSection')).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 40);
+  }
+  function subPlanCalcHTML(pk, m) {
+    var p = SUB_PLANS[pk];
+    var h = '<div class="lines"><span class="sub-plan-chip">월 구독 사전 신청</span> <b>' + esc(p.name) + '</b> · <b>' + fmtN(p.price) + '원/월</b> (소형 게코 기준 · 최소 3개월 유지)</div>';
+    if (!m.checkin || !m.checkout) {
+      h += '<div class="lines plan-note">희망 시작일과 종료 예정일을 선택하시면 상담에 필요한 기간을 정리해 드려요.</div>';
+    } else if (diffDays(m.checkin, m.checkout) < 0) {
+      h += '<div class="warn">퇴실 희망일은 입실 희망일과 같거나 그 이후여야 합니다.</div>';
+    } else {
+      var span = diffDays(m.checkin, m.checkout) + 1;
+      var dailyTotal = span * p.daily;
+      h += '<div class="lines" style="margin-top:6px">희망 기간 <b>' + esc(fmtMD(m.checkin)) + ' ~ ' + esc(fmtMD(m.checkout)) + '</b> · ' + span + '일</div>';
+      if (dailyTotal > p.price) h += '<div class="lines" style="margin-top:4px">같은 기간 일 단위 정상가(1일 ' + fmtN(p.daily) + '원) <b>' + fmtN(dailyTotal) + '원</b> → 월 구독 <b>' + fmtN(p.price) + '원</b> (' + fmtN(dailyTotal - p.price) + '원 절약)</div>';
+      if (m.species && m.size === 'large') h += '<div class="lines" style="margin-top:4px;color:#FF9C8E">선택하신 종은 대형입니다 — 월 구독은 소형 게코 기준이며, 대형은 별도 문의입니다.</div>';
+    }
+    h += '<div class="row total"><span>월 구독료</span><b>' + fmtN(p.price) + '원/월</b></div>';
+    h += '<div class="lines plan-note">자동결제(빌링) 오픈 전이라 지금은 카드 결제 없이 사전 상담만 접수됩니다. 담당자가 확인 후 월 구독 시작일과 결제 일정을 안내드립니다.</div>';
+    h += '<div class="lines plan-note">최소 3개월 유지 조건 · 3개월 미만 조기 해지 시 단일 정상가 기준 재정산(할인반환금) · <a href="terms/#monthly">월 구독 이용·환불 규정</a></div>';
+    return h;
+  }
+
+  /* ---------- 월 구독 계약 해지 · 자동결산 미리보기 (클라이언트 계산 전용 · 서버 전송 없음) ---------- */
+  function scVal(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function scCalcModel() {
+    var key = scVal('scPlan') === 'special' ? 'special' : 'general';
+    var p = SUB_PLANS[key];
+    var monthsRaw = scVal('scMonths') || '1';
+    var months3 = monthsRaw === '3';
+    var months = months3 ? 3 : (Number(monthsRaw) === 2 ? 2 : 1);
+    var daysEl = $('scDays');
+    var dRaw = parseInt(digits(daysEl ? daysEl.value : ''), 10);
+    var days = isNaN(dRaw) ? 0 : Math.max(0, Math.min(365, dRaw));
+    var paid = p.price * months;
+    var recalc = days * p.daily;
+    var residual = paid - recalc;
+    var penalty = residual > 0 ? Math.round(residual * 0.1) : 0;
+    var refundIfMid = residual > 0 ? (residual - penalty) : 0;
+    var claw = 0, refund = 0;
+    if (months3) { claw = 0; refund = refundIfMid; }
+    else if (recalc > paid) { claw = recalc - paid; refund = 0; }
+    else { claw = 0; refund = refundIfMid; }
+    return { key: key, p: p, monthsRaw: monthsRaw, months3: months3, months: months, days: days, paid: paid, recalc: recalc, residual: residual, penalty: penalty, claw: claw, refund: refund };
+  }
+  function scRender() {
+    var box = $('scResult'); if (!box) return;
+    var m = scCalcModel(), h = '', cls = 'sc-status ', title = '', desc = '';
+    if (m.months3) {
+      cls += 'is-ok';
+      title = '최소 3개월 유지 조건 충족 — 할인반환금 0원';
+      desc = '해지 신청 시 이번 달 남은 기간은 정상 이용하시고, 다음 달 자동결제만 중지됩니다. 추가 할인반환금은 0원입니다.';
+    } else if (m.claw > 0) {
+      cls += 'is-warn';
+      title = '최소 3개월 미만 조기 해지 — 할인반환금 ' + fmtN(m.claw) + '원 정산 예정';
+      desc = '약정 할인으로 이용한 기간을 단일 정상가 기준으로 재정산합니다. 기납부 구독료보다 정상가 재정산액이 커서, 차액을 추가 정산(청구)합니다.';
+    } else {
+      cls += 'is-ok';
+      title = '최소 3개월 미만 조기 해지 — 할인반환금 0원';
+      desc = '단일 정상가 기준 재정산액이 기납부 구독료보다 크지 않아 할인반환금은 없습니다. 잔여금액에서 10% 위약금을 뺀 금액을 환불합니다.';
+    }
+    h += '<div class="' + cls + '"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></div>';
+    h += '<div class="sc-rows">';
+    h += '<div class="sc-r"><span>플랜</span><b>' + esc(m.p.name) + ' · ' + fmtN(m.p.price) + '원/월</b></div>';
+    h += '<div class="sc-r"><span>기납부 구독료' + (m.months3 ? ' (3개월 기준)' : ' (' + m.months + '개월)') + '</span><b>' + fmtN(m.paid) + '원</b></div>';
+    h += '<div class="sc-r"><span>단일 정상가 기준 재정산액<small>' + m.days + '일 × ' + fmtN(m.p.daily) + '원</small></span><b>' + fmtN(m.recalc) + '원</b></div>';
+    h += '<div class="sc-r"><span>할인반환금' + (m.months3 ? '<small>3개월 유지 조건 충족</small>' : '<small>3개월 미만 조기 해지 시 · 정상가 재정산 차액</small>') + '</span><b class="' + (m.claw > 0 ? 'neg' : 'ok') + '">' + fmtN(m.claw) + '원</b></div>';
+    if (m.claw === 0 && m.penalty > 0) h += '<div class="sc-r"><span>잔여금액 10% 위약금<small>입실 개시 후 중도 해지 시</small></span><b>−' + fmtN(m.penalty) + '원</b></div>';
+    h += '<div class="sc-r total"><span>예상 환불액</span><b' + (m.refund > 0 ? '' : ' style="color:#8E9390"') + '>' + fmtN(m.refund) + '원</b></div>';
+    if (m.months3 && m.residual <= 0) h += '<div class="sc-r"><span style="color:#8E9390">정상가 재정산액이 기납부 구독료와 같거나 커서 환불액은 0원입니다.</span><b></b></div>';
+    h += '</div>';
+    box.innerHTML = h;
+  }
+  function scResetDone() {
+    var d = $('scDone'); if (d) { d.hidden = true; d.innerHTML = ''; }
+    var a = $('scAgree'); if (a) a.checked = false;
+    var b = $('scSubmit'); if (b) b.disabled = true;
+  }
+  function scOpen() {
+    var mod = $('subCancelModal'); if (!mod) return;
+    mod.hidden = false;
+    document.body.classList.add('sc-lock');
+    scResetDone(); scRender();
+    try { var f = document.querySelector('input[name="scPlan"]:checked'); if (f) f.focus(); } catch (e) {}
+  }
+  function scClose() {
+    var mod = $('subCancelModal'); if (!mod) return;
+    mod.hidden = true;
+    document.body.classList.remove('sc-lock');
+    var ob = $('subCancelOpen'); if (ob) { try { ob.focus(); } catch (e) {} }
+  }
+  function scSubmit() {
+    var ag = $('scAgree'); if (!ag || !ag.checked) return;
+    var m = scCalcModel(), d = new Date();
+    var stamp = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var settlementNo = 'MS-PV-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + String(Math.floor(1000 + Math.random() * 9000));
+    var monthsTxt = m.months3 ? '3개월 이상' : m.months + '개월';
+    var extraCharge = m.claw > 0 ? m.claw : 0;
+    var done = $('scDone'), h = '<div class="sc-done-box">';
+    h += '<b class="sc-done-t">해지 · 정산 내역서 (미리보기)</b>';
+    h += '<p>지금은 자동결제(빌링) 오픈 전이라 <b>실제 해지 신청은 센터로 전송되지 않았습니다.</b> 빌링 오픈 후에는 동의하신 해지 신청이 아래 내용·접수 시각과 함께 센터로 바로 접수됩니다.</p>';
+    h += '<div class="sc-rows">';
+    h += '<div class="sc-r"><span>정산번호 (예시)</span><b>' + esc(settlementNo) + '</b></div>';
+    h += '<div class="sc-r"><span>동의 시각 (미리보기)</span><b>' + esc(stamp) + '</b></div>';
+    h += '<div class="sc-r"><span>플랜</span><b>' + esc(m.p.name) + ' · ' + fmtN(m.p.price) + '원/월</b></div>';
+    h += '<div class="sc-r"><span>납부 개월 수 / 실제 이용일수</span><b>' + monthsTxt + ' · ' + m.days + '일</b></div>';
+    h += '<div class="sc-r"><span>기납부액' + (m.months3 ? ' (3개월 기준)' : '') + '</span><b>' + fmtN(m.paid) + '원</b></div>';
+    h += '<div class="sc-r"><span>단일 정상가 기준 재정산액<small>' + m.days + '일 × ' + fmtN(m.p.daily) + '원</small></span><b>' + fmtN(m.recalc) + '원</b></div>';
+    h += '<div class="sc-r"><span>할인반환금</span><b class="' + (m.claw > 0 ? 'neg' : 'ok') + '">' + fmtN(m.claw) + '원</b></div>';
+    h += '<div class="sc-r"><span>예상 환불액</span><b>' + fmtN(m.refund) + '원</b></div>';
+    h += '<div class="sc-r"><span>추가 청구액</span><b class="' + (extraCharge > 0 ? 'neg' : '') + '">' + fmtN(extraCharge) + '원</b></div>';
+    h += '</div>';
+    h += '<p class="sc-done-note"><b>환불 처리</b> — 해지 신청 접수 후 <b>영업일 기준 5일 이내 원결제 수단 부분취소(불가 시 계좌 입금)</b> 처리됩니다. 실제 해지·환불 문의는 전화 010-8103-6240 또는 이메일 eunseok.ji@petkodonia.com 으로 연락해 주세요.</p>';
+    h += '<div class="sc-receipt-actions"><button type="button" class="sc-dl" id="scDownload">내역서 다운로드(.txt)</button><button type="button" class="sc-print" id="scPrint">인쇄 · PDF 저장</button></div>';
+    h += '</div>';
+    scReceiptText = '[게코도니아] 월 구독 해지 · 정산 내역서 (미리보기)\n' +
+      '※ 자동결제(빌링) 오픈 전 미리보기로, 실제 해지 신청은 센터로 전송되지 않았습니다.\n\n' +
+      '정산번호(예시): ' + settlementNo + '\n' +
+      '동의 시각: ' + stamp + '\n' +
+      '플랜: ' + m.p.name + ' · ' + fmtN(m.p.price) + '원/월\n' +
+      '납부 개월 수: ' + monthsTxt + '\n' +
+      '실제 이용일수: ' + m.days + '일\n' +
+      '기납부액: ' + fmtN(m.paid) + '원\n' +
+      '단일 정상가 기준 재정산액: ' + fmtN(m.recalc) + '원 (' + m.days + '일 × ' + fmtN(m.p.daily) + '원)\n' +
+      '할인반환금: ' + fmtN(m.claw) + '원\n' +
+      '예상 환불액: ' + fmtN(m.refund) + '원\n' +
+      '추가 청구액: ' + fmtN(extraCharge) + '원\n\n' +
+      '환불 처리: 해지 신청 접수 후 영업일 기준 5일 이내 원결제 수단 부분취소(불가 시 계좌 입금) 처리\n' +
+      '문의: 010-8103-6240 · eunseok.ji@petkodonia.com\n';
+    scReceiptFile = '게코도니아_월구독_해지정산_내역서_미리보기_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.txt';
+    done.innerHTML = h; done.hidden = false;
+    var dl = $('scDownload'); if (dl) dl.addEventListener('click', scDownloadReceipt);
+    var prb = $('scPrint'); if (prb) prb.addEventListener('click', scPrintReceipt);
+    try { done.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
+  var scReceiptText = '', scReceiptFile = '';
+  function scDownloadReceipt() {
+    if (!scReceiptText) return;
+    try {
+      var blob = new Blob([scReceiptText], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = scReceiptFile || '월구독_해지정산_내역서.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    } catch (e) {}
+  }
+  function scPrintReceipt() {
+    document.body.classList.add('print-receipt');
+    try { window.print(); } catch (e) {}
+    setTimeout(function () { document.body.classList.remove('print-receipt'); }, 800);
+  }
+
   /* ---------- 종별 안내 카드 ---------- */
   function envGuideHTML(spId) {
     var sp = SPECIES[spId]; if (!sp) return '';
@@ -1705,9 +2176,13 @@
 
   function updateCalc() {
     var m = calcModel(), box = $('calcBox'), h = '', warn = '', note = '';
-    $('modeHint').textContent = m.mode === 'free'
-      ? '입실 예정일 전날부터 미리 입실하실 수 있어요. 전날 입실은 과금 제외(0원) · 피딩 미제공(적응 기간)이며, 다음 날(과금 시작일)부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
-      : '입실일부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 예정일 전날 미리 입실(과금 제외 · 피딩 미제공)을 원하시면 위에서 선택해 주세요.';
+    var pkCalc = subPlanKey();
+    $('modeHint').textContent = pkCalc
+      ? '월 구독 사전 신청입니다. 희망 시작일과 종료 예정일을 입력해 주시면 담당자가 월 구독 시작일을 함께 정리해 드려요.'
+      : (m.mode === 'free'
+        ? '입실 예정일 전날부터 미리 입실하실 수 있어요. 전날 입실은 과금 제외(0원) · 피딩 미제공(적응 기간)이며, 다음 날(과금 시작일)부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 시각은 미리 협의합니다.'
+        : '입실일부터 퇴실일까지(퇴실일 포함) 이용료가 계산됩니다. 입실 예정일 전날 미리 입실(과금 제외 · 피딩 미제공)을 원하시면 위에서 선택해 주세요.');
+    if (pkCalc) { box.innerHTML = subPlanCalcHTML(pkCalc, m); return; }
 
     if (!m.checkin || !m.checkout) {
       h += '<div class="lines">입실·퇴실 희망일을 선택하시면 <b>예상 금액</b>이 자동으로 계산됩니다.</div>';
@@ -1808,6 +2283,7 @@
     if (o.hospital) parts.push('희망 동물병원: ' + o.hospital);
     if (o.limit) parts.push('응급진료 한도: ' + fmtN(o.limit) + '원');
     if (o.feed) parts.push('평소 급여: ' + o.feed);
+    if (o.plan) parts.unshift(o.plan);
     if (!parts.length) return '';
     return '[추가 기재사항] ' + parts.join(' · ');
   }
@@ -1841,7 +2317,8 @@
       intake.formulaName = val('formulaName'); intake.formulaRatio = val('formulaRatio'); intake.feedAmount = val('feedAmount'); intake.feedWeek = val('feedWeek');
       intake.liveFood = checkedVal('liveFood'); intake.dayTemp = val('dayTemp'); intake.nightTemp = val('nightTemp'); intake.humidity = val('humidity'); intake.mistNote = val('mistNote');
     }
-    var extraTxt = extraBlock({ address: val('ownerAddress'), birth: val('ownerBirth'), emergency: val('ownerEmergencyContact') });
+    var pkForm = subPlanKey();
+    var extraTxt = extraBlock({ plan: pkForm ? subPlanNote(pkForm) : '', address: val('ownerAddress'), birth: val('ownerBirth'), emergency: val('ownerEmergencyContact') });
     intake.bring = joinText(intake.bring, extraTxt, 500);
     var breed = val('petBreed');
     if (sp === 'euro') breed = ('유로메스틱스' + (breed ? ' · ' + breed : ''));
@@ -1862,7 +2339,8 @@
         extra: {
           species: sp, speciesName: (SPECIES[sp] || {}).name || sp, size: SIZE_NAME[sizeOfSp(sp)],
           service: service, serviceName: serviceLabel(service), rate: rateOfSp(sp, service),
-          address: val('ownerAddress'), birth: val('ownerBirth'), emergencyContact: val('ownerEmergencyContact')
+          address: val('ownerAddress'), birth: val('ownerBirth'), emergencyContact: val('ownerEmergencyContact'),
+          subscription: pkForm ? { key: pkForm, name: SUB_PLANS[pkForm].name, price: SUB_PLANS[pkForm].price } : null
         },
         specialNotes: extraTxt
       }
@@ -1892,8 +2370,15 @@
     rows.push(['보호자', esc(b.guardian.name) + ' · ' + esc(b.guardian.phone)]);
     rows.push(['이메일', esc(b.guardian.email)]);
     rows.push(['입실 → 퇴실', esc(b.stay.checkinDate) + ' → ' + esc(b.stay.checkoutDate) + (b.stay.checkMode === 'free' ? '<small>전날 미리 입실(과금 제외 · 피딩 미제공) · 과금 시작 ' + esc(m.billingStart) + '</small>' : '<small>입실일부터 과금</small>')]);
-    rows.push(['돌봄 유형', esc(svc) + ' · 1일 ' + fmtN(m.rate) + '원 × ' + m.days + '일 (퇴실일 포함)']);
-    rows.push(['예상 금액', '<b>' + fmtN(m.total) + '원</b><small>담당자 확인 후 최종 확정</small>']);
+    var sub = (b.extra && b.extra.subscription) || null;
+    if (sub) {
+      rows.push(['문의 유형', '<b>월 구독 사전 신청</b> · ' + esc(sub.name) + ' (' + fmtN(sub.price) + '원/월)']);
+      rows.push(['돌봄 유형', esc(svc) + ' · 소형 게코 기준 · 최소 3개월 유지 조건']);
+      rows.push(['월 구독료', '<b>' + fmtN(sub.price) + '원/월</b><small>자동결제(빌링) 오픈 전 사전 상담 접수 · 담당자 확인 후 시작일·결제 일정 안내</small>']);
+    } else {
+      rows.push(['돌봄 유형', esc(svc) + ' · 1일 ' + fmtN(m.rate) + '원 × ' + m.days + '일 (퇴실일 포함)']);
+      rows.push(['예상 금액', '<b>' + fmtN(m.total) + '원</b><small>담당자 확인 후 최종 확정</small>']);
+    }
     return rows.map(function (r) { return '<div class="r-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
   }
 
@@ -2132,8 +2617,10 @@
   }
   function aiCalcHTML() {
     var info = aiDateInfo(), m = info.m;
-    if (!m.checkin && !m.checkout) return '<div class="c-note">입실일과 퇴실일을 고르시면 <b>요금을 바로 계산</b>해 드려요.</div>';
-    if (!info.ok) return '<div class="c-warn">' + esc(info.warn) + '</div>';
+    var pkAi = subPlanKey();
+    var planTop = pkAi ? '<div class="c-row"><span class="k">월 구독 사전 신청</span><span class="v">' + esc(SUB_PLANS[pkAi].name) + ' · ' + aiWon(SUB_PLANS[pkAi].price) + '/월 <small>소형 게코 기준 · 최소 3개월 유지 조건</small></span></div>' : '';
+    if (!m.checkin && !m.checkout) return planTop + '<div class="c-note">' + (pkAi ? '희망 시작일과 종료 예정일을 고르시면 상담에 필요한 기간을 정리해 드려요.' : '입실일과 퇴실일을 고르시면 <b>요금을 바로 계산</b>해 드려요.') + '</div>';
+    if (!info.ok) return planTop + '<div class="c-warn">' + esc(info.warn) + '</div>';
     function row(k, v) { return '<div class="c-row"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
     var h = '';
     if (m.mode === 'free') h += row('전날 미리 입실일', esc(fmtMD(m.checkin)) + ' <small>과금 제외 · 피딩 미제공(적응 기간)</small>');
@@ -2146,6 +2633,13 @@
     if (m.service === 'general') {
       var full = rateOfSp(m.species, 'special');
       h += row('건강한 아이 할인', '<s>' + fmtN(full) + '원</s> → ' + fmtN(m.rate) + '원 <small>−' + fmtN(full - m.rate) + '원</small>');
+    }
+    if (pkAi) {
+      h += row('월 구독 사전 신청', esc(SUB_PLANS[pkAi].name) + ' · <b>' + aiWon(SUB_PLANS[pkAi].price) + '/월</b> <small>소형 게코 기준 · 최소 3개월 유지 조건</small>');
+      h += row('일 단위 정상가 참고', aiWon(m.total) + ' <small>선택하신 기간 기준 · 실제 결제 아님</small>');
+      h += '<div class="c-total"><span>월 구독료</span><b>' + aiWon(SUB_PLANS[pkAi].price) + '/월</b></div>';
+      h += '<div class="c-note">자동결제(빌링) 오픈 전이라 지금은 카드 결제 없이 사전 상담만 접수됩니다. <a href="terms/#monthly" target="_blank" rel="noopener">월 구독 이용·환불 규정</a></div>';
+      return h;
     }
     h += '<div class="c-total"><span>예상 금액</span><b>' + aiWon(m.total) + '</b></div>';
     h += '<div class="c-note">과금 시작일부터 퇴실일까지 양끝 포함 · 담당자 확인 후 최종 요금이 확정되며, 실제 입·퇴실 일정에 따라 달라질 수 있어요.</div>';
@@ -2323,13 +2817,18 @@
       ['비상연락처', esc(aiEmergencyText()), 'ownerEmergency'],
       ['실거주지', esc(ai.ownerAddress) + (ai.ownerBirth ? ' <small>생년월일 ' + esc(ai.ownerBirth) + '</small>' : ''), 'ownerAddress']
     ];
+    var pkSum = subPlanKey();
+    if (pkSum) rows.splice(3, 0, ['월 구독', esc(SUB_PLANS[pkSum].name) + ' · <b>' + aiWon(SUB_PLANS[pkSum].price) + '/월</b> <small>소형 게코 기준 · 최소 3개월 유지 조건 · 자동결제(빌링) 오픈 전 사전 상담</small>', 'dates']);
     var h = '<div class="ai-sum" aria-label="신청 내용 요약">';
     h += rows.map(function (r) {
       return '<div class="s-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span><button type="button" class="ai-edit" data-aiedit="' + r[2] + '">✎ 수정</button></div>';
     }).join('');
-    h += '<div class="s-total"><span>예상 금액</span><b>' + aiWon(m.total) + '</b></div>';
+    h += pkSum
+      ? '<div class="s-total"><span>월 구독료</span><b>' + aiWon(SUB_PLANS[pkSum].price) + '/월</b></div>'
+      : '<div class="s-total"><span>예상 금액</span><b>' + aiWon(m.total) + '</b></div>';
     h += '<div class="s-refund"><span class="ttl">위탁계약 핵심 조항 · 취소·환불 규정 요약</span>입실·과금은 과금 시작일부터 퇴실일까지(퇴실일 포함, 전날 미리 입실은 과금 제외) · 이상 발생 시 보호자 통보 후 병원 이송(진료비 별도) · 응급진료는 아래 한도 내 요청 · 기간 연장은 사전 합의 · 개인정보는 계약 이행에만 사용.<br>이용 시작일(과금 첫날) 전날 <b>23:59</b>까지 취소하면 전액 환불 · 시작 당일 취소는 1일분 공제 후 환불 · 이용 중 조기 퇴실은 실제 이용 일수(퇴실일 포함)를 일할 계산해 남은 금액 환불.<br><a href="terms/#terms" target="_blank" rel="noopener">이용약관 전문</a> · <a href="terms/#refund" target="_blank" rel="noopener">취소·환불 규정</a> · <a href="terms/#privacy" target="_blank" rel="noopener">개인정보처리방침</a></div>';
     h += '<div class="ai-notice" style="margin:10px">🪪 <b>' + esc(AI_ID_NOTICE) + '</b><br>접수하신 실거주지 주소와 신분증 주소를 입실 당일 현장에서 확인합니다. 입실 시 신분증을 꼭 지참해 주세요.</div>';
+    if (pkSum) h += '<div class="s-refund"><span class="ttl">월 구독 이용·환불 안내</span>최소 3개월 유지 조건 · 3개월 미만 조기 해지 시 단일 정상가 기준 재정산(할인반환금) · 입실 개시 후 중도 해지 시 실제 이용일수 × 단일 정상가 + 잔여금액 10% 위약금 · 결제 후 7일 이내 미입실 전액 환불<br><a href="terms/#monthly" target="_blank" rel="noopener">월 구독 이용·환불 규정</a></div>';
     h += '</div>';
     return h;
   }
@@ -2346,6 +2845,8 @@
     var log = $('aiLog'); if (!log) return;
     var cur = AI_SCREENS[ai.screen];
     var html = '';
+    var pkR = subPlanKey();
+    if (pkR) html += '<div class="ai-plan-note">월 구독 사전 신청 — <b>' + esc(SUB_PLANS[pkR].name) + ' ' + fmtN(SUB_PLANS[pkR].price) + '원/월</b> · 소형 게코 기준 · 최소 3개월 유지 조건 · 자동결제(빌링) 오픈 전 사전 상담</div>';
     for (var i = 0; i < ai.screen; i++) {
       var nm = AI_SCREENS[i];
       if (nm === 'summary' || !ai.answered[nm]) continue;
@@ -2841,7 +3342,9 @@
     else if (blockKey === 'leopard') intake.foodKind = feed.slice(0, 80);
     else intake.formulaName = feed.slice(0, 80);
 
+    var pkAiB = subPlanKey();
     var extraTxt = extraBlock({
+      plan: pkAiB ? subPlanNote(pkAiB) : '',
       address: ai.ownerAddress, birth: ai.ownerBirth,
       emergency: ai.emergencySame ? '' : aiEmergencyText(),
       hospital: ai.hospital, limit: ai.limit, feed: feed || ''
@@ -2876,7 +3379,8 @@
           emergencyPhone: ai.emergencySame ? '' : ai.emergencyPhone,
           hospital: ai.hospital, limit: ai.limit, feed: feed,
           baseDisease: ai.baseDisease, recentFlags: ai.recentFlags.slice(),
-          healthDetail: ai.symptom
+          healthDetail: ai.symptom,
+          subscription: pkAiB ? { key: pkAiB, name: SUB_PLANS[pkAiB].name, price: SUB_PLANS[pkAiB].price } : null
         },
         specialNotes: extraTxt
       }
@@ -2919,15 +3423,23 @@
     } else {
       h += '<div class="ai-share"><b>전용 페이지 링크는 이메일로 안내드려요</b><br>접수 내용은 접수번호 <b>' + esc(res.id || '') + '</b>로 안전하게 저장되었어요. 내 개체 전용 페이지 링크는 담당자가 접수를 확인한 뒤 <b>' + esc(payload.booking.guardian.email) + '</b>로 보내드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.</div>';
     }
-    h += '<div class="paytest no-print" id="aiPayBox">' +
-      '<div class="paytest-hd"><span class="paytest-badge">' + (live ? '카드 결제 · 토스페이먼츠' : 'TEST · 실결제 안 됨') + '</span><span class="paytest-title">호텔링 결제</span></div>' +
-      '<p class="paytest-desc">' + (live ? '토스페이먼츠 결제창으로 신용·체크카드를 결제합니다.' : '토스페이먼츠 <b>테스트 키</b>로 결제창 UI·흐름만 확인하는 단계입니다. 카드를 입력해도 <b>실제 승인·청구는 되지 않습니다.</b>') + '</p>' +
-      '<div class="paytest-cta">' +
-        '<button type="button" class="paytest-btn" id="aiPayBtn">' + (live ? '💳 토스페이먼츠로 결제하기' : '💳 토스페이먼츠 테스트 결제하기') + '</button>' +
-        '<span class="paytest-amt">결제 금액 <b>' + aiWon(m.total) + '</b></span>' +
-      '</div>' +
-      '<p class="paytest-err" role="alert" hidden></p>' +
-    '</div>';
+    var pkOk = subPlanKey();
+    if (pkOk) {
+      h += '<div class="paytest no-print" id="aiPayBox">' +
+        '<div class="paytest-hd"><span class="paytest-badge">월 구독 사전 신청</span><span class="paytest-title">' + esc(SUB_PLANS[pkOk].name) + '</span></div>' +
+        '<p class="paytest-desc">자동결제(빌링) 오픈 전이라 <b>지금은 카드 결제가 진행되지 않습니다.</b> 담당자가 접수를 확인한 뒤 월 구독 시작일과 결제 일정을 안내드립니다. (월 구독료 <b>' + aiWon(SUB_PLANS[pkOk].price) + '/월</b> · 최소 3개월 유지 조건)</p>' +
+      '</div>';
+    } else {
+      h += '<div class="paytest no-print" id="aiPayBox">' +
+        '<div class="paytest-hd"><span class="paytest-badge">' + (live ? '카드 결제 · 토스페이먼츠' : 'TEST · 실결제 안 됨') + '</span><span class="paytest-title">호텔링 결제</span></div>' +
+        '<p class="paytest-desc">' + (live ? '토스페이먼츠 결제창으로 신용·체크카드를 결제합니다.' : '토스페이먼츠 <b>테스트 키</b>로 결제창 UI·흐름만 확인하는 단계입니다. 카드를 입력해도 <b>실제 승인·청구는 되지 않습니다.</b>') + '</p>' +
+        '<div class="paytest-cta">' +
+          '<button type="button" class="paytest-btn" id="aiPayBtn">' + (live ? '💳 토스페이먼츠로 결제하기' : '💳 토스페이먼츠 테스트 결제하기') + '</button>' +
+          '<span class="paytest-amt">결제 금액 <b>' + aiWon(m.total) + '</b></span>' +
+        '</div>' +
+        '<p class="paytest-err" role="alert" hidden></p>' +
+      '</div>';
+    }
     $('aiExtra').innerHTML = h;
     $('aiExtra').hidden = false;
     $('formSection').hidden = true;
@@ -3052,6 +3564,8 @@
   }
   function resetForm() {
     $('hotelForm').reset();
+    var sp = $('subPlan'); if (sp) sp.value = '';
+    renderSubPlan();
     clearAllErrs();
     syncSpecies();
     updateCalc();
@@ -3100,8 +3614,9 @@
           var ciVal = t.value;
           $('checkoutDate').min = (checkedVal('checkMode') || 'free') === 'same' ? ciVal : addDays(ciVal, 1);
           var curOut = $('checkoutDate').value;
-          if (!curOut || curOut < ciVal) $('checkoutDate').value = addDays(ciVal, 2);
-          else if ((checkedVal('checkMode') || 'free') === 'free' && curOut <= ciVal) $('checkoutDate').value = addDays(ciVal, 2);
+          var defOut = subPlanKey() ? addDays(ciVal, 29) : addDays(ciVal, 2);   /* 월 구독은 30일(퇴실일 포함) 기본값 */
+          if (!curOut || curOut < ciVal) $('checkoutDate').value = defOut;
+          else if ((checkedVal('checkMode') || 'free') === 'free' && curOut <= ciVal) $('checkoutDate').value = defOut;
         }
         if (t.name === 'checkMode') {
           var ciNow = val('checkinDate');
@@ -3109,6 +3624,10 @@
             $('checkoutDate').min = (t.value || checkedVal('checkMode')) === 'same' ? ciNow : addDays(ciNow, 1);
             if ((t.value || checkedVal('checkMode')) === 'free' && val('checkoutDate') && val('checkoutDate') <= ciNow) $('checkoutDate').value = addDays(ciNow, 2);
           }
+        }
+        if (t.name === 'service' && subPlanKey()) {
+          var spEl = $('subPlan'); if (spEl) spEl.value = (t.value === 'general') ? 'general' : 'special';
+          renderSubPlan();
         }
         clearErr('checkinDate'); clearErr('checkoutDate');
         updateCalc();
@@ -3124,6 +3643,32 @@
     });
     $('agree').addEventListener('change', function () { if (this.checked) clearErr('agree'); });
     $('hotelForm').addEventListener('submit', onSubmit);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sub-plan]'), function (b) {
+      b.addEventListener('click', function () { applySubPlan(b.getAttribute('data-sub-plan')); });
+    });
+    var spClear = $('subPlanClear'); if (spClear) spClear.addEventListener('click', function () { clearSubPlan(); });
+    /* 월 구독 계약 해지 · 자동결산 미리보기 모달 */
+    var scOpenBtn = $('subCancelOpen'); if (scOpenBtn) scOpenBtn.addEventListener('click', scOpen);
+    var scCloseBtn = $('subCancelClose'); if (scCloseBtn) scCloseBtn.addEventListener('click', scClose);
+    var scCancelBtn = $('scCancelBtn'); if (scCancelBtn) scCancelBtn.addEventListener('click', scClose);
+    var scBackdropEl = $('subCancelBackdrop'); if (scBackdropEl) scBackdropEl.addEventListener('click', scClose);
+    var scAgreeEl = $('scAgree'); if (scAgreeEl) scAgreeEl.addEventListener('change', function () { if ($('scSubmit')) $('scSubmit').disabled = !this.checked; });
+    var scSubmitBtn = $('scSubmit'); if (scSubmitBtn) scSubmitBtn.addEventListener('click', scSubmit);
+    var scModalEl = $('subCancelModal');
+    if (scModalEl) {
+      scModalEl.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t && (t.name === 'scPlan' || t.name === 'scMonths')) { scResetDone(); scRender(); }
+      });
+      scModalEl.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t && t.id === 'scDays') { scResetDone(); scRender(); }
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      var md = $('subCancelModal');
+      if (e.key === 'Escape' && md && !md.hidden) scClose();
+    });
     $('againBtn').addEventListener('click', function () {
       $('successView').hidden = true;
       $('aiExtra').hidden = true;
